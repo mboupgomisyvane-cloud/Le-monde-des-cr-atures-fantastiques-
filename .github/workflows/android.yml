@@ -20,6 +20,13 @@ jobs:
           java_home="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
           test -d "$sdk/platform-tools"
           test -x "$java_home/bin/java"
+          # Godot 4.4 targets Android API 35. Install the matching tools
+          # rather than relying on the older container's API 33 fallback.
+          if [ ! -x "$sdk/build-tools/35.0.0/apksigner" ] || [ ! -d "$sdk/platforms/android-35" ]; then
+            sdkmanager --sdk_root="$sdk" --install "build-tools;35.0.0" "platforms;android-35"
+          fi
+          ls -la "$sdk/build-tools" "$sdk/platforms"
+          "$java_home/bin/java" -version
           dest="$HOME/.local/share/godot/export_templates/4.4.1.stable"
           mkdir -p "$dest" "$HOME/.config/godot" "$HOME/.android"
           for template in android_debug.apk android_release.apk; do
@@ -48,7 +55,8 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           SETTINGS
-          printf '\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$keystore" >> export_presets.cfg
+          cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.4.tres"
+          printf '\ngradle_build/target_sdk="35"\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$keystore" >> export_presets.cfg
       - name: Import and test project
         run: |
           godot --headless --editor --path . --import --quit
