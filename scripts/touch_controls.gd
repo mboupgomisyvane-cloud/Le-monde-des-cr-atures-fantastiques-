@@ -1,17 +1,20 @@
 extends Control
-## Four visible mobile controls, independent finger ownership.
+## Five visible mobile controls, independent finger ownership.
 const JOYSTICK_RADIUS := 91.0
 const STICK_RADIUS := 40.0
 const BUTTON_RADIUS := 54.0
 const DEADZONE := 0.13
-const PALETTE := {"jump": Color("#ffc82c"), "sprint": Color("#f14949"), "crouch": Color("#ac65f4")}
-const CAPTIONS := {"jump": "SAUTER", "sprint": "SPRINT", "crouch": "FLÉCHIR"}
+const PALETTE := {"jump": Color("#ffc82c"), "sprint": Color("#f14949"), "crouch": Color("#ac65f4"), "interact": Color("#20d29a")}
+const CAPTIONS := {"jump": "SAUTER", "sprint": "SPRINT", "crouch": "FLÉCHIR", "interact": "ATTRAPER"}
 var joystick_center := Vector2.ZERO
 var button_centers := {}
 var joystick_finger := -1
 var fingers := {}
 var stick := Vector2.ZERO
 var jump_pending := false
+var interact_pending := false
+var interaction_caption := "ATTRAPER"
+var interaction_ready := false
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -25,7 +28,8 @@ func _layout() -> void:
     button_centers = {
         "jump": Vector2(area.x - 83.0, area.y - 202.0),
         "sprint": Vector2(area.x - 83.0, area.y - 79.0),
-        "crouch": Vector2(area.x - 207.0, area.y - 79.0)
+        "crouch": Vector2(area.x - 207.0, area.y - 79.0),
+        "interact": Vector2(area.x - 207.0, area.y - 202.0)
     }
     queue_redraw()
 
@@ -46,11 +50,23 @@ func consume_jump() -> bool:
     jump_pending = false
     return pending
 
+func consume_interact() -> bool:
+    var pending := interact_pending
+    interact_pending = false
+    return pending
+
+func set_interaction(caption: String, ready: bool) -> void:
+    if caption != interaction_caption or ready != interaction_ready:
+        interaction_caption = caption
+        interaction_ready = ready
+        queue_redraw()
+
 func clear_all() -> void:
     joystick_finger = -1
     fingers.clear()
     stick = Vector2.ZERO
     jump_pending = false
+    interact_pending = false
     queue_redraw()
 
 func _notification(what: int) -> void:
@@ -89,6 +105,8 @@ func on_touch(index: int, point: Vector2, pressed: bool, canceled: bool = false)
             fingers[index] = action
             if action == "jump":
                 jump_pending = true
+            elif action == "interact":
+                interact_pending = true
             queue_redraw()
             return true
     return false
@@ -120,6 +138,8 @@ func _draw() -> void:
         var center: Vector2 = button_centers[action]
         var tint: Color = PALETTE[action]
         var active := held(action)
+        if action == "interact" and not interaction_ready:
+            tint = tint.darkened(0.35)
         draw_circle(center + Vector2(0, 4), BUTTON_RADIUS + 4.0, Color(0.01, 0.02, 0.04, 0.45))
         draw_circle(center, BUTTON_RADIUS, tint.lightened(0.20) if active else Color(tint.r, tint.g, tint.b, 0.85))
         draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 48, tint.lightened(0.45), 3.4, true)
@@ -133,9 +153,12 @@ func _draw() -> void:
             for dx in [-10, 7]:
                 draw_line(mid + Vector2(dx - 6, -12), mid + Vector2(dx + 7, 0), icon_color, 4.5, true)
                 draw_line(mid + Vector2(dx + 7, 0), mid + Vector2(dx - 6, 12), icon_color, 4.5, true)
+        elif action == "interact":
+            # Open palm: four fingers, thumb and hand silhouette.
+            draw_polyline(PackedVector2Array([mid + Vector2(-14, 7), mid + Vector2(-19, -1), mid + Vector2(-16, -5), mid + Vector2(-7, 2), mid + Vector2(-7, -15), mid + Vector2(-2, -17), mid + Vector2(1, -3), mid + Vector2(2, -18), mid + Vector2(7, -16), mid + Vector2(8, -3), mid + Vector2(11, -13), mid + Vector2(16, -10), mid + Vector2(15, 5), mid + Vector2(9, 15), mid + Vector2(-5, 15), mid + Vector2(-14, 7)]), icon_color, 3.2, true)
         else:
             draw_circle(mid + Vector2(2, -13), 6.0, icon_color)
             draw_polyline(PackedVector2Array([mid + Vector2(2, -6), mid + Vector2(-8, 3), mid + Vector2(10, 7), mid + Vector2(4, 18)]), icon_color, 4.0, true)
-        var caption: String = CAPTIONS[action]
+        var caption: String = interaction_caption if action == "interact" else CAPTIONS[action]
         var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
         draw_string(font, center + Vector2(-width * 0.5, 28), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, icon_color)

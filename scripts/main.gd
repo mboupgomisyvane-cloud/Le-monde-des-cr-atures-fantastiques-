@@ -5,6 +5,7 @@ const Models = preload("res://scripts/model_assets.gd")
 const SAVE_PATH := "user://chapter1.cfg"
 var collected: Array[int] = []
 var golden_cat: Node3D
+var cat_captured := false
 var save_timer := 0.0
 var player: CharacterBody3D
 var quest_started := false
@@ -29,9 +30,10 @@ var attack_cooldown := 0.0
 var wolf_cooldown := 1.0
 var touch_layer: CanvasLayer
 var mobile_controls: Control
-var proximity_timer := 0.0
+var waypoint: Control
+var interaction_panel: PanelContainer
+var health_bar: ProgressBar
 const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
-var waypoint_label: Label
 var health_label: Label
 var completion_panel: PanelContainer
 
@@ -311,7 +313,11 @@ func _label_3d(parent: Node3D, text_value: String) -> void:
     l.text = text_value
     l.position.y = 2.4
     l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    l.font_size = 32
+    l.font_size = 44
+    l.outline_size = 12
+    l.outline_modulate = Color("#071323")
+    l.modulate = Color("#fff0b0")
+    l.no_depth_test = false
     parent.add_child(l)
 
 func _spawn_player() -> void:
@@ -358,30 +364,82 @@ func _spawn_player() -> void:
     arm.add_child(cam)
     player.configure_model(model, mesh, col, cam_pivot)
 
+func _hud_style(color: Color, fill: Color = Color("#091427e6")) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill
+    style.border_color = color
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(12)
+    style.content_margin_left = 16
+    style.content_margin_right = 16
+    style.content_margin_top = 9
+    style.content_margin_bottom = 9
+    return style
+
+func _hud_label(text_value: String, color: Color, font_size: int) -> Label:
+    var label := Label.new()
+    label.text = text_value
+    label.add_theme_color_override("font_color", color)
+    label.add_theme_color_override("font_outline_color", Color("#081224"))
+    label.add_theme_constant_override("outline_size", 4)
+    label.add_theme_font_size_override("font_size", font_size)
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    return label
+
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
     var panel := PanelContainer.new()
     panel.position = Vector2(18,18)
-    panel.custom_minimum_size = Vector2(370,130)
+    panel.custom_minimum_size = Vector2(410, 145)
+    panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    panel.add_theme_stylebox_override("panel", _hud_style(Color("#59bbf3")))
     layer.add_child(panel)
     var v := VBoxContainer.new()
+    v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    v.add_theme_constant_override("separation", 4)
     panel.add_child(v)
-    status_label = Label.new()
-    status_label.text = "CHAPITRE 1 — LA FORÊT DES MURMURES"
+    status_label = _hud_label("CHAPITRE 1 • FORÊT DES MURMURES", Color("#ffda79"), 21)
     v.add_child(status_label)
-    quest_label = Label.new()
+    quest_label = _hud_label("", Color("#e6f4ff"), 23)
+    quest_label.custom_minimum_size.x = 410
+    quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(quest_label)
-    health_label = Label.new()
-    v.add_child(health_label)
-    waypoint_label = Label.new()
-    v.add_child(waypoint_label)
-    interact_label = Label.new()
-    interact_label.position = Vector2(18,157)
-    interact_label.add_theme_color_override("font_shadow_color", Color.BLACK)
-    interact_label.add_theme_constant_override("shadow_offset_x", 2)
-    interact_label.add_theme_constant_override("shadow_offset_y", 2)
-    layer.add_child(interact_label)
+    var health_row := HBoxContainer.new()
+    health_row.add_theme_constant_override("separation", 12)
+    v.add_child(health_row)
+    health_label = _hud_label("", Color("#ff9393"), 21)
+    health_row.add_child(health_label)
+    health_bar = ProgressBar.new()
+    health_bar.max_value = 5
+    health_bar.value = 5
+    health_bar.show_percentage = false
+    health_bar.custom_minimum_size = Vector2(205, 18)
+    health_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    health_bar.add_theme_stylebox_override("background", _hud_style(Color("#39536b"), Color("#1a2539")))
+    health_bar.add_theme_stylebox_override("fill", _hud_style(Color("#ff9696"), Color("#ed465d")))
+    health_row.add_child(health_bar)
+    waypoint = preload("res://scripts/waypoint.gd").new()
+    waypoint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+    waypoint.offset_left = -126
+    waypoint.offset_right = 126
+    waypoint.offset_top = 18
+    waypoint.offset_bottom = 162
+    layer.add_child(waypoint)
+    interaction_panel = PanelContainer.new()
+    interaction_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    interaction_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+    interaction_panel.offset_left = -330
+    interaction_panel.offset_right = 330
+    interaction_panel.offset_top = -112
+    interaction_panel.offset_bottom = -27
+    interaction_panel.add_theme_stylebox_override("panel", _hud_style(Color("#35dda6")))
+    layer.add_child(interaction_panel)
+    interact_label = _hud_label("", Color("#e9fff7"), 24)
+    interact_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    interact_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    interact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    interaction_panel.add_child(interact_label)
     var settings_button := Button.new()
     settings_button.text = "⚙  Réglages"
     settings_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -414,21 +472,6 @@ func _build_touch_controls() -> void:
     mobile_controls.name = "CommandesMobile"
     touch_layer.add_child(mobile_controls)
 
-func _auto_interact() -> void:
-    if not is_instance_valid(interact_target) or not is_instance_valid(player):
-        return
-    var diff := interact_target.global_position - player.global_position
-    var distance := Vector2(diff.x, diff.z).length()
-    var kind := str(interact_target.get_meta("kind", ""))
-    if kind == "npc" and not quest_started and distance <= 2.5:
-        interact()
-    elif kind == "mushroom" and quest_started and distance <= 1.75:
-        interact()
-    elif kind == "boss" and mushrooms_found == 2 and not boss_defeated and distance <= 2.4 and attack_cooldown <= 0.0:
-        interact()
-    elif kind == "portal" and portal_open and distance <= 2.5:
-        interact()
-
 func _process(delta: float) -> void:
     if chapter_complete:
         return
@@ -438,16 +481,21 @@ func _process(delta: float) -> void:
         _save_progress()
     if is_instance_valid(golden_cat):
         var t := Time.get_ticks_msec() / 1000.0
-        golden_cat.position = Vector3(4.0 + sin(t * 0.22) * 2.4, 0.0, 14.0 + cos(t * 0.22) * 2.4)
-        golden_cat.rotation.y = -t * 0.22
+        if cat_captured:
+            var offset := player.global_position - golden_cat.global_position
+            offset.y = 0
+            if offset.length() > 2.3:
+                golden_cat.global_position += offset.normalized() * minf(delta * 4.0, offset.length() - 2.0)
+                golden_cat.look_at(golden_cat.global_position + offset, Vector3.UP)
+        else:
+            golden_cat.position = Vector3(4.0 + sin(t * 0.22) * 2.4, 0.0, 14.0 + cos(t * 0.22) * 2.4)
+            golden_cat.rotation.y = -t * 0.22
     message_time = maxf(0.0, message_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     wolf_cooldown = maxf(0.0, wolf_cooldown - delta)
     _find_target()
-    proximity_timer += delta
-    if proximity_timer >= 0.08 and (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
-        proximity_timer = 0.0
-        _auto_interact()
+    if is_instance_valid(mobile_controls) and mobile_controls.consume_interact():
+        interact()
     if is_instance_valid(wolf) and boss_awake and not boss_defeated:
         var diff := player.global_position - wolf.global_position
         diff.y = 0
@@ -485,7 +533,7 @@ func _find_target() -> void:
         return
     var best := 3.5
     for n in get_tree().get_nodes_in_group("interactables"):
-        if not is_instance_valid(n) or n.is_queued_for_deletion():
+        if not is_instance_valid(n) or n.is_queued_for_deletion() or (n == golden_cat and cat_captured):
             continue
         var d: float = player.global_position.distance_to(n.global_position)
         if d < best:
@@ -509,28 +557,53 @@ func _objective() -> Node3D:
         return wolf
     return portal
 
+func _interaction_caption() -> String:
+    if not is_instance_valid(interact_target):
+        return "ATTRAPER"
+    match str(interact_target.get_meta("kind", "")):
+        "npc": return "PARLER"
+        "mushroom": return "RAMASSER"
+        "cat": return "ATTRAPER"
+        "boss": return "ATTAQUER"
+        "portal": return "ENTRER"
+    return "ATTRAPER"
+
 func _update_ui() -> void:
+    var target_name := ""
+    var objective_color := Color("#ffe173")
     if not quest_started:
-        quest_label.text = "Quête : parler à Eldrin"
+        quest_label.text = "Parler à Eldrin"
+        target_name = "Eldrin"
     elif mushrooms_found < 2:
         quest_label.text = "Champignons lumineux : %d / 2" % mushrooms_found
+        target_name = "Champignon"
+        objective_color = Color("#52f9b9")
     elif not boss_defeated:
-        quest_label.text = "Vaincre le Loup des ténèbres : %d / 4" % (4 - boss_hp)
+        quest_label.text = "Vaincre le loup : %d / 4" % (4 - boss_hp)
+        target_name = "Loup"
+        objective_color = Color("#ff7b82")
     else:
         quest_label.text = "Rejoindre le portail activé"
-    health_label.text = "Vie : %d / 5" % player_hp
+        target_name = "Portail"
+        objective_color = Color("#75d4ff")
+    health_label.text = "VIE  %d / 5" % player_hp
+    health_bar.value = player_hp
     var objective := _objective()
     if is_instance_valid(objective) and player:
         var diff := objective.global_position - player.global_position
         var local: Vector3 = player.camera_basis().inverse() * diff
-        var arrow := "↑" if local.z < -absf(local.x) else ("↓" if local.z > absf(local.x) else ("→" if local.x > 0 else "←"))
-        waypoint_label.text = "Objectif %s  %d m" % [arrow,roundi(diff.length())]
+        waypoint.update_target(local, diff.length(), target_name, objective_color)
+    else:
+        waypoint.hide()
+    var caption := _interaction_caption()
+    if is_instance_valid(mobile_controls):
+        mobile_controls.set_interaction(caption, is_instance_valid(interact_target))
+    interaction_panel.visible = message_time > 0.0 or is_instance_valid(interact_target)
     if message_time > 0.0:
         interact_label.text = message
-    elif interact_target:
-        interact_label.text = "Approche — " + str(interact_target.get_meta("hint","Interagir"))
-    else:
-        interact_label.text = "Approche-toi de l’objectif. Les interactions sont automatiques sur mobile."
+    elif is_instance_valid(interact_target):
+        var instruction := caption if is_instance_valid(mobile_controls) else "E  •  " + caption
+        interact_label.text = instruction + "   —   " + str(interact_target.get_meta("hint","Interagir"))
 
 func interact() -> void:
     if chapter_complete:
@@ -556,6 +629,11 @@ func interact() -> void:
                 _say("Les deux champignons sont réunis ! Va affronter le Loup des ténèbres.")
             else:
                 _say("Champignon récupéré !")
+    elif kind == "cat":
+        if not cat_captured:
+            cat_captured = true
+            interact_target.remove_from_group("interactables")
+            _say("Chat doré apprivoisé ! Il devient ton compagnon.")
     elif kind == "boss":
         if mushrooms_found != 2:
             _say("Réunis les deux champignons avant d'affronter le loup.")
@@ -623,6 +701,9 @@ func _make_golden_cat(p: Vector3) -> void:
         golden_cat.queue_free()
         golden_cat = null
         return
+    golden_cat.set_meta("kind", "cat")
+    golden_cat.set_meta("hint", "Chat doré")
+    register_interactable(golden_cat)
     _label_3d(golden_cat, "CHAT DORÉ")
 
 func _save_progress() -> void:
@@ -636,6 +717,7 @@ func _save_progress() -> void:
     cfg.set_value("chapter", "hp", player_hp)
     cfg.set_value("chapter", "position", player.position)
     cfg.set_value("chapter", "finished", chapter_complete)
+    cfg.set_value("chapter", "cat_captured", cat_captured)
     cfg.save(SAVE_PATH)
 
 func _restore_progress() -> void:
@@ -643,6 +725,9 @@ func _restore_progress() -> void:
     if cfg.load(SAVE_PATH) != OK:
         return
     quest_started = bool(cfg.get_value("chapter", "quest", false))
+    cat_captured = bool(cfg.get_value("chapter", "cat_captured", false))
+    if cat_captured and is_instance_valid(golden_cat):
+        golden_cat.remove_from_group("interactables")
     collected.assign(cfg.get_value("chapter", "collected", []))
     mushrooms_found = mini(2, collected.size())
     for mushroom in mushrooms:

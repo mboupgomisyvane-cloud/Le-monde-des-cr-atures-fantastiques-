@@ -61,9 +61,11 @@ jobs:
           godot --headless --editor --path . --import --quit
           godot --headless --path . --quit-after 20
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 120 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
+          grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
+          grep -q 'CAT CAPTURE / SAVE PASS' /tmp/smoke.log
           grep -q 'FIVE GLB MODELS LOADED' /tmp/smoke.log
-          grep -q 'FOUR TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
-          grep -q 'MENU / SETTINGS / VERSION COMPARISON / QUEST / BOSS / PORTAL PASS' /tmp/smoke.log
+          grep -q 'FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
+          grep -q 'MENU / SETTINGS / GUIDANCE / MANUAL INTERACTION / QUEST / BOSS / PORTAL PASS' /tmp/smoke.log
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -71,6 +73,15 @@ jobs:
           mkdir -p build
           godot --headless --path . --export-release "Android" build/creatures-unsigned.apk
           test -s build/creatures-unsigned.apk
+          # Compile the Android-only download/install bridge against API 34.
+          sdk="${ANDROID_HOME:-/usr/lib/android-sdk}"
+          mkdir -p /tmp/creatures-bridge/classes /tmp/creatures-bridge/dex
+          javac -source 8 -target 8 -encoding UTF-8 -classpath "$sdk/platforms/android-34/android.jar" -d /tmp/creatures-bridge/classes android_bridge/UpdateBridge.java
+          jar cf /tmp/creatures-bridge/bridge.jar -C /tmp/creatures-bridge/classes .
+          "$sdk/build-tools/34.0.0/d8" --min-api 24 --lib "$sdk/platforms/android-34/android.jar" --output /tmp/creatures-bridge/dex /tmp/creatures-bridge/bridge.jar
+          python3 android_bridge/add_bridge.py build/creatures-unsigned.apk /tmp/creatures-bridge/dex/classes.dex
+          # Verify the bridge exists before signing.
+          unzip -l build/creatures-unsigned.apk | grep 'classes[2-9][0-9]*.dex' 
       - name: Sign with permanent game key and verify
         shell: bash
         env:
@@ -122,7 +133,7 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Joystick analogique, saut, sprint, flexion des genoux et caméra améliorée. Quatre commandes tactiles. Les cinq GLB et les sauvegardes sont conservés.
+            Mise à jour native avec téléchargement surveillé, contrôle APK et signature, installation Android et secours navigateur. HUD lisible, boussole colorée, bouton contextuel vert (ramasser, attraper, parler, attaquer, entrer). Le chat doré peut devenir un compagnon. Les cinq GLB et les sauvegardes sont conservés.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}
