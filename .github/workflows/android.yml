@@ -1,10 +1,8 @@
 name: Build Android APK
-
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 jobs:
   export-android:
     runs-on: ubuntu-latest
@@ -13,12 +11,55 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Import project
-        run: godot --headless --editor --path . --quit
+      - name: Configure Android export
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Godot: $(godot --version)"
+          sdk="${ANDROID_HOME:-/usr/lib/android-sdk}"
+          java_home="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+          test -d "$sdk/platform-tools"
+          test -x "$java_home/bin/java"
+          dest="$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          mkdir -p "$dest" "$HOME/.config/godot" "$HOME/.android"
+          for template in android_debug.apk android_release.apk; do
+            if [ ! -f "$dest/$template" ]; then
+              source_path="$(find /root /opt /usr/local/share -type f -name "$template" -print -quit 2>/dev/null || true)"
+              if [ -n "$source_path" ]; then cp "$source_path" "$dest/$template"; fi
+            fi
+          done
+          if [ ! -s "$dest/android_debug.apk" ] || [ ! -s "$dest/android_release.apk" ]; then
+            curl -fL --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz' -o /tmp/templates.tpz
+            unzip -jo /tmp/templates.tpz 'templates/android_debug.apk' 'templates/android_release.apk' -d "$dest"
+          fi
+          test -s "$dest/android_debug.apk"
+          test -s "$dest/android_release.apk"
+          keystore="$HOME/.android/debug.keystore"
+          if [ ! -f "$keystore" ]; then
+            keytool -genkeypair -keystore "$keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$java_home"
+          export/android/debug_keystore = "$keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+          printf '\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$keystore" >> export_presets.cfg
+      - name: Import and test project
+        run: |
+          godot --headless --editor --path . --import --quit
+          godot --headless --path . --quit-after 20
       - name: Export debug APK
         run: |
           mkdir -p build
           godot --headless --path . --export-debug "Android" build/creatures.apk
+          test -s build/creatures.apk
+          unzip -tq build/creatures.apk
+          unzip -l build/creatures.apk | grep 'lib/arm64-v8a/'
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
