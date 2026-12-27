@@ -1,6 +1,11 @@
 extends Node3D
 
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+const Models = preload("res://scripts/model_assets.gd")
+const SAVE_PATH := "user://chapter1.cfg"
+var collected: Array[int] = []
+var golden_cat: Node3D
+var save_timer := 0.0
 var player: CharacterBody3D
 var quest_started := false
 var mushrooms_found := 0
@@ -32,6 +37,10 @@ func _ready() -> void:
     _build_world()
     _build_ui()
     _spawn_player()
+    if Updater.resume_game:
+        _restore_progress()
+    else:
+        _save_progress()
     _update_ui()
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
         _build_touch_controls()
@@ -81,6 +90,7 @@ func _build_world() -> void:
     _make_mushroom(Vector3(2,0,11), 2)
     _make_wolf(Vector3(0,0,-27))
     _make_portal(Vector3(0,0,31))
+    _make_golden_cat(Vector3(4,0,14))
 
 func _box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
     var b := StaticBody3D.new()
@@ -154,6 +164,8 @@ func _make_npc(p: Vector3) -> void:
     n.set_meta("kind","npc")
     n.set_meta("hint","Eldrin — Gardien de la forêt")
     register_interactable(n)
+    if Models.attach(n, Models.QUEST_NPC, 1.8) != null:
+        n.get_child(0).hide()
     _label_3d(n, "ELDRIN")
 
 func _make_mushroom(p: Vector3, id: int) -> void:
@@ -162,6 +174,7 @@ func _make_mushroom(p: Vector3, id: int) -> void:
     root.position = p
     mushrooms.append(root)
     root.set_meta("kind","mushroom")
+    root.set_meta("mushroom_id", id)
     root.set_meta("found",false)
     root.set_meta("hint","Ramasser le champignon lumineux")
     register_interactable(root)
@@ -200,6 +213,9 @@ func _make_mushroom(p: Vector3, id: int) -> void:
     col.shape = sh
     root.add_child(col)
     add_child(root)
+    if Models.attach(root, Models.MUSHROOM, 0.9) != null:
+        stem.hide()
+        cap.hide()
 
 func _make_wolf(p: Vector3) -> void:
     var w := _actor("Loup des ténèbres", p, Color(0.12,0.13,0.18), 2.5)
@@ -214,6 +230,11 @@ func _make_wolf(p: Vector3) -> void:
         _wolf_part(w, Vector3(x * 0.9,1.66,-0.83), Vector3(0.13,0.35,0.14), Color(0.11,0.13,0.17))
         _wolf_part(w, Vector3(x * 0.75,1.35,-1.18), Vector3(0.08,0.08,0.08), Color(1.0,0.3,0.15))
     _wolf_part(w, Vector3(0,0.95,1.5), Vector3(0.17,0.18,0.62), Color(0.10,0.12,0.16))
+    var model := Models.attach(w, Models.BOSS, 2.5)
+    if model != null:
+        for child in w.get_children():
+            if child is MeshInstance3D:
+                child.hide()
     w.set_meta("kind","boss")
     w.set_meta("hint","Le Loup des ténèbres")
     register_interactable(w)
@@ -312,6 +333,9 @@ func _spawn_player() -> void:
     col.position.y = 0.9
     player.add_child(col)
     add_child(player)
+    var model := Models.attach(player, Models.PLAYER, 1.8)
+    if model != null:
+        mesh.hide()
     var cam_pivot := Node3D.new()
     cam_pivot.name = "CameraPivot"
     cam_pivot.position.y = 1.5
@@ -346,6 +370,27 @@ func _build_ui() -> void:
     interact_label.add_theme_constant_override("shadow_offset_x", 2)
     interact_label.add_theme_constant_override("shadow_offset_y", 2)
     layer.add_child(interact_label)
+    var settings_button := Button.new()
+    settings_button.text = "⚙  Réglages"
+    settings_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    settings_button.offset_left = -175
+    settings_button.offset_right = -16
+    settings_button.offset_top = 18
+    settings_button.offset_bottom = 69
+    settings_button.add_theme_font_size_override("font_size", 22)
+    settings_button.pressed.connect(func(): Updater.show_settings(self))
+    layer.add_child(settings_button)
+    var menu_button := Button.new()
+    menu_button.text = "Accueil"
+    menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    menu_button.offset_left = -175
+    menu_button.offset_right = -16
+    menu_button.offset_top = 77
+    menu_button.offset_bottom = 125
+    menu_button.pressed.connect(func():
+        _save_progress()
+        get_tree().change_scene_to_file("res://scenes/menu.tscn"))
+    layer.add_child(menu_button)
 
 func _build_touch_controls() -> void:
     touch_layer = CanvasLayer.new()
@@ -401,6 +446,14 @@ func _layout_touch_controls() -> void:
 func _process(delta: float) -> void:
     if chapter_complete:
         return
+    save_timer += delta
+    if save_timer >= 12.0:
+        save_timer = 0.0
+        _save_progress()
+    if is_instance_valid(golden_cat):
+        var t := Time.get_ticks_msec() / 1000.0
+        golden_cat.position = Vector3(4.0 + sin(t * 0.22) * 2.4, 0.0, 14.0 + cos(t * 0.22) * 2.4)
+        golden_cat.rotation.y = -t * 0.22
     message_time = maxf(0.0, message_time - delta)
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     wolf_cooldown = maxf(0.0, wolf_cooldown - delta)
@@ -507,6 +560,7 @@ func interact() -> void:
         if not interact_target.get_meta("found",false):
             interact_target.set_meta("found",true)
             mushrooms_found += 1
+            collected.append(int(interact_target.get_meta("mushroom_id", 0)))
             interact_target.queue_free()
             if mushrooms_found == 2:
                 _say("Les deux champignons sont réunis ! Va affronter le Loup des ténèbres.")
@@ -535,9 +589,11 @@ func interact() -> void:
             _finish_chapter()
         else:
             _say("Le portail est scellé. Termine la quête et vaincs le loup.")
+    _save_progress()
 
 func _finish_chapter() -> void:
     chapter_complete = true
+    _save_progress()
     player.set_physics_process(false)
     player.set_process_unhandled_input(false)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -567,5 +623,52 @@ func _finish_chapter() -> void:
     v.add_child(restart)
     restart.pressed.connect(func(): get_tree().reload_current_scene())
 
+func _make_golden_cat(p: Vector3) -> void:
+    golden_cat = Node3D.new()
+    golden_cat.name = "Chat doré"
+    golden_cat.position = p
+    add_child(golden_cat)
+    if Models.attach(golden_cat, Models.CAT, 0.75) == null:
+        golden_cat.queue_free()
+        golden_cat = null
+        return
+    _label_3d(golden_cat, "CHAT DORÉ")
+
+func _save_progress() -> void:
+    if not is_instance_valid(player):
+        return
+    var cfg := ConfigFile.new()
+    cfg.set_value("chapter", "quest", quest_started)
+    cfg.set_value("chapter", "collected", collected)
+    cfg.set_value("chapter", "defeated", boss_defeated)
+    cfg.set_value("chapter", "boss_hp", boss_hp)
+    cfg.set_value("chapter", "hp", player_hp)
+    cfg.set_value("chapter", "position", player.position)
+    cfg.set_value("chapter", "finished", chapter_complete)
+    cfg.save(SAVE_PATH)
+
+func _restore_progress() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load(SAVE_PATH) != OK:
+        return
+    quest_started = bool(cfg.get_value("chapter", "quest", false))
+    collected.assign(cfg.get_value("chapter", "collected", []))
+    mushrooms_found = mini(2, collected.size())
+    for mushroom in mushrooms:
+        if int(mushroom.get_meta("mushroom_id", -1)) in collected:
+            mushroom.queue_free()
+    boss_defeated = bool(cfg.get_value("chapter", "defeated", false))
+    boss_hp = clampi(int(cfg.get_value("chapter", "boss_hp", 4)), 0, 4)
+    portal_open = boss_defeated
+    if boss_defeated and is_instance_valid(wolf):
+        wolf.queue_free()
+    player_hp = clampi(int(cfg.get_value("chapter", "hp", 5)), 1, 5)
+    var saved = cfg.get_value("chapter", "position", Vector3(0,0.2,15))
+    if saved is Vector3:
+        player.position = saved
+    if bool(cfg.get_value("chapter", "finished", false)):
+        call_deferred("_finish_chapter")
+
 func register_interactable(n: Node3D) -> void:
     n.add_to_group("interactables")
+

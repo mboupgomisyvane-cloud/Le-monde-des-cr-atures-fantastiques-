@@ -1,17 +1,15 @@
 # Le monde des créatures fantastiques
 
-Jeu d'aventure 3D prévu en 50 chapitres.
+Jeu d'aventure 3D de Yvane, prévu en 50 chapitres.
 
 ## Chapitre 1 — La forêt des murmures
-Prototype Godot 4 : exploration en 3D, PNJ Eldrin, quête des deux champignons lumineux, loup des ténèbres et portail de sortie.
+Exploration, Eldrin, champignons lumineux, chat doré, Loup des ténèbres et portail de sortie. L'accueil utilise la maquette de Yvane et les réglages permettent de vérifier les mises à jour.
 
-## Lancer
-Ouvrir ce dossier dans Godot 4 puis lancer la scène principale. Les modèles GLB seront ajoutés aux assets quand ils seront disponibles dans le dépôt.
+## Télécharger
+Les APK Android ARM64 signés sont publiés dans [Releases](https://github.com/mboupgomisyvane-cloud/Le-monde-des-cr-atures-fantastiques-/releases/latest).
 
-## Commandes
-- Clavier : ZQSD / WASD ou flèches pour bouger, souris pour orienter la caméra.
-- Espace : sauter.
-- E : interagir avec le PNJ, les champignons et le portail.
+## Développement
+Ouvrir le projet dans Godot 4. Les cinq GLB du chapitre 1 sont dans assets/glb. Clavier : ZQSD / WASD ou flèches, souris pour tourner, espace pour sauter, E pour interagir. Sur mobile : commandes tactiles.
 
-## État
-Prototype de base en construction. Pas encore d'APK Android compilé.
+## Versions et signature
+Pour toute publication suivante, augmenter **version/code**, **version/name** dans export_presets.cfg et **application/config/version** dans project.godot. Maintenir le même identifiant Android. L'APK est signé en CI avec la clé permanente conservée dans un secret du dépôt. Ne jamais déposer la clé de signature dans GitHub ni changer de clé. Le prototype initial utilisait une clé de test temporaire ; les versions signées avec la nouvelle clé permanente sont compatibles entre elles.

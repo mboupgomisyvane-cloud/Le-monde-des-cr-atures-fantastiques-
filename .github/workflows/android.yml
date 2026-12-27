@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: creatures-android-release
+  cancel-in-progress: false
 jobs:
   export-android:
     runs-on: ubuntu-latest
@@ -41,37 +46,85 @@ jobs:
           fi
           test -s "$dest/android_debug.apk"
           test -s "$dest/android_release.apk"
-          keystore="$HOME/.android/debug.keystore"
-          if [ ! -f "$keystore" ]; then
-            keytool -genkeypair -keystore "$keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
-          fi
           cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
           export/android/android_sdk_path = "$sdk"
           export/android/java_sdk_path = "$java_home"
-          export/android/debug_keystore = "$keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           SETTINGS
           cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.4.tres"
-          printf '\nkeystore/debug="%s"\nkeystore/debug_user="androiddebugkey"\nkeystore/debug_password="android"\n' "$keystore" >> export_presets.cfg
       - name: Import and test project
+        shell: bash
         run: |
+          set -euo pipefail
           godot --headless --editor --path . --import --quit
           godot --headless --path . --quit-after 20
-      - name: Export debug APK
+          REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 120 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
+          grep -q 'FIVE GLB MODELS LOADED' /tmp/smoke.log
+          grep -q 'MENU / SETTINGS / VERSION COMPARISON / QUEST / BOSS / PORTAL PASS' /tmp/smoke.log
+      - name: Export unsigned APK
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/creatures.apk
-          test -s build/creatures.apk
-          unzip -tq build/creatures.apk
-          unzip -l build/creatures.apk | grep 'lib/arm64-v8a/'
-      - name: Upload APK
+          godot --headless --path . --export-release "Android" build/creatures-unsigned.apk
+          test -s build/creatures-unsigned.apk
+      - name: Sign with permanent game key and verify
+        shell: bash
+        env:
+          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_BUNDLE" || { echo "Missing permanent signing secret; no release published"; exit 1; }
+          umask 077
+          secure="$(mktemp -d)"
+          trap 'rm -rf "$secure"' EXIT
+          printf '%s' "$SIGNING_BUNDLE" | base64 -d > "$secure/signature.zip"
+          unzip -q "$secure/signature.zip" -d "$secure"
+          export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
+          echo "::add-mask::$SIGNING_PASSWORD"
+          tools="${ANDROID_HOME:-/usr/lib/android-sdk}/build-tools/34.0.0"
+          version="$(sed -n 's/^version\/name="\(.*\)"/\1/p' export_presets.cfg)"
+          test -n "$version"
+          apk="build/Le-Monde-des-Creatures-Fantastiques-$version.apk"
+          "$tools/zipalign" -f -p 4 build/creatures-unsigned.apk "$secure/aligned.apk"
+          "$tools/apksigner" sign --ks "$secure/creatures-release.p12" --ks-key-alias creatures-release --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" "$secure/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/signature.log
+          grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539' /tmp/signature.log
+          "$tools/aapt" dump badging "$apk" | grep "package: name='org.godotengine.creatures'"
+          "$tools/aapt" dump permissions "$apk" | grep 'android.permission.REQUEST_INSTALL_PACKAGES'
+          "$tools/aapt" dump permissions "$apk" | grep 'android.permission.INTERNET'
+          unzip -tq "$apk"
+          unzip -l "$apk" | grep 'lib/arm64-v8a/'
+          sha256sum "$apk" > "$apk.sha256"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+            echo "PUBLISH_NEW=false" >> "$GITHUB_ENV"
+          else
+            echo "PUBLISH_NEW=true" >> "$GITHUB_ENV"
+          fi
+      - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: creatures-android-apk
-          path: build/creatures.apk
+          path: |
+            build/Le-Monde-des-Creatures-Fantastiques-*.apk
+            build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
           if-no-files-found: error
-          retention-days: 30
+      - name: Publish stable GitHub Release
+        if: env.PUBLISH_NEW == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
+          body: |
+            APK Android ARM64 signé avec la clé permanente du jeu.
+            Accueil, sauvegardes, réglages et cinq modèles GLB du chapitre 1.
+            L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
+          files: |
+            ${{ env.APK }}
+            ${{ env.APK }}.sha256
+          fail_on_unmatched_files: true
+          make_latest: true

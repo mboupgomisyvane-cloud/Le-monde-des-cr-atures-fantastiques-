@@ -1,5 +1,6 @@
 extends CharacterBody3D
 
+const Models = preload("res://scripts/model_assets.gd")
 const SPEED := 5.2
 const JUMP_VELOCITY := 4.5
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -51,3 +52,12 @@ func _physics_process(delta: float) -> void:
         velocity.x = move_toward(velocity.x,0,SPEED)
         velocity.z = move_toward(velocity.z,0,SPEED)
     move_and_slide()
+    var anim := Models.animation_player(get_node_or_null("ModeleGLB"))
+    if anim != null:
+        if not is_on_floor():
+            Models.play_preferred(anim, ["jump", "saut"], false)
+        elif direction.length_squared() > 0.05:
+            Models.play_preferred(anim, ["run", "walk", "course", "marche"], false)
+        else:
+            Models.play_preferred(anim, ["idle", "repos", "stand"], false)
+
