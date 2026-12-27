@@ -5,23 +5,37 @@ const JUMP_VELOCITY := 4.5
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var yaw := 0.0
 var pitch := -0.22
+var look_finger := -1
 
 func _ready() -> void:
-    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+    if not OS.has_feature("mobile") and not DisplayServer.is_touchscreen_available():
+        Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-        yaw -= event.relative.x * 0.003
-        pitch = clamp(pitch - event.relative.y * 0.002, -0.8, 0.35)
-        rotation.y = yaw
-        var pivot := get_node_or_null("CameraPivot")
-        if pivot: pivot.rotation.x = pitch
+        _rotate_camera(event.relative)
+    if event is InputEventScreenTouch:
+        var size := get_viewport().get_visible_rect().size
+        if event.pressed and event.position.x > size.x * 0.40 and event.position.y < size.y - 135:
+            look_finger = event.index
+        elif not event.pressed and event.index == look_finger:
+            look_finger = -1
+    if event is InputEventScreenDrag and event.index == look_finger:
+        _rotate_camera(event.relative * 1.8)
     if event.is_action_pressed("ui_cancel"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event.is_action_pressed("interact"):
         var scene := get_tree().current_scene
         if scene and scene.has_method("interact"):
             scene.interact()
+
+func _rotate_camera(relative: Vector2) -> void:
+    yaw -= relative.x * 0.003
+    pitch = clampf(pitch - relative.y * 0.002, -0.8, 0.35)
+    rotation.y = yaw
+    var pivot := get_node_or_null("CameraPivot")
+    if pivot:
+        pivot.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():

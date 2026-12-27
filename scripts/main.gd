@@ -10,12 +10,31 @@ var status_label: Label
 var quest_label: Label
 var interact_label: Label
 var interact_target: Node3D
+var wolf: Node3D
+var npc: Node3D
+var portal: Node3D
+var mushrooms: Array[Node3D] = []
+var boss_hp := 4
+var player_hp := 5
+var boss_defeated := false
+var chapter_complete := false
+var message := ""
+var message_time := 0.0
+var attack_cooldown := 0.0
+var wolf_cooldown := 1.0
+var touch_layer: CanvasLayer
+var touch_buttons: Array[TouchScreenButton] = []
+var waypoint_label: Label
+var health_label: Label
+var completion_panel: PanelContainer
 
 func _ready() -> void:
     _build_world()
     _build_ui()
     _spawn_player()
     _update_ui()
+    if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
+        _build_touch_controls()
 
 func _build_world() -> void:
     var env := WorldEnvironment.new()
@@ -41,6 +60,11 @@ func _build_world() -> void:
     add_child(sun)
 
     _box("Sol", Vector3(0,-0.5,0), Vector3(90,1,90), Color(0.16,0.25,0.13))
+    for edge in [-45.0,45.0]:
+        var wall := _box("Limite", Vector3(edge,1.5,0), Vector3(1,3,90), Color(0.10,0.19,0.10))
+        wall.get_child(0).hide()
+        wall = _box("Limite", Vector3(0,1.5,edge), Vector3(90,3,1), Color(0.10,0.19,0.10))
+        wall.get_child(0).hide()
     _box("Chemin", Vector3(0,0.02,0), Vector3(5,0.08,55), Color(0.30,0.25,0.16))
     for x in range(-38, 39, 6):
         for z in range(-38, 39, 7):
@@ -88,6 +112,16 @@ func _tree(p: Vector3) -> void:
     trunk.position = p + Vector3(0,tm.height/2,0)
     _mat(trunk, Color(0.22,0.13,0.075))
     add_child(trunk)
+    var obstacle := StaticBody3D.new()
+    obstacle.position = p
+    var collision := CollisionShape3D.new()
+    var shape := CylinderShape3D.new()
+    shape.radius = 0.48
+    shape.height = tm.height
+    collision.shape = shape
+    collision.position.y = tm.height / 2.0
+    obstacle.add_child(collision)
+    add_child(obstacle)
     var crown := MeshInstance3D.new()
     var cm := SphereMesh.new()
     cm.radius = randf_range(2.0,3.0)
@@ -116,6 +150,7 @@ func _mat(node: MeshInstance3D, color: Color) -> void:
 
 func _make_npc(p: Vector3) -> void:
     var n := _actor("Eldrin", p, Color(0.22,0.52,0.36), 1.8)
+    npc = n
     n.set_meta("kind","npc")
     n.set_meta("hint","Eldrin — Gardien de la forêt")
     register_interactable(n)
@@ -125,8 +160,10 @@ func _make_mushroom(p: Vector3, id: int) -> void:
     var root := Area3D.new()
     root.name = "Champignon lumineux " + str(id)
     root.position = p
+    mushrooms.append(root)
     root.set_meta("kind","mushroom")
     root.set_meta("found",false)
+    root.set_meta("hint","Ramasser le champignon lumineux")
     register_interactable(root)
     var stem := MeshInstance3D.new()
     var sm := CylinderMesh.new()
@@ -166,13 +203,36 @@ func _make_mushroom(p: Vector3, id: int) -> void:
 
 func _make_wolf(p: Vector3) -> void:
     var w := _actor("Loup des ténèbres", p, Color(0.12,0.13,0.18), 2.5)
+    wolf = w
+    w.get_child(0).hide()
+    _wolf_part(w, Vector3(0,0.9,0), Vector3(0.7,0.7,1.4), Color(0.10,0.12,0.16))
+    _wolf_part(w, Vector3(0,1.25,-0.86), Vector3(0.55,0.53,0.56), Color(0.15,0.17,0.22))
+    _wolf_part(w, Vector3(0,1.14,-1.28), Vector3(0.32,0.26,0.46), Color(0.08,0.09,0.11))
+    for x in [-0.39,0.39]:
+        for z in [-0.75,0.75]:
+            _wolf_part(w, Vector3(x,0.35,z), Vector3(0.20,0.35,0.20), Color(0.09,0.11,0.15))
+        _wolf_part(w, Vector3(x * 0.9,1.66,-0.83), Vector3(0.13,0.35,0.14), Color(0.11,0.13,0.17))
+        _wolf_part(w, Vector3(x * 0.75,1.35,-1.18), Vector3(0.08,0.08,0.08), Color(1.0,0.3,0.15))
+    _wolf_part(w, Vector3(0,0.95,1.5), Vector3(0.17,0.18,0.62), Color(0.10,0.12,0.16))
     w.set_meta("kind","boss")
     w.set_meta("hint","Le Loup des ténèbres")
     register_interactable(w)
     _label_3d(w, "LOUP DES TÉNÈBRES")
 
+func _wolf_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
+    var node := MeshInstance3D.new()
+    var mesh := SphereMesh.new()
+    mesh.radius = 1.0
+    mesh.height = 2.0
+    node.mesh = mesh
+    node.scale = size
+    node.position = pos
+    _mat(node,color)
+    parent.add_child(node)
+
 func _make_portal(p: Vector3) -> void:
     var a := Area3D.new()
+    portal = a
     a.name = "Portail du chapitre 2"
     a.position = p
     a.set_meta("kind","portal")
@@ -183,6 +243,7 @@ func _make_portal(p: Vector3) -> void:
     ring.mesh = tor
     ring.position.y = 2.0
     ring.rotation.x = PI/2
+    _label_3d(a, "PORTAIL")
     var mat := StandardMaterial3D.new()
     mat.albedo_color = Color(0.25,0.65,1.0)
     mat.emission_enabled = true
@@ -266,7 +327,7 @@ func _build_ui() -> void:
     add_child(layer)
     var panel := PanelContainer.new()
     panel.position = Vector2(18,18)
-    panel.custom_minimum_size = Vector2(360,90)
+    panel.custom_minimum_size = Vector2(370,130)
     layer.add_child(panel)
     var v := VBoxContainer.new()
     panel.add_child(v)
@@ -275,55 +336,236 @@ func _build_ui() -> void:
     v.add_child(status_label)
     quest_label = Label.new()
     v.add_child(quest_label)
+    health_label = Label.new()
+    v.add_child(health_label)
+    waypoint_label = Label.new()
+    v.add_child(waypoint_label)
     interact_label = Label.new()
-    interact_label.text = "Approche-toi d'un personnage ou d'un objet et appuie sur E."
-    interact_label.position = Vector2(18,118)
+    interact_label.position = Vector2(18,157)
+    interact_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+    interact_label.add_theme_constant_override("shadow_offset_x", 2)
+    interact_label.add_theme_constant_override("shadow_offset_y", 2)
     layer.add_child(interact_label)
 
-func _process(_delta: float) -> void:
+func _build_touch_controls() -> void:
+    touch_layer = CanvasLayer.new()
+    touch_layer.layer = 5
+    add_child(touch_layer)
+    _touch_button("↑","move_forward")
+    _touch_button("←","move_left")
+    _touch_button("↓","move_back")
+    _touch_button("→","move_right")
+    _touch_button("SAUT","jump")
+    _touch_button("ACTION","interact")
+    _layout_touch_controls()
+    get_viewport().size_changed.connect(_layout_touch_controls)
+
+func _touch_button(caption: String, action: String) -> void:
+    var button := TouchScreenButton.new()
+    var texture := Image.create(88,88,false,Image.FORMAT_RGBA8)
+    texture.fill(Color(0.06,0.09,0.12,0.82))
+    for x in range(88):
+        for y in range(88):
+            if x < 3 or y < 3 or x >= 85 or y >= 85:
+                texture.set_pixel(x,y,Color(0.40,0.78,0.66,0.85))
+    button.texture_normal = ImageTexture.create_from_image(texture)
+    var pressed := texture.duplicate() as Image
+    pressed.fill(Color(0.18,0.53,0.43,0.95))
+    button.texture_pressed = ImageTexture.create_from_image(pressed)
+    button.action = action
+    button.passby_press = true
+    if action == "interact":
+        button.action = ""
+        button.pressed.connect(interact)
+    var label := Label.new()
+    label.text = caption
+    label.size = Vector2(88,88)
+    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    label.add_theme_font_size_override("font_size", 19 if caption.length() > 2 else 32)
+    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    button.add_child(label)
+    touch_layer.add_child(button)
+    touch_buttons.append(button)
+
+func _layout_touch_controls() -> void:
+    if touch_buttons.size() != 6:
+        return
+    var size := get_viewport().get_visible_rect().size
+    var h := size.y
+    var w := size.x
+    var positions := [Vector2(112,h-222),Vector2(20,h-130),Vector2(112,h-130),Vector2(204,h-130),Vector2(w-208,h-130),Vector2(w-110,h-130)]
+    for i in range(6):
+        touch_buttons[i].position = positions[i]
+
+func _process(delta: float) -> void:
+    if chapter_complete:
+        return
+    message_time = maxf(0.0, message_time - delta)
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    wolf_cooldown = maxf(0.0, wolf_cooldown - delta)
     _find_target()
+    if is_instance_valid(wolf) and boss_awake and not boss_defeated:
+        var diff := player.global_position - wolf.global_position
+        diff.y = 0
+        if diff.length() > 1.6 and diff.length() < 12:
+            wolf.position += diff.normalized() * delta * 1.65
+        if diff.length() > 0.1:
+            wolf.look_at(wolf.global_position + diff, Vector3.UP)
+        if diff.length() < 2.5 and wolf_cooldown <= 0.0:
+            wolf_cooldown = 1.25
+            player_hp -= 1
+            _say("Le loup te frappe ! Éloigne-toi puis reviens.",1.8)
+            if player_hp <= 0:
+                _respawn()
+    if player.global_position.y < -10:
+        _respawn()
     _update_ui()
+
+func _say(text_value: String, seconds: float = 4.0) -> void:
+    message = text_value
+    message_time = seconds
+
+func _respawn() -> void:
+    player.position = Vector3(0,0.2,15)
+    player.velocity = Vector3.ZERO
+    player_hp = 5
+    if not boss_defeated and is_instance_valid(wolf):
+        boss_hp = 4
+        boss_awake = false
+        wolf.position = Vector3(0,0,-27)
+    _say("Tu reprends ton souffle au point de départ. Progression conservée.")
 
 func _find_target() -> void:
     interact_target = null
-    if player == null: return
-    var best := 3.2
+    if player == null:
+        return
+    var best := 3.5
     for n in get_tree().get_nodes_in_group("interactables"):
+        if not is_instance_valid(n) or n.is_queued_for_deletion():
+            continue
         var d: float = player.global_position.distance_to(n.global_position)
         if d < best:
             best = d
             interact_target = n
 
+func _objective() -> Node3D:
+    if not quest_started:
+        return npc
+    if mushrooms_found < 2:
+        var nearest: Node3D
+        var distance := INF
+        for mushroom in mushrooms:
+            if is_instance_valid(mushroom) and not mushroom.is_queued_for_deletion():
+                var d := player.global_position.distance_to(mushroom.global_position)
+                if d < distance:
+                    nearest = mushroom
+                    distance = d
+        return nearest
+    if not boss_defeated:
+        return wolf
+    return portal
+
 func _update_ui() -> void:
-    if quest_label:
-        if not quest_started:
-            quest_label.text = "Quête : parler à Eldrin"
-        else:
-            quest_label.text = "Champignons lumineux : %d / 2" % mushrooms_found
-    if interact_label and interact_target:
-        interact_label.text = "E — " + str(interact_target.get_meta("hint","Interagir"))
+    if not quest_started:
+        quest_label.text = "Quête : parler à Eldrin"
+    elif mushrooms_found < 2:
+        quest_label.text = "Champignons lumineux : %d / 2" % mushrooms_found
+    elif not boss_defeated:
+        quest_label.text = "Vaincre le Loup des ténèbres : %d / 4" % (4 - boss_hp)
+    else:
+        quest_label.text = "Rejoindre le portail activé"
+    health_label.text = "Vie : %d / 5" % player_hp
+    var objective := _objective()
+    if is_instance_valid(objective) and player:
+        var diff := objective.global_position - player.global_position
+        var local := player.global_basis.inverse() * diff
+        var arrow := "↑" if local.z < -absf(local.x) else ("↓" if local.z > absf(local.x) else ("→" if local.x > 0 else "←"))
+        waypoint_label.text = "Objectif %s  %d m" % [arrow,roundi(diff.length())]
+    if message_time > 0.0:
+        interact_label.text = message
+    elif interact_target:
+        interact_label.text = "ACTION / E — " + str(interact_target.get_meta("hint","Interagir"))
+    else:
+        interact_label.text = "Dirige-toi vers l’objectif. Sur mobile, glisse à droite pour tourner."
 
 func interact() -> void:
-    if interact_target == null: return
+    if chapter_complete:
+        return
+    _find_target()
+    if interact_target == null:
+        _say("Approche-toi de ton objectif.",1.6)
+        return
     var kind: String = interact_target.get_meta("kind","")
     if kind == "npc":
         quest_started = true
-        interact_label.text = "Eldrin : Trouve les deux champignons lumineux dans la forêt !"
-    elif kind == "mushroom" and quest_started and not interact_target.get_meta("found",false):
-        interact_target.set_meta("found",true)
-        mushrooms_found += 1
-        interact_target.queue_free()
-        if mushrooms_found == 2:
-            portal_open = true
-            quest_label.text = "Quête terminée ! Le portail est activé."
+        _say("Eldrin : trouve les deux champignons lumineux !")
+    elif kind == "mushroom":
+        if not quest_started:
+            _say("Parle d’abord à Eldrin.")
+            return
+        if not interact_target.get_meta("found",false):
+            interact_target.set_meta("found",true)
+            mushrooms_found += 1
+            interact_target.queue_free()
+            if mushrooms_found == 2:
+                _say("Les deux champignons sont réunis ! Va affronter le Loup des ténèbres.")
+            else:
+                _say("Champignon récupéré !")
     elif kind == "boss":
-        boss_awake = true
-        interact_label.text = "Le Loup des ténèbres grogne. Le combat sera ajouté dans la prochaine étape."
+        if mushrooms_found != 2:
+            _say("Réunis les deux champignons avant d'affronter le loup.")
+            return
+        if attack_cooldown > 0.0:
+            return
+        attack_cooldown = 0.6
+        if not boss_awake:
+            boss_awake = true
+            wolf_cooldown = 1.4
+        boss_hp -= 1
+        if boss_hp <= 0:
+            boss_defeated = true
+            portal_open = true
+            wolf.queue_free()
+            _say("Loup vaincu ! Le portail est maintenant ouvert.")
+        else:
+            _say("Coup réussi ! Le loup prépare sa riposte.",1.2)
     elif kind == "portal":
         if portal_open:
-            interact_label.text = "Chapitre 1 terminé — le chapitre 2 sera bientôt disponible."
+            _finish_chapter()
         else:
-            interact_label.text = "Le portail est scellé. Termine d'abord la quête d'Eldrin."
+            _say("Le portail est scellé. Termine la quête et vaincs le loup.")
+
+func _finish_chapter() -> void:
+    chapter_complete = true
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+    if is_instance_valid(touch_layer):
+        touch_layer.visible = false
+    var layer := CanvasLayer.new()
+    layer.layer = 10
+    add_child(layer)
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    layer.add_child(center)
+    completion_panel = PanelContainer.new()
+    center.add_child(completion_panel)
+    var v := VBoxContainer.new()
+    completion_panel.add_child(v)
+    var title := Label.new()
+    title.text = "CHAPITRE 1 TERMINÉ !"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size",32)
+    v.add_child(title)
+    var detail := Label.new()
+    detail.text = "Eldrin est sauvé. Le chapitre 2 sera disponible prochainement."
+    v.add_child(detail)
+    var restart := Button.new()
+    restart.text = "Rejouer le chapitre"
+    restart.custom_minimum_size.y = 52
+    v.add_child(restart)
+    restart.pressed.connect(func(): get_tree().reload_current_scene())
 
 func register_interactable(n: Node3D) -> void:
     n.add_to_group("interactables")
