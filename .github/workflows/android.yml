@@ -79,9 +79,14 @@ jobs:
           javac -source 8 -target 8 -encoding UTF-8 -classpath "$sdk/platforms/android-34/android.jar" -d /tmp/creatures-bridge/classes android_bridge/UpdateBridge.java
           jar cf /tmp/creatures-bridge/bridge.jar -C /tmp/creatures-bridge/classes .
           "$sdk/build-tools/34.0.0/d8" --min-api 24 --lib "$sdk/platforms/android-34/android.jar" --output /tmp/creatures-bridge/dex /tmp/creatures-bridge/bridge.jar
-          python3 android_bridge/add_bridge.py build/creatures-unsigned.apk /tmp/creatures-bridge/dex/classes.dex
-          # Verify the bridge exists before signing.
-          unzip -l build/creatures-unsigned.apk | grep 'classes[2-9][0-9]*.dex' 
+          # The stock Godot template has classes.dex; add a separate dex using JDK tools.
+          test -s /tmp/creatures-bridge/dex/classes.dex
+          n=2
+          while unzip -Z1 build/creatures-unsigned.apk | grep -Fxq "classes$n.dex"; do n=$((n+1)); done
+          cp /tmp/creatures-bridge/dex/classes.dex "/tmp/creatures-bridge/dex/classes$n.dex"
+          jar uf build/creatures-unsigned.apk -C /tmp/creatures-bridge/dex "classes$n.dex"
+          unzip -p build/creatures-unsigned.apk "classes$n.dex" | cmp - "/tmp/creatures-bridge/dex/classes$n.dex"
+          unzip -tq build/creatures-unsigned.apk
       - name: Sign with permanent game key and verify
         shell: bash
         env:
