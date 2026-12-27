@@ -203,6 +203,17 @@ func _test():
         assert(second.player.position.y>=4.96)
     print("PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS")
     assert(second._side_objective()==second.npc and second.rescue_guards.size()==5)
+    for animal in second.creatures:
+        if not animal.get_meta("aquatic",false): continue
+        var visual:Node3D=animal.get_meta("model")
+        var display:Node3D=animal.get_node("Animal")
+        assert(absf(display.global_position.x)<=8.0 and display.global_position.y>=5.2,"captives presented above bridge")
+        assert(animal.has_node("SocleAquatique"))
+        if visual.name=="ModeleGLB":
+            var bounds:AABB=visual.get_meta("display_bounds")
+            assert(bounds.size.x<=3.81 and bounds.size.z<=10.51 and bounds.size.y>.2)
+            assert(visual.has_node("Normalisation"))
+    print("AQUATIC CAPTIVES ON VISIBLE TERRACES PASS")
     if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
         for animal in second.creatures:
             var pivot:Node3D=animal.get_node("Animal")
@@ -232,8 +243,9 @@ func _test():
     for brain in second.wildlife:
         assert(brain.distance_walked>.2,"animal moved: "+brain.species)
         if brain.aquatic:
-            assert(absf(brain.body.position.x)>=11.7 and absf(brain.body.position.x)<=43.1)
-            assert(absf(brain.body.position.y-brain.water_height)<.24)
+            assert(absf(brain.body.position.x)>=13.49 and absf(brain.body.position.x)<=23.51)
+            assert(brain.body.position.y>=.24 and brain.body.position.y<=.41)
+            assert(not brain.body.get_node("SocleAquatique").visible)
         else:
             assert(absf(brain.body.position.y-5.0)<.1,"land creature stays on bridge")
     print("CHAPTER TWO / SIX INDEPENDENT TERRITORIES / AQUATIC LANES / BRIDGE SAFETY PASS")

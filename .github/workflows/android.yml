@@ -75,6 +75,7 @@ jobs:
           grep -q 'SIX TOUCH CONTROLS / CAMERA ORBIT / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
           grep -q 'HUMAN GUARD / ATTACK SEPARATE FROM INTERACTION / HERO ATTACK PASS' /tmp/smoke.log
           grep -q 'ALL ORIGINAL CHAPTER 2 GLB MODELS AND ANIMATIONS LOADED' /tmp/smoke.log
+          grep -q 'AQUATIC CAPTIVES ON VISIBLE TERRACES PASS' /tmp/smoke.log
           grep -q 'DUAL COMPASSES / NPC / ITEMS / RETURN / FIVE REQUIRED GUARDS PASS' /tmp/smoke.log
           grep -q 'WILDLIFE AUTONOMOUS ROAMING / TERRITORY / NO FOLLOW PASS' /tmp/smoke.log
           grep -q 'CHAPTER TWO / SIX INDEPENDENT TERRITORIES / AQUATIC LANES / BRIDGE SAFETY PASS' /tmp/smoke.log
@@ -82,6 +83,19 @@ jobs:
           grep -q 'PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS' /tmp/smoke.log
           grep -q 'CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS' /tmp/smoke.log
           grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
+      - name: Verify the four original aquatic animals in rendered frames
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v xvfb-run >/dev/null || ! command -v xauth >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends xvfb xauth libgl1-mesa-dri
+          fi
+          mkdir -p /tmp/aquatic-qa build
+          REQUIRE_CHAPTER_ASSETS=1 AQUATIC_QA_DIR=/tmp/aquatic-qa XDG_DATA_HOME=/tmp/creatures-render-qa LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 180 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_aquatic.gd | tee /tmp/aquatic-qa.log
+          grep -q 'AQUATIC VISUAL RENDER PASS 4 ORIGINAL MODELS, BEFORE AND AFTER RESCUE' /tmp/aquatic-qa.log
+          test "$(find /tmp/aquatic-qa -name '*.png' | wc -l)" -eq 8
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.2.3.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/aquatic-qa").glob("*.png")]; z.close()'
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -145,6 +159,7 @@ jobs:
           path: |
             build/Le-Monde-des-Creatures-Fantastiques-*.apk
             build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
+            build/Preuves-visuelles-1.2.3.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -155,11 +170,13 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.2.3 : les quatre originaux aquatiques sont présentés sur les belvédères accessibles avant libération, puis reviennent près de la surface. Échelle stable indépendante des animations, rambardes ajourées avec collision intacte, et vérification de pixels rendus pour chacun avant et après sauvetage (huit images jointes).
             Version 1.2.2 : gardiens et sentinelles humains animés, commande d’attaque orange indépendante, orbite tactile multitouch et cinq modèles originaux aquatiques intégrés.
             Version 1.2.1 : créatures libérées autonomes, double boussole principale/secondaire, progression des gardiens sauvegardée.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}
             ${{ env.APK }}.sha256
+            build/Preuves-visuelles-1.2.3.zip
           fail_on_unmatched_files: true
           make_latest: true

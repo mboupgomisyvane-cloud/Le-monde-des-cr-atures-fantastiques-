@@ -43,3 +43,10 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Six commandes : joystick, saut, sprint, flexion, interaction verte et attaque orange. L'attaque ne sélectionne que les ennemis proches, et ne déclenche jamais une quête ni un sauvetage. Clavier F = attaque.
 - Glisser sur une zone libre de l'écran tourne la caméra horizontalement et verticalement, indépendamment du joystick et des boutons. Les six commandes et la caméra peuvent être utilisées simultanément avec plusieurs doigts.
 - Les tests CI exigent désormais les cinq originaux aquatiques chargés avec leurs animations.
+
+
+### Version 1.2.3 — Visibilité des quatre animaux aquatiques
+- Hippopotame, tortue, serpent et baleine originaux : présentation sur les belvédères du pont, avant sauvetage, au-dessus du niveau du pont. Géométrie normalisée dans un parent indépendant des pistes d’animation ; dimensions adaptées au belvédère sans changer le GLB source.
+- Après libération, ils vivent librement dans des zones proches, à la surface de l’eau. Les rambardes des belvédères sont ajourées avec collision continue ; les modèles et leurs animations restent visibles à proximité.
+- La CI vérifie aussi le rendu des quatre originaux, avant et après sauvetage : comparaison de pixels avec/sans le modèle dans la même scène, sans modifier la caméra. Huit images de vérification sont jointes à la version. Le test doit réussir avant l’export signé.
+- Le comportement autonome, le pont, la progression, les gardiens, les quêtes, la caméra tactile et les anciennes sauvegardes sont préservés.

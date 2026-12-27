@@ -181,10 +181,10 @@ func _build_world() -> void:
     quest_marker.visibility_range_end=55
     quest_marker.hide()
 
-func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float) -> Node3D:
+func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float,max_width: float=0.0,max_length: float=0.0) -> Node3D:
     var model: Node3D=null
     if ResourceLoader.exists(path):
-        model=Models.attach(parent,path,height)
+        model=Models.attach(parent,path,height,max_width,max_length)
     if model==null:
         model=Visuals.build(parent,kind,height)
     else:
@@ -228,10 +228,26 @@ func _make_rescue(data: Dictionary) -> void:
     animal.name="Animal"
     n.add_child(animal)
     var aquatic: bool=data.get("aquatic",false)
+    # Aquatic captives are held IN the accessible terrace, not below or beyond
+    # its outer railing. After rescue they return to the nearby water surface.
     if aquatic:
-        animal.position.x=signf(data.x)*5.3
-        animal.position.y=-3.9
-    var model:=_attach_or_fallback(animal,data.model,data.id,data.height)
+        animal.position.y=.35
+    var model:=_attach_or_fallback(animal,data.model,data.id,data.height,3.8 if aquatic else 0.0,10.5 if aquatic else 0.0)
+    var visual_bounds:=Models.mesh_bounds(model)
+    var actual_height:=maxf(.25,visual_bounds.size.y) if model.name=="ModeleGLB" else float(data.height)
+    if aquatic:
+        model.set_meta("display_height",actual_height)
+        var pedestal:=CylinderMesh.new()
+        pedestal.top_radius=1.0
+        pedestal.bottom_radius=1.07
+        pedestal.height=.14
+        pedestal.radial_segments=24
+        var platform:=MeshInstance3D.new()
+        platform.name="SocleAquatique"
+        platform.mesh=pedestal
+        platform.position.y=.1
+        platform.material_override=Visuals.material(data.color,.65)
+        n.add_child(platform)
     var id:=str(chapter)+":"+str(data.id)
     n.set_meta("id",id)
     n.set_meta("kind","rescue")
@@ -241,7 +257,7 @@ func _make_rescue(data: Dictionary) -> void:
     n.set_meta("model",model)
     n.set_meta("home",animal.position)
     n.set_meta("species",data.id)
-    n.set_meta("animal_height",data.height)
+    n.set_meta("animal_height",actual_height)
     var seal:=Node3D.new()
     seal.name="Sceau"
     n.add_child(seal)
@@ -259,7 +275,7 @@ func _make_rescue(data: Dictionary) -> void:
         var a:=i*TAU/6
         var gem:=Visuals.ball(seal,Vector3(cos(a)*1.0,.62,sin(a)*1.0),Vector3(.14,.64,.14),Visuals.material(data.color,1.35),true)
         gem.rotation.z=-.13
-    var label:=_label_3d(n,String(data.name).to_upper(),2.8,data.color)
+    var label:=_label_3d(n,String(data.name).to_upper(),maxf(2.8,actual_height+1.05),data.color)
     n.set_meta("label",label)
     creatures.append(n)
     if id in rescued:
@@ -553,11 +569,16 @@ func _process(delta: float) -> void:
 func _start_wildlife(n: Node3D) -> void:
     if n.has_meta("wildlife"): return
     var animal:=n.get_node("Animal") as Node3D
+    var pedestal:=n.get_node_or_null("SocleAquatique") as Node3D
+    if pedestal!=null: pedestal.hide()
     n.position+=animal.position
     animal.position=Vector3.ZERO
     var brain:=WildlifeBrain.new()
     brain.configure(n,n.get_meta("model"),builder,str(n.get_meta("species")),chapter,bool(n.get_meta("aquatic",false)),float(n.get_meta("animal_height")))
     n.set_meta("wildlife",true)
+    if bool(n.get_meta("aquatic",false)):
+        var label:Label3D=n.get_meta("label")
+        label.position.y=maxf(2.1,float(n.get_meta("animal_height"))+.8)
     wildlife.append(brain)
 
 func _release_crab() -> void:
@@ -581,7 +602,7 @@ func _physics_process(delta: float) -> void:
 func _animate_rescues(delta: float) -> void:
     for n in creatures:
         var animal:=n.get_node("Animal") as Node3D
-        animal.visible=n.position.distance_squared_to(player.position)<10000.0
+        animal.visible=n.position.distance_squared_to(player.position)<(19600.0 if n.get_meta("aquatic",false) else 10000.0)
         var seal:=n.get_node_or_null("Sceau") as Node3D
         if is_instance_valid(seal) and seal.visible:
             seal.rotation.y+=delta*.7
@@ -589,9 +610,10 @@ func _animate_rescues(delta: float) -> void:
         var a:=n.get_node("Animal") as Node3D
         var model: Node3D=n.get_meta("model")
         var home: Vector3=n.get_meta("home")
+        if n.get_meta("aquatic",false):
+            a.position.y=home.y+sin(elapsed*1.3)*.10
         if model.name=="ModeleProvisoire":
             model.rotation.y=sin(elapsed*1.1)*.14
-            if n.get_meta("aquatic",false): a.position.y=home.y+sin(elapsed*.9)*.35
 
 func _enemy_tick(delta: float) -> void:
     if is_instance_valid(wolf) and not boss_defeated and rescue_count()>=5:

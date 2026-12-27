@@ -344,6 +344,7 @@ func _river() -> void:
     _terrain(140,320,4)
     # Continuous flowing surface, shader works in Compatibility, no screen texture.
     var water := MeshInstance3D.new()
+    water.name="RiviereEternelle"
     var plane := PlaneMesh.new()
     plane.size = Vector2(98,640)
     plane.subdivide_width = 16
@@ -352,9 +353,10 @@ func _river() -> void:
     var shader := Shader.new()
     shader.code = """shader_type spatial;
 render_mode cull_disabled;
+uniform float test_time=-1.0;
 varying vec3 wp;
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; VERTEX.y+=sin(wp.x*.22+TIME*1.2)*.08+sin(wp.z*.11-TIME*1.7)*.09;}
-void fragment(){float w=sin(wp.z*.38-TIME*2.9+sin(wp.x*.21)*2.1); float v=sin(wp.z*.14-TIME*1.6+wp.x*.30);float f=pow(max(0.0,w),9.0)*.24+pow(max(0.0,v),6.0)*.12;ALBEDO=mix(vec3(.015,.23,.38),vec3(.11,.75,.91),f);ROUGHNESS=.25;METALLIC=.18;EMISSION=vec3(.015,.09,.13)*f;}
+void vertex(){float t=test_time<0.0?TIME:test_time;wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; VERTEX.y+=sin(wp.x*.22+t*1.2)*.08+sin(wp.z*.11-t*1.7)*.09;}
+void fragment(){float t=test_time<0.0?TIME:test_time;float w=sin(wp.z*.38-t*2.9+sin(wp.x*.21)*2.1); float v=sin(wp.z*.14-t*1.6+wp.x*.30);float f=pow(max(0.0,w),9.0)*.24+pow(max(0.0,v),6.0)*.12;ALBEDO=mix(vec3(.015,.23,.38),vec3(.11,.75,.91),f);ROUGHNESS=.25;METALLIC=.18;EMISSION=vec3(.015,.09,.13)*f;}
 """
     var sm := ShaderMaterial.new()
     sm.shader = shader
@@ -379,8 +381,13 @@ void fragment(){float w=sin(wp.z*.38-TIME*2.9+sin(wp.x*.21)*2.1); float v=sin(wp
         cursor=z+8.0
         box(Vector3(0,4.6,z),Vector3(20,0.8,16),slab,true)
         for side in [-1,1]:
-            box(Vector3(side*9.73,5.65,z),Vector3(.32,1.3,16),dark,true)
-            box(Vector3(side*9.73,6.35,z),Vector3(.65,.18,16),trim)
+            # Open belvedere rail: full barrier collision, but thin posts and
+            # horizontal rails allow the player to see aquatic wildlife below.
+            barrier(Vector3(side*9.73,5.65,z),Vector3(.32,1.3,16))
+            box(Vector3(side*9.73,6.35,z),Vector3(.55,.14,16),trim)
+            box(Vector3(side*9.73,5.35,z),Vector3(.18,.12,16),dark)
+            for rail_z in [-7.8,-5.2,-2.6,0.0,2.6,5.2,7.8]:
+                box(Vector3(side*9.73,5.65,z+rail_z),Vector3(.27,1.3,.27),dark)
             for dz in [-8.0,8.0]:
                 box(Vector3(side*7.82,5.65,z+dz),Vector3(4.0,1.3,.32),dark,true)
                 box(Vector3(side*7.82,6.35,z+dz),Vector3(4.0,.18,.65),trim)

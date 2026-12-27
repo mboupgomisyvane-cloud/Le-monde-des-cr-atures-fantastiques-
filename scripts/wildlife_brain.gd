@@ -51,8 +51,10 @@ func configure(actor: Node3D, visual: Node3D, world: RefCounted, kind: String, c
         "crabe": speed=.9; radius=9.0; caution=1.6
     home=body.position
     if aquatic:
-        home.x=signf(home.x)*maxf(13.0,absf(home.x))
-        water_height=.12-height*.30
+        # Remain close to the terrace on the visible surface. A low previous
+        # waterline and opaque water obscured the original models on mobile.
+        home.x=signf(home.x)*15.2
+        water_height=.32
         home.y=water_height
         body.position=home
     goal=home
@@ -69,7 +71,7 @@ func _bounded(p: Vector3) -> Vector3:
         p.x=home.x+flat.x
         p.z=home.z+flat.y
     if aquatic:
-        p.x=signf(home.x)*clampf(absf(p.x),11.8,43.0)
+        p.x=signf(home.x)*clampf(absf(p.x),13.5,23.5)
         p.z=clampf(p.z,-294,294)
         p.y=water_height
     elif chapter==2:
@@ -209,7 +211,7 @@ func tick(delta: float, hero: CharacterBody3D) -> void:
         if Vector2(look.x,look.z).length()>.4:
             body.rotation.y=lerp_angle(body.rotation.y,atan2(-look.x,-look.z),delta*1.9)
     if aquatic:
-        body.position.y=water_height+sin(clock*.9)*.22
+        body.position.y=water_height+sin(clock*.9)*.075
     if changing or moved!=animation_moving or (anim!=null and not anim.is_playing()): _refresh_animation(moved)
     if model.name=="ModeleProvisoire" or current_clip=="":
         # Lightweight whole-body fallback for unrigged assets; no invented skeletal clips.
