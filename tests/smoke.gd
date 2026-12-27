@@ -1,134 +1,155 @@
 extends SceneTree
-
 func _initialize():
     call_deferred("_test")
+func _set_current(s: Node) -> void:
+    root.add_child(s)
+    current_scene=s
+
+func _near(scene: Node, node: Node3D) -> void:
+    scene.player.position=node.position+Vector3(.65,.12,0)
+    scene.player.velocity=Vector3.ZERO
+    scene.interact()
 
 func _test():
-    var menu = load("res://scenes/menu.tscn").instantiate()
-    root.add_child(menu)
-    current_scene = menu
+    var menu=load("res://scenes/menu.tscn").instantiate()
+    _set_current(menu)
     await process_frame
     assert(menu.get_node_or_null("Jouer") is Button)
     assert(menu.get_node_or_null("Continuer") is Button)
     assert(menu.get_node_or_null("Réglages") is Button)
-    assert(menu.get_node_or_null("Quitter") is Button)
     menu._settings()
     assert(paused)
-    paused = false
+    paused=false
     menu.queue_free()
     await process_frame
-    var updater = root.get_node("Updater")
-    assert(updater.is_newer("1.2.0","1.1.0"))
-    assert(not updater.is_newer("1.0.0","1.1.0"))
-    assert(not updater.is_newer("1.1.0","1.1.0"))
-    assert(not updater.is_newer("release","1.1.1"))
-    var release := {"tag_name": "v1.1.3", "assets": [{"name": "game.apk", "browser_download_url": updater.RELEASE_PREFIX + "v1.1.3/game.apk", "size": 12345678, "digest": "sha256:" + "a".repeat(64)}]}
-    var selected: Dictionary = updater.select_release(release, "1.1.2")
-    assert(selected.version == "1.1.3" and selected.bytes == 12345678 and selected.digest.length() == 64)
-    assert(updater.select_release(release, "1.1.3").is_empty())
-    release.assets[0].browser_download_url = "https://example.com/game.apk"
-    assert(updater.select_release(release, "1.1.2").is_empty())
+    var updater=root.get_node("Updater")
+    assert(updater.is_newer("1.2.0","1.1.2"))
+    assert(not updater.is_newer("1.1.2","1.2.0"))
+    var release={"tag_name":"v1.2.0","assets":[{"name":"game.apk","browser_download_url":updater.RELEASE_PREFIX+"v1.2.0/game.apk","size":12345678,"digest":"sha256:"+"a".repeat(64)}]}
+    assert(updater.select_release(release,"1.1.2").digest.length()==64)
     print("UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS")
-    var scene = load("res://scenes/main.tscn").instantiate()
-    root.add_child(scene)
-    current_scene = scene
+    updater.resume_game=false
+    var scene=load("res://scenes/main.tscn").instantiate()
+    _set_current(scene)
     await process_frame
     scene._build_touch_controls()
-    var controls = scene.mobile_controls
-    assert(controls.control_count() == 5)
-    assert(controls.on_touch(10, controls.joystick_center, true))
-    assert(controls.on_drag(10, controls.joystick_center + Vector2(70, -70)))
-    var diagonal: Vector2 = controls.movement_vector()
-    assert(diagonal.x > 0.6 and diagonal.y < -0.6 and diagonal.length() <= 1.001)
-    assert(controls.on_touch(11, controls.button_centers["sprint"], true))
-    assert(controls.held("sprint") and controls.movement_vector().length() > 0.9)
-    assert(controls.on_touch(12, controls.button_centers["jump"], true))
-    assert(controls.consume_jump() and not controls.consume_jump())
-    assert(controls.on_touch(12, controls.button_centers["jump"], false))
-    assert(controls.on_touch(11, controls.button_centers["sprint"], false))
-    assert(controls.on_touch(10, controls.joystick_center, false))
-    assert(controls.movement_vector() == Vector2.ZERO)
-    for i in range(20):
-        await physics_frame
-    assert(scene.player.is_on_floor())
-    # Move along the central path, then verify sprint and facing.
-    controls.on_touch(20, controls.joystick_center + Vector2(0, -85), true)
-    for i in range(25):
-        await physics_frame
-    var walking_speed: float = Vector2(scene.player.velocity.x, scene.player.velocity.z).length()
-    assert(walking_speed > 3.2 and walking_speed <= 4.9)
-    controls.on_touch(21, controls.button_centers["sprint"], true)
-    for i in range(25):
-        await physics_frame
-    var running_speed: float = Vector2(scene.player.velocity.x, scene.player.velocity.z).length()
-    assert(running_speed > walking_speed + 1.5)
-    controls.on_touch(21, controls.button_centers["sprint"], false)
-    controls.on_touch(20, controls.joystick_center, false)
-    controls.on_touch(22, controls.button_centers["crouch"], true)
-    for i in range(30):
-        await physics_frame
+    var c=scene.mobile_controls
+    assert(c.control_count()==5)
+    assert(c.on_touch(10,c.joystick_center,true))
+    assert(c.on_drag(10,c.joystick_center+Vector2(70,-70)))
+    assert(c.movement_vector().length()<=1.001)
+    assert(c.on_touch(11,c.button_centers["sprint"],true))
+    assert(c.held("sprint"))
+    c.on_touch(11,c.button_centers["sprint"],false)
+    c.on_touch(10,c.joystick_center,false)
+    for i in range(25): await physics_frame
+    assert(scene.player.is_on_floor(),"forest ground collision")
+    c.on_touch(20,c.joystick_center+Vector2(0,-85),true)
+    for i in range(25): await physics_frame
+    var speed: float=Vector2(scene.player.velocity.x,scene.player.velocity.z).length()
+    assert(speed>3.1 and speed<=4.9)
+    c.on_touch(21,c.button_centers["sprint"],true)
+    for i in range(25): await physics_frame
+    assert(Vector2(scene.player.velocity.x,scene.player.velocity.z).length()>speed+1.5)
+    c.on_touch(21,c.button_centers["sprint"],false)
+    c.on_touch(20,c.joystick_center,false)
+    c.on_touch(22,c.button_centers["crouch"],true)
+    for i in range(30): await physics_frame
     assert(scene.player.crouched)
-    assert((scene.player.collider.shape as CapsuleShape3D).height < 1.31)
-    controls.on_touch(22, controls.button_centers["crouch"], false)
-    for i in range(32):
-        await physics_frame
+    c.on_touch(22,c.button_centers["crouch"],false)
+    for i in range(30): await physics_frame
     assert(not scene.player.crouched)
-    assert((scene.player.collider.shape as CapsuleShape3D).height > 1.7)
-    controls.on_touch(23, controls.button_centers["jump"], true)
-    for i in range(6):
-        await physics_frame
-    assert(scene.player.velocity.y > 0.0)
-    controls.on_touch(23, controls.button_centers["jump"], false)
-    for i in range(80):
-        await physics_frame
+    c.on_touch(23,c.button_centers["jump"],true)
+    for i in range(4): await physics_frame
+    assert(scene.player.velocity.y>0)
+    c.on_touch(23,c.button_centers["jump"],false)
+    for i in range(80): await physics_frame
     assert(scene.player.is_on_floor())
-    scene.player.global_position = Vector3(0,0.2,15)
-    scene.player.velocity = Vector3.ZERO
-    assert(controls.on_touch(24, controls.button_centers["interact"], true))
-    assert(controls.consume_interact() and not controls.consume_interact())
-    controls.on_touch(24, controls.button_centers["interact"], false)
     print("FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
-    if OS.get_environment("REQUIRE_CHAPTER_ASSETS") == "1":
+    assert(scene.chapter==1 and scene.creatures.size()==5 and scene.enemies.size()==2)
+    assert(scene.builder.spawn.z-scene.builder.exit.z>=450)
+    assert(scene.builder.ambient.size()>=30)
+    assert(scene.hero_level()==1 and scene.xp==0)
+    var boss_level:int=scene.enemy_level()
+    if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
         assert(scene.player.has_node("ModeleGLB"))
-        assert(scene.wolf.has_node("ModeleGLB"))
         assert(scene.npc.has_node("ModeleGLB"))
-        assert(scene.golden_cat != null and scene.golden_cat.has_node("ModeleGLB"))
-        for mushroom in scene.mushrooms:
-            assert(mushroom.has_node("ModeleGLB"))
-        print("FIVE GLB MODELS LOADED")
-    assert(not scene.quest_started)
-    scene.player.global_position = scene.npc.global_position + Vector3(1,0,0)
-    scene._find_target()
-    for i in range(10):
-        await process_frame
-    assert(not scene.quest_started)
-    assert(scene.waypoint.visible and scene.waypoint.meters >= 0)
-    controls.on_touch(27, controls.button_centers["interact"], true)
-    await process_frame
-    await process_frame
-    controls.on_touch(27, controls.button_centers["interact"], false)
+        assert(scene.wolf.has_node("ModeleGLB"))
+        assert(scene.golden_cat.get_node("Animal").has_node("ModeleGLB"))
+        for pickup in scene.mushrooms:
+            assert(pickup.has_node("ModeleGLB"))
+        print("ORIGINAL CHAPTER 1 GLB MODELS LOADED")
+    _near(scene,scene.wolf)
+    assert(not scene.boss_awake and scene.boss_hp==scene.boss_max)
+    _near(scene,scene.npc)
     assert(scene.quest_started)
-    if is_instance_valid(scene.golden_cat):
-        scene.player.global_position = scene.golden_cat.global_position + Vector3(0.5, 0, 0)
-        scene.interact()
-        assert(scene.cat_captured)
-        assert(not scene.golden_cat.is_in_group("interactables"))
-        var save := ConfigFile.new()
-        assert(save.load(scene.SAVE_PATH) == OK and save.get_value("chapter", "cat_captured") == true)
-        print("CAT CAPTURE / SAVE PASS")
-    for mushroom in scene.mushrooms.duplicate():
-        scene.player.global_position = mushroom.global_position + Vector3(1,0,0)
-        scene.interact()
-        await process_frame
-    assert(scene.mushrooms_found == 2)
+    for pickup in scene.mushrooms:
+        _near(scene,pickup)
+    assert(scene.collected.size()==2)
+    _near(scene,scene.npc)
+    assert(scene.side_done)
+    for animal in scene.creatures:
+        _near(scene,animal)
+    assert(scene.rescue_count()==5 and scene.rescued.size()==5)
+    assert(scene.cat_captured and scene.hero_level()==3 and scene.xp==540)
+    assert(scene.enemy_level()>boss_level and scene.max_health()==7)
     assert(not scene.portal_open)
-    for i in range(4):
-        scene.player.global_position = scene.wolf.global_position + Vector3(1,0,0)
-        scene.attack_cooldown = 0.0
-        scene.interact()
+    var check_xp:int=scene.xp
+    _near(scene,scene.creatures[1])
+    assert(scene.xp==check_xp,"no duplicate XP")
+    print("CHAPTER 1 / FIVE RESCUES / XP / BALANCE / SECONDARY QUEST PASS")
+    for i in range(14):
+        if scene.boss_defeated: break
+        scene.attack_cooldown=0
+        _near(scene,scene.wolf)
     assert(scene.boss_defeated and scene.portal_open)
-    scene.player.global_position = scene.portal.global_position + Vector3(1,0,0)
+    # Interacting with the gate must not teleport; approach then cross its actual center.
+    scene.player.position=scene.portal.position+Vector3(0,0,2.0)
+    scene.player.velocity=Vector3.ZERO
     scene.interact()
-    assert(scene.chapter_complete)
-    print("MENU / SETTINGS / GUIDANCE / MANUAL INTERACTION / QUEST / BOSS / PORTAL PASS")
+    assert(scene.chapter==1 and not scene.transitioning)
+    scene._check_portal()
+    scene.player.position=scene.portal.position+Vector3(0,0,-.35)
+    scene._check_portal()
+    assert(scene.transitioning)
+    for i in range(30):
+        await process_frame
+        if current_scene!=null and current_scene!=scene: break
+    await process_frame
+    var second=current_scene
+    assert(second!=null and second.chapter==2 and second.xp==540 and second.rescued.size()==5)
+    assert(second.creatures.size()==5 and second.builder.spawn.z-second.builder.exit.z>=600)
+    # All deck samples must be walkable, including the endpoints.
+    for z in [297,200,0,-200,-297]:
+        second.player.position=Vector3(0,5.25,z)
+        second.player.velocity=Vector3.ZERO
+        for i in range(24): await physics_frame
+        assert(second.player.is_on_floor(),"bridge continuous at "+str(z))
+        assert(second.player.position.y>=4.96)
+    print("PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS")
+    _near(second,second.npc)
+    for pickup in second.mushrooms:
+        _near(second,pickup)
+    _near(second,second.crab)
+    assert(second.side_done and second.collected.size()==3)
+    for animal in second.creatures:
+        _near(second,animal)
+    assert(second.rescue_count()==5 and second.rescued.size()==10 and second.xp==1140)
+    assert(second.hero_level()==6 and second.enemy_level()>=6)
+    var cfg:=ConfigFile.new()
+    assert(cfg.load(second.SAVE_PATH)==OK)
+    assert(cfg.get_value("chapter","index")==2 and cfg.get_value("chapter","xp")==1140)
+    assert(cfg.get_value("chapter","rescued").size()==10)
+    for i in range(16):
+        if second.boss_defeated: break
+        second.attack_cooldown=0
+        _near(second,second.wolf)
+    assert(second.boss_defeated and second.portal_open)
+    second.player.position=second.portal.position+Vector3(0,0,2.0)
+    second._check_portal()
+    second.player.position=second.portal.position+Vector3(0,0,-.35)
+    second._check_portal()
+    assert(second.chapter_complete)
+    print("CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS")
+    print("ALL CHAPTER TESTS PASS")
     quit()

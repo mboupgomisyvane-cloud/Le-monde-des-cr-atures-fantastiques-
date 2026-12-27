@@ -1,330 +1,318 @@
 extends Node3D
-
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const Models = preload("res://scripts/model_assets.gd")
+const Visuals = preload("res://scripts/creature_visuals.gd")
+const WorldBuilder = preload("res://scripts/world_builder.gd")
+const PortalScript = preload("res://scripts/portal.gd")
+const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
 const SAVE_PATH := "user://chapter1.cfg"
+const XP_PER_RESCUE := 100
+const XP_PER_LEVEL := 200
+const RES := "res://assets/rescue/"
+const NAMES := ["La forêt des murmures","La rivière éternelle"]
+var chapter := 1
+var xp := 0
+var rescued: Array[String] = []
 var collected: Array[int] = []
-var golden_cat: Node3D
-var cat_captured := false
-var save_timer := 0.0
-var player: CharacterBody3D
 var quest_started := false
-var mushrooms_found := 0
-var boss_awake := false
-var portal_open := false
-var status_label: Label
-var quest_label: Label
-var interact_label: Label
-var interact_target: Node3D
-var wolf: Node3D
-var npc: Node3D
-var portal: Node3D
-var mushrooms: Array[Node3D] = []
-var boss_hp := 4
-var player_hp := 5
+var side_done := false
 var boss_defeated := false
 var chapter_complete := false
+var portal_open := false
+var boss_awake := false
+var boss_hp := 0
+var boss_max := 0
+var player_hp := 5
+var cat_captured := false
+var mushrooms_found := 0
+var player: CharacterBody3D
+var npc: Node3D
+var wolf: Node3D
+var portal: Node3D
+var golden_cat: Node3D
+var crab: Node3D
+var creatures: Array[Node3D] = []
+var mushrooms: Array[Node3D] = []
+var enemies: Array[Dictionary] = []
+var interact_target: Node3D
+var builder: RefCounted
+var world_root: Node3D
+var spawn_position := Vector3.ZERO
+var saved_position := Vector3.INF
+var prev_z := 0.0
+var portal_armed := false
+var transitioning := false
+var save_timer := 0.0
+var elapsed := 0.0
+var ui_timer := 0.0
 var message := ""
 var message_time := 0.0
 var attack_cooldown := 0.0
-var wolf_cooldown := 1.0
+var wolf_cooldown := 1.4
+var boss_windup := false
+var boss_origin := Vector3.ZERO
+var status_label: Label
+var quest_label: Label
+var progress_label: Label
+var side_label: Label
+var track_side := false
+var health_label: Label
+var interact_label: Label
 var touch_layer: CanvasLayer
 var mobile_controls: Control
 var waypoint: Control
 var interaction_panel: PanelContainer
 var health_bar: ProgressBar
-const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
-var health_label: Label
 var completion_panel: PanelContainer
 
+func hero_level() -> int:
+    return 1+int(xp/XP_PER_LEVEL)
+
+func max_health() -> int:
+    return 5+mini(6,hero_level()-1)
+
+func hero_damage() -> int:
+    return 1+mini(3,int((hero_level()-1)/3))
+
+func enemy_level() -> int:
+    return maxi(chapter,hero_level())
+
+func enemy_max_hp(boss: bool) -> int:
+    return (5 if boss else 2)+mini(8,int((enemy_level()-1)*.52))
+
+func rescue_count() -> int:
+    var count:=0
+    var prefix:=str(chapter)+":"
+    for id in rescued:
+        if id.begins_with(prefix): count+=1
+    return count
+
 func _ready() -> void:
+    if Updater.resume_game:
+        _load_state()
+    else:
+        player_hp=max_health()
     _build_world()
     _build_ui()
     _spawn_player()
-    if Updater.resume_game:
-        _restore_progress()
-    else:
-        _save_progress()
+    if saved_position!=Vector3.INF: player.position=saved_position
+    prev_z=player.position.z
+    _update_gate()
     _update_ui()
-    if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
-        _build_touch_controls()
+    if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available(): _build_touch_controls()
+    if chapter_complete:
+        call_deferred("_show_completion")
+    _save_progress()
+    _say("Bienvenue dans "+NAMES[chapter-1]+" • Libère les cinq créatures.",4.0)
+
+func _layout() -> Array[Dictionary]:
+    if chapter==1:
+        return [
+            {"id":"chat","name":"Chat doré","x":-35.0,"z":177.0,"model":Models.CAT,"height":.90,"color":Color("#ffdb62"),"clue":"Clairière dorée"},
+            {"id":"biche","name":"Biche électrique","x":53.0,"z":104.0,"model":RES+"biche.glb","height":2.0,"color":Color("#f8de52"),"clue":"Arches lumineuses"},
+            {"id":"renard","name":"Renard de feu","x":-66.0,"z":24.0,"model":RES+"renard.glb","height":1.5,"color":Color("#ff923b"),"clue":"Bois des braises"},
+            {"id":"ours","name":"Ours de pierre","x":68.0,"z":-80.0,"model":RES+"ours.glb","height":2.6,"color":Color("#b9c9db"),"clue":"Ruines rocheuses"},
+            {"id":"loup","name":"Loup de glace","x":-57.0,"z":-165.0,"model":RES+"loup.glb","height":1.9,"color":Color("#80d9ff"),"clue":"Clairière glacée"}]
+    return [
+        {"id":"pingouin","name":"Pingouin sauteur","x":-7.5,"z":224.0,"model":RES+"pingouin.glb","height":1.3,"color":Color("#b4efff"),"clue":"Premier belvédère"},
+        {"id":"hippopotame","name":"Hippopotame","x":7.5,"z":118.0,"model":RES+"hippopotame.glb","height":2.0,"color":Color("#b3a5f2"),"clue":"Piliers des eaux calmes","aquatic":true},
+        {"id":"tortue","name":"Tortue des cascades","x":-7.5,"z":20.0,"model":"res://assets/glb/tortue des cascades CH2.glb","height":1.65,"color":Color("#75f3b4"),"clue":"Cascades du milieu","aquatic":true},
+        {"id":"serpent","name":"Serpent des courants","x":7.5,"z":-95.0,"model":"res://assets/glb/serpent des courants CH2.glb","height":1.8,"color":Color("#3dd9f2"),"clue":"Grotte du courant","aquatic":true},
+        {"id":"baleine","name":"Baleine étoilée","x":-7.5,"z":-211.0,"model":"res://assets/glb/baleine étoilé CH2.glb","height":3.5,"color":Color("#96afff"),"clue":"Eaux étoilées","aquatic":true}]
 
 func _build_world() -> void:
-    var env := WorldEnvironment.new()
-    var e := Environment.new()
-    e.background_mode = Environment.BG_SKY
-    e.sky = Sky.new()
-    var sky_mat := ProceduralSkyMaterial.new()
-    sky_mat.sky_top_color = Color(0.10, 0.19, 0.24)
-    sky_mat.sky_horizon_color = Color(0.42, 0.52, 0.40)
-    sky_mat.ground_bottom_color = Color(0.06, 0.09, 0.06)
-    sky_mat.ground_horizon_color = Color(0.25, 0.31, 0.20)
-    e.sky.sky_material = sky_mat
-    e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    e.ambient_light_color = Color(0.55, 0.65, 0.48)
-    e.ambient_light_energy = 0.7
-    env.environment = e
-    add_child(env)
+    world_root=Node3D.new()
+    world_root.name="Environnement"
+    add_child(world_root)
+    var occupied: Array[Vector3]=[]
+    var layout:=_layout()
+    for data in layout: occupied.append(Vector3(data.x,0,data.z))
+    if chapter==1:
+        occupied.append_array([Vector3(0,0,230),Vector3(-4,0,208),Vector3(0,0,-230),Vector3(0,0,-207),Vector3(-48,0,125),Vector3(60,0,-25)])
+    builder=WorldBuilder.new()
+    builder.build(world_root,chapter,occupied)
+    spawn_position=builder.spawn
+    var npc_pos: Vector3=builder.place(-4.0 if chapter==1 else 3.7,208.0 if chapter==1 else 283.0)
+    _make_npc(npc_pos)
+    for data in layout: _make_rescue(data)
+    if chapter==1:
+        _make_pickup(builder.place(-48,125),1)
+        _make_pickup(builder.place(60,-25),2)
+        _make_enemy(builder.place(-30,60),"Sentinelle de brume",false)
+        _make_enemy(builder.place(50,-136),"Gardien des ruines",false)
+        boss_origin=builder.place(0,-207)
+    else:
+        for i in range(3): _make_pickup(Vector3(-3.4 if i%2==0 else 3.4,5,170-i*138),i+1)
+        crab=Node3D.new()
+        crab.name="Crabe à sauver"
+        crab.position=Vector3(3.6,5,-178)
+        add_child(crab)
+        _attach_or_fallback(crab,"res://assets/glb/crabe à sauver CH2.glb","crabe",.75)
+        _label_3d(crab,"CRABE À SAUVER",1.3,Color("#ffc877"))
+        if not side_done:
+            crab.set_meta("kind","crab")
+            crab.set_meta("hint","Libérer le crabe")
+            register_interactable(crab)
+        _make_enemy(Vector3(-2,5,66),"Gardien du pont",false)
+        _make_enemy(Vector3(2,5,-145),"Sentinelle des courants",false)
+        boss_origin=Vector3(0,5,-269)
+    if not boss_defeated: _make_enemy(boss_origin,"Loup des ténèbres" if chapter==1 else "Requin démentelé",true)
+    portal=PortalScript.new()
+    portal.position=builder.exit
+    add_child(portal)
+    portal.set_meta("kind","portal")
+    portal.set_meta("hint","Portail vers le chapitre "+str(chapter+1))
+    register_interactable(portal)
+    _label_3d(portal,"PORTE DES MONDES",6.65,Color("#9feaff"))
 
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -32, 0)
-    sun.light_energy = 1.15
-    sun.shadow_enabled = true
-    add_child(sun)
+func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float) -> Node3D:
+    var model: Node3D=null
+    if ResourceLoader.exists(path):
+        model=Models.attach(parent,path,height)
+    if model==null:
+        model=Visuals.build(parent,kind,height)
+    return model
 
-    _box("Sol", Vector3(0,-0.5,0), Vector3(90,1,90), Color(0.16,0.25,0.13))
-    for edge in [-45.0,45.0]:
-        var wall := _box("Limite", Vector3(edge,1.5,0), Vector3(1,3,90), Color(0.10,0.19,0.10))
-        wall.get_child(0).hide()
-        wall = _box("Limite", Vector3(0,1.5,edge), Vector3(90,3,1), Color(0.10,0.19,0.10))
-        wall.get_child(0).hide()
-    _box("Chemin", Vector3(0,0.02,0), Vector3(5,0.08,55), Color(0.30,0.25,0.16))
-    for x in range(-38, 39, 6):
-        for z in range(-38, 39, 7):
-            if abs(x) < 6 and abs(z) < 20: continue
-            _tree(Vector3(x,0,z))
-    for i in range(24):
-        var x := randf_range(-35,35)
-        var z := randf_range(-35,35)
-        if abs(x) > 5 or abs(z) > 18:
-            _rock(Vector3(x,0,z), randf_range(0.5,1.4))
+func _label_3d(parent: Node3D,caption: String,y: float=2.4,color: Color=Color("#fff0b0")) -> Label3D:
+    var l:=Label3D.new()
+    l.text=caption
+    l.position.y=y
+    l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+    l.font_size=42
+    l.outline_size=12
+    l.outline_modulate=Color("#081525")
+    l.modulate=color
+    l.visibility_range_end=40.0
+    l.visibility_range_end_margin=8.0
+    parent.add_child(l)
+    return l
 
-    _make_npc(Vector3(-3,0,-5))
-    _make_mushroom(Vector3(-2,0,7), 1)
-    _make_mushroom(Vector3(2,0,11), 2)
-    _make_wolf(Vector3(0,0,-27))
-    _make_portal(Vector3(0,0,31))
-    _make_golden_cat(Vector3(4,0,14))
-
-func _box(n: String, p: Vector3, s: Vector3, c: Color) -> StaticBody3D:
-    var b := StaticBody3D.new()
-    b.name = n
-    b.position = p
-    var m := MeshInstance3D.new()
-    var mesh := BoxMesh.new()
-    mesh.size = s
-    m.mesh = mesh
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = c
-    m.material_override = mat
-    b.add_child(m)
-    var col := CollisionShape3D.new()
-    var shape := BoxShape3D.new()
-    shape.size = s
-    col.shape = shape
-    b.add_child(col)
-    add_child(b)
-    return b
-
-func _tree(p: Vector3) -> void:
-    var trunk := MeshInstance3D.new()
-    var tm := CylinderMesh.new()
-    tm.top_radius = 0.35
-    tm.bottom_radius = 0.55
-    tm.height = randf_range(4.0,6.5)
-    trunk.mesh = tm
-    trunk.position = p + Vector3(0,tm.height/2,0)
-    _mat(trunk, Color(0.22,0.13,0.075))
-    add_child(trunk)
-    var obstacle := StaticBody3D.new()
-    obstacle.position = p
-    var collision := CollisionShape3D.new()
-    var shape := CylinderShape3D.new()
-    shape.radius = 0.48
-    shape.height = tm.height
-    collision.shape = shape
-    collision.position.y = tm.height / 2.0
-    obstacle.add_child(collision)
-    add_child(obstacle)
-    var crown := MeshInstance3D.new()
-    var cm := SphereMesh.new()
-    cm.radius = randf_range(2.0,3.0)
-    cm.height = cm.radius*2.0
-    crown.mesh = cm
-    crown.position = p + Vector3(0,tm.height+1.1,0)
-    _mat(crown, [Color(0.10,0.25,0.13),Color(0.13,0.31,0.16),Color(0.18,0.34,0.17)][randi()%3])
-    add_child(crown)
-
-func _rock(p: Vector3, scale_v: float) -> void:
-    var n := MeshInstance3D.new()
-    var mesh := SphereMesh.new()
-    mesh.radius = scale_v
-    mesh.height = scale_v*1.3
-    n.mesh = mesh
-    n.position = p + Vector3(0,scale_v*0.45,0)
-    n.scale = Vector3(1.3,0.65,0.9)
-    _mat(n, Color(0.25,0.28,0.22))
-    add_child(n)
-
-func _mat(node: MeshInstance3D, color: Color) -> void:
-    var m := StandardMaterial3D.new()
-    m.albedo_color = color
-    m.roughness = 0.95
-    node.material_override = m
+func _mat(node: MeshInstance3D,color: Color) -> void:
+    node.material_override=Visuals.material(color)
 
 func _make_npc(p: Vector3) -> void:
-    var n := _actor("Eldrin", p, Color(0.22,0.52,0.36), 1.8)
-    npc = n
-    n.set_meta("kind","npc")
-    n.set_meta("hint","Eldrin — Gardien de la forêt")
+    npc=Node3D.new()
+    npc.name="Eldrin" if chapter==1 else "Fée des eaux"
+    npc.position=p
+    add_child(npc)
+    _attach_or_fallback(npc,Models.QUEST_NPC if chapter==1 else RES+"fee.glb","hero",1.8)
+    npc.set_meta("kind","npc")
+    npc.set_meta("hint",npc.name+" — quête secondaire")
+    register_interactable(npc)
+    _label_3d(npc,npc.name.to_upper(),2.4,Color("#ffe796"))
+
+func _make_rescue(data: Dictionary) -> void:
+    var n:=Node3D.new()
+    n.name=String(data.name)
+    n.position=builder.place(data.x,data.z)
+    add_child(n)
+    var animal:=Node3D.new()
+    animal.name="Animal"
+    n.add_child(animal)
+    var aquatic: bool=data.get("aquatic",false)
+    if aquatic:
+        animal.position.x=signf(data.x)*5.3
+        animal.position.y=-3.9
+    var model:=_attach_or_fallback(animal,data.model,data.id,data.height)
+    var id:=str(chapter)+":"+str(data.id)
+    n.set_meta("id",id)
+    n.set_meta("kind","rescue")
+    n.set_meta("hint","Libérer "+String(data.name))
+    n.set_meta("clue",data.clue)
+    n.set_meta("aquatic",aquatic)
+    n.set_meta("model",model)
+    n.set_meta("home",animal.position)
+    var seal:=Node3D.new()
+    seal.name="Sceau"
+    n.add_child(seal)
+    var tor:=MeshInstance3D.new()
+    var t:=TorusMesh.new()
+    t.inner_radius=.88
+    t.outer_radius=1.07
+    t.rings=25
+    t.ring_segments=8
+    tor.mesh=t
+    tor.position.y=.12
+    tor.material_override=Visuals.material(data.color,1.3)
+    seal.add_child(tor)
+    for i in range(6):
+        var a:=i*TAU/6
+        var gem:=Visuals.ball(seal,Vector3(cos(a)*1.0,.62,sin(a)*1.0),Vector3(.14,.64,.14),Visuals.material(data.color,1.35),true)
+        gem.rotation.z=-.13
+    var label:=_label_3d(n,String(data.name).to_upper(),2.8,data.color)
+    n.set_meta("label",label)
+    creatures.append(n)
+    if id in rescued:
+        seal.hide()
+        label.text=String(data.name)+" • LIBÉRÉ"
+        label.modulate=Color("#8af4c2")
+    else:
+        register_interactable(n)
+    if data.id=="chat":
+        golden_cat=n
+        cat_captured=id in rescued
+
+func _make_pickup(p: Vector3,id: int) -> void:
+    var n:=Node3D.new()
+    n.name=("Champignon " if chapter==1 else "Orbe bleue ")+str(id)
+    n.position=p
+    add_child(n)
+    if chapter==1:
+        var model:=_attach_or_fallback(n,Models.MUSHROOM,"hero",.95) if ResourceLoader.exists(Models.MUSHROOM) else null
+        if model==null:
+            Visuals.limb(n,Vector3(0,0,0),Vector3(0,.61,0),.14,Visuals.material(Color("#a4dfbb")))
+            Visuals.ball(n,Vector3(0,.64,0),Vector3(.72,.31,.72),Visuals.material(Color("#56ffe1"),1.25))
+    else:
+        if ResourceLoader.exists(RES+"orbes.glb"):
+            var pack:=load(RES+"orbes.glb") as PackedScene
+            var orb:=pack.instantiate() as Node3D
+            n.add_child(orb)
+            # Retain exactly one original sphere; center independent of the three-orb arrangement.
+            var one:=orb.find_child("Orbe_1",true,false) as Node3D
+            if one!=null:
+                for idx in [2,3]:
+                    var other:=orb.find_child("Orbe_"+str(idx),true,false) as Node3D
+                    if other: other.hide()
+                var offset:=one.position
+                orb.position=Vector3(0,.85,0)-offset
+            var ap:=Models.animation_player(orb)
+            if ap!=null: Models.play_preferred(ap,["idle"])
+        else:
+            Visuals.ball(n,Vector3(0,.85,0),Vector3.ONE*.65,Visuals.material(Color("#54caff"),1.5))
+    n.set_meta("kind","pickup")
+    n.set_meta("pickup_id",id)
+    n.set_meta("hint","Ramasser "+n.name)
+    _label_3d(n,n.name.to_upper(),1.7,Color("#79f4ff"))
+    mushrooms.append(n)
+    if id in collected: n.hide()
+    else: register_interactable(n)
+
+func _make_enemy(p: Vector3,title: String,boss: bool) -> void:
+    var n:=Node3D.new()
+    n.name=title
+    n.position=p
+    add_child(n)
+    var model_path: String=Models.BOSS if chapter==1 and boss else ("res://assets/glb/requin dementelé boss du CH2.glb" if chapter==2 and boss else RES+"loup.glb")
+    var model:=_attach_or_fallback(n,model_path,"requin" if chapter==2 and boss else "gardien",3.0 if boss else 1.5)
+    n.set_meta("kind","boss" if boss else "enemy")
+    n.set_meta("hint",title)
+    n.set_meta("model",model)
     register_interactable(n)
-    if Models.attach(n, Models.QUEST_NPC, 1.8) != null:
-        n.get_child(0).hide()
-    _label_3d(n, "ELDRIN")
-
-func _make_mushroom(p: Vector3, id: int) -> void:
-    var root := Area3D.new()
-    root.name = "Champignon lumineux " + str(id)
-    root.position = p
-    mushrooms.append(root)
-    root.set_meta("kind","mushroom")
-    root.set_meta("mushroom_id", id)
-    root.set_meta("found",false)
-    root.set_meta("hint","Ramasser le champignon lumineux")
-    register_interactable(root)
-    var stem := MeshInstance3D.new()
-    var sm := CylinderMesh.new()
-    sm.top_radius = 0.12
-    sm.bottom_radius = 0.17
-    sm.height = 0.55
-    stem.mesh = sm
-    stem.position.y = 0.28
-    _mat(stem, Color(0.82,0.78,0.56))
-    root.add_child(stem)
-    var cap := MeshInstance3D.new()
-    var cm := SphereMesh.new()
-    cm.radius = 0.38
-    cm.height = 0.32
-    cap.mesh = cm
-    cap.position.y = 0.62
-    _mat(cap, Color(0.30,0.95,0.70))
-    var glow := StandardMaterial3D.new()
-    glow.albedo_color = Color(0.35,1.0,0.75)
-    glow.emission_enabled = true
-    glow.emission = Color(0.15,1.0,0.65)
-    glow.emission_energy_multiplier = 2.2
-    cap.material_override = glow
-    root.add_child(cap)
-    var light := OmniLight3D.new()
-    light.position.y = 0.8
-    light.light_color = Color(0.25,1.0,0.65)
-    light.light_energy = 0.8
-    light.omni_range = 5
-    root.add_child(light)
-    var col := CollisionShape3D.new()
-    var sh := SphereShape3D.new()
-    sh.radius = 1.1
-    col.shape = sh
-    root.add_child(col)
-    add_child(root)
-    if Models.attach(root, Models.MUSHROOM, 0.9) != null:
-        stem.hide()
-        cap.hide()
-
-func _make_wolf(p: Vector3) -> void:
-    var w := _actor("Loup des ténèbres", p, Color(0.12,0.13,0.18), 2.5)
-    wolf = w
-    w.get_child(0).hide()
-    _wolf_part(w, Vector3(0,0.9,0), Vector3(0.7,0.7,1.4), Color(0.10,0.12,0.16))
-    _wolf_part(w, Vector3(0,1.25,-0.86), Vector3(0.55,0.53,0.56), Color(0.15,0.17,0.22))
-    _wolf_part(w, Vector3(0,1.14,-1.28), Vector3(0.32,0.26,0.46), Color(0.08,0.09,0.11))
-    for x in [-0.39,0.39]:
-        for z in [-0.75,0.75]:
-            _wolf_part(w, Vector3(x,0.35,z), Vector3(0.20,0.35,0.20), Color(0.09,0.11,0.15))
-        _wolf_part(w, Vector3(x * 0.9,1.66,-0.83), Vector3(0.13,0.35,0.14), Color(0.11,0.13,0.17))
-        _wolf_part(w, Vector3(x * 0.75,1.35,-1.18), Vector3(0.08,0.08,0.08), Color(1.0,0.3,0.15))
-    _wolf_part(w, Vector3(0,0.95,1.5), Vector3(0.17,0.18,0.62), Color(0.10,0.12,0.16))
-    var model := Models.attach(w, Models.BOSS, 2.5)
-    if model != null:
-        for child in w.get_children():
-            if child is MeshInstance3D:
-                child.hide()
-    w.set_meta("kind","boss")
-    w.set_meta("hint","Le Loup des ténèbres")
-    register_interactable(w)
-    _label_3d(w, "LOUP DES TÉNÈBRES")
-
-func _wolf_part(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> void:
-    var node := MeshInstance3D.new()
-    var mesh := SphereMesh.new()
-    mesh.radius = 1.0
-    mesh.height = 2.0
-    node.mesh = mesh
-    node.scale = size
-    node.position = pos
-    _mat(node,color)
-    parent.add_child(node)
-
-func _make_portal(p: Vector3) -> void:
-    var a := Area3D.new()
-    portal = a
-    a.name = "Portail du chapitre 2"
-    a.position = p
-    a.set_meta("kind","portal")
-    var ring := MeshInstance3D.new()
-    var tor := TorusMesh.new()
-    tor.inner_radius = 1.25
-    tor.outer_radius = 1.55
-    ring.mesh = tor
-    ring.position.y = 2.0
-    ring.rotation.x = PI/2
-    _label_3d(a, "PORTAIL")
-    var mat := StandardMaterial3D.new()
-    mat.albedo_color = Color(0.25,0.65,1.0)
-    mat.emission_enabled = true
-    mat.emission = Color(0.1,0.4,1.0)
-    mat.emission_energy_multiplier = 2.5
-    ring.material_override = mat
-    a.add_child(ring)
-    var col := CollisionShape3D.new()
-    var sh := CylinderShape3D.new()
-    sh.radius = 2.0
-    sh.height = 4.0
-    col.shape = sh
-    a.add_child(col)
-    a.set_meta("hint","Portail — chapitre 2")
-    register_interactable(a)
-    add_child(a)
-
-func _actor(n: String, p: Vector3, c: Color, h: float) -> Node3D:
-    var root := StaticBody3D.new()
-    root.name = n
-    root.position = p
-    var body := MeshInstance3D.new()
-    var mesh := CapsuleMesh.new()
-    mesh.radius = 0.48
-    mesh.height = h
-    body.mesh = mesh
-    body.position.y = h/2
-    _mat(body,c)
-    root.add_child(body)
-    var col := CollisionShape3D.new()
-    var shape := CapsuleShape3D.new()
-    shape.radius = 0.48
-    shape.height = h
-    col.shape = shape
-    col.position.y = h/2
-    root.add_child(col)
-    add_child(root)
-    return root
-
-func _label_3d(parent: Node3D, text_value: String) -> void:
-    var l := Label3D.new()
-    l.text = text_value
-    l.position.y = 2.4
-    l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-    l.font_size = 44
-    l.outline_size = 12
-    l.outline_modulate = Color("#071323")
-    l.modulate = Color("#fff0b0")
-    l.no_depth_test = false
-    parent.add_child(l)
+    var label:=_label_3d(n,title.to_upper(),3.4 if boss else 2.0,Color("#ff9d9a"))
+    if boss:
+        wolf=n
+        boss_max=enemy_max_hp(true)
+        boss_hp=boss_max if boss_hp<=0 else clampi(boss_hp,1,boss_max)
+        boss_awake=false
+        label.text=title+" • niv. "+str(enemy_level())
+    else:
+        enemies.append({"node":n,"origin":p,"hp":enemy_max_hp(false),"max_hp":enemy_max_hp(false),"cooldown":1.5,"aggro":false,"defeated":false,"label":label})
 
 func _spawn_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Joueur"
     player.set_script(PLAYER_SCRIPT)
-    player.position = Vector3(0,0.2,15)
+    player.position = spawn_position
     var mesh := MeshInstance3D.new()
     var capsule := CapsuleMesh.new()
     capsule.radius = 0.42
@@ -342,6 +330,8 @@ func _spawn_player() -> void:
     player.add_child(col)
     add_child(player)
     var model := Models.attach(player, Models.PLAYER, 1.8)
+    if model == null:
+        model = Visuals.build(player, "hero", 1.8)
     if model != null:
         mesh.hide()
     var cam_pivot := Node3D.new()
@@ -350,7 +340,7 @@ func _spawn_player() -> void:
     player.add_child(cam_pivot)
     var arm := SpringArm3D.new()
     arm.name = "CameraArm"
-    arm.spring_length = 4.35
+    arm.spring_length = 5.2
     arm.margin = 0.22
     var camera_shape := SphereShape3D.new()
     camera_shape.radius = 0.18
@@ -391,7 +381,7 @@ func _build_ui() -> void:
     add_child(layer)
     var panel := PanelContainer.new()
     panel.position = Vector2(18,18)
-    panel.custom_minimum_size = Vector2(410, 145)
+    panel.custom_minimum_size = Vector2(435, 145)
     panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     panel.add_theme_stylebox_override("panel", _hud_style(Color("#59bbf3")))
     layer.add_child(panel)
@@ -399,19 +389,25 @@ func _build_ui() -> void:
     v.mouse_filter = Control.MOUSE_FILTER_IGNORE
     v.add_theme_constant_override("separation", 4)
     panel.add_child(v)
-    status_label = _hud_label("CHAPITRE 1 • FORÊT DES MURMURES", Color("#ffda79"), 21)
+    status_label = _hud_label("CHAPITRE 1 • FORÊT DES MURMURES", Color("#ffda79"), 18)
     v.add_child(status_label)
     quest_label = _hud_label("", Color("#e6f4ff"), 23)
     quest_label.custom_minimum_size.x = 410
     quest_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(quest_label)
+    progress_label = _hud_label("", Color("#83f3bc"), 19)
+    v.add_child(progress_label)
+    side_label = _hud_label("", Color("#d6dcff"), 17)
+    side_label.custom_minimum_size.x = 410
+    side_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    v.add_child(side_label)
     var health_row := HBoxContainer.new()
     health_row.add_theme_constant_override("separation", 12)
     v.add_child(health_row)
     health_label = _hud_label("", Color("#ff9393"), 21)
     health_row.add_child(health_label)
     health_bar = ProgressBar.new()
-    health_bar.max_value = 5
+    health_bar.max_value = max_health()
     health_bar.value = 5
     health_bar.show_percentage = false
     health_bar.custom_minimum_size = Vector2(205, 18)
@@ -450,6 +446,19 @@ func _build_ui() -> void:
     settings_button.add_theme_font_size_override("font_size", 22)
     settings_button.pressed.connect(func(): Updater.show_settings(self))
     layer.add_child(settings_button)
+    var track_button := Button.new()
+    track_button.text="Suivre la quête"
+    track_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    track_button.offset_left=-200
+    track_button.offset_right=-16
+    track_button.offset_top=135
+    track_button.offset_bottom=177
+    track_button.add_theme_font_size_override("font_size",18)
+    track_button.pressed.connect(func():
+        track_side=not track_side
+        track_button.text="Suivre les créatures" if track_side else "Suivre la quête"
+        _update_ui())
+    layer.add_child(track_button)
     var menu_button := Button.new()
     menu_button.text = "Accueil"
     menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -472,279 +481,431 @@ func _build_touch_controls() -> void:
     mobile_controls.name = "CommandesMobile"
     touch_layer.add_child(mobile_controls)
 
-func _process(delta: float) -> void:
-    if chapter_complete:
-        return
-    save_timer += delta
-    if save_timer >= 12.0:
-        save_timer = 0.0
-        _save_progress()
-    if is_instance_valid(golden_cat):
-        var t := Time.get_ticks_msec() / 1000.0
-        if cat_captured:
-            var offset := player.global_position - golden_cat.global_position
-            offset.y = 0
-            if offset.length() > 2.3:
-                golden_cat.global_position += offset.normalized() * minf(delta * 4.0, offset.length() - 2.0)
-                golden_cat.look_at(golden_cat.global_position + offset, Vector3.UP)
-        else:
-            golden_cat.position = Vector3(4.0 + sin(t * 0.22) * 2.4, 0.0, 14.0 + cos(t * 0.22) * 2.4)
-            golden_cat.rotation.y = -t * 0.22
-    message_time = maxf(0.0, message_time - delta)
-    attack_cooldown = maxf(0.0, attack_cooldown - delta)
-    wolf_cooldown = maxf(0.0, wolf_cooldown - delta)
-    _find_target()
-    if is_instance_valid(mobile_controls) and mobile_controls.consume_interact():
-        interact()
-    if is_instance_valid(wolf) and boss_awake and not boss_defeated:
-        var diff := player.global_position - wolf.global_position
-        diff.y = 0
-        if diff.length() > 1.6 and diff.length() < 12:
-            wolf.position += diff.normalized() * delta * 1.65
-        if diff.length() > 0.1:
-            wolf.look_at(wolf.global_position + diff, Vector3.UP)
-        if diff.length() < 2.5 and wolf_cooldown <= 0.0:
-            wolf_cooldown = 1.25
-            player_hp -= 1
-            _say("Le loup te frappe ! Éloigne-toi puis reviens.",1.8)
-            if player_hp <= 0:
-                _respawn()
-    if player.global_position.y < -10:
-        _respawn()
-    _update_ui()
-
-func _say(text_value: String, seconds: float = 4.0) -> void:
-    message = text_value
-    message_time = seconds
-
-func _respawn() -> void:
-    player.position = Vector3(0,0.2,15)
-    player.velocity = Vector3.ZERO
-    player_hp = 5
-    if not boss_defeated and is_instance_valid(wolf):
-        boss_hp = 4
-        boss_awake = false
-        wolf.position = Vector3(0,0,-27)
-    _say("Tu reprends ton souffle au point de départ. Progression conservée.")
-
-func _find_target() -> void:
-    interact_target = null
-    if player == null:
-        return
-    var best := 3.5
-    for n in get_tree().get_nodes_in_group("interactables"):
-        if not is_instance_valid(n) or n.is_queued_for_deletion() or (n == golden_cat and cat_captured):
-            continue
-        var d: float = player.global_position.distance_to(n.global_position)
-        if d < best:
-            best = d
-            interact_target = n
-
-func _objective() -> Node3D:
-    if not quest_started:
-        return npc
-    if mushrooms_found < 2:
-        var nearest: Node3D
-        var distance := INF
-        for mushroom in mushrooms:
-            if is_instance_valid(mushroom) and not mushroom.is_queued_for_deletion():
-                var d := player.global_position.distance_to(mushroom.global_position)
-                if d < distance:
-                    nearest = mushroom
-                    distance = d
-        return nearest
-    if not boss_defeated:
-        return wolf
-    return portal
-
-func _interaction_caption() -> String:
-    if not is_instance_valid(interact_target):
-        return "ATTRAPER"
-    match str(interact_target.get_meta("kind", "")):
-        "npc": return "PARLER"
-        "mushroom": return "RAMASSER"
-        "cat": return "ATTRAPER"
-        "boss": return "ATTAQUER"
-        "portal": return "ENTRER"
-    return "ATTRAPER"
-
-func _update_ui() -> void:
-    var target_name := ""
-    var objective_color := Color("#ffe173")
-    if not quest_started:
-        quest_label.text = "Parler à Eldrin"
-        target_name = "Eldrin"
-    elif mushrooms_found < 2:
-        quest_label.text = "Champignons lumineux : %d / 2" % mushrooms_found
-        target_name = "Champignon"
-        objective_color = Color("#52f9b9")
-    elif not boss_defeated:
-        quest_label.text = "Vaincre le loup : %d / 4" % (4 - boss_hp)
-        target_name = "Loup"
-        objective_color = Color("#ff7b82")
-    else:
-        quest_label.text = "Rejoindre le portail activé"
-        target_name = "Portail"
-        objective_color = Color("#75d4ff")
-    health_label.text = "VIE  %d / 5" % player_hp
-    health_bar.value = player_hp
-    var objective := _objective()
-    if is_instance_valid(objective) and player:
-        var diff := objective.global_position - player.global_position
-        var local: Vector3 = player.camera_basis().inverse() * diff
-        waypoint.update_target(local, diff.length(), target_name, objective_color)
-    else:
-        waypoint.hide()
-    var caption := _interaction_caption()
-    if is_instance_valid(mobile_controls):
-        mobile_controls.set_interaction(caption, is_instance_valid(interact_target))
-    interaction_panel.visible = message_time > 0.0 or is_instance_valid(interact_target)
-    if message_time > 0.0:
-        interact_label.text = message
-    elif is_instance_valid(interact_target):
-        var instruction := caption if is_instance_valid(mobile_controls) else "E  •  " + caption
-        interact_label.text = instruction + "   —   " + str(interact_target.get_meta("hint","Interagir"))
-
-func interact() -> void:
-    if chapter_complete:
-        return
-    _find_target()
-    if interact_target == null:
-        _say("Approche-toi de ton objectif.",1.6)
-        return
-    var kind: String = interact_target.get_meta("kind","")
-    if kind == "npc":
-        quest_started = true
-        _say("Eldrin : trouve les deux champignons lumineux !")
-    elif kind == "mushroom":
-        if not quest_started:
-            _say("Parle d’abord à Eldrin.")
-            return
-        if not interact_target.get_meta("found",false):
-            interact_target.set_meta("found",true)
-            mushrooms_found += 1
-            collected.append(int(interact_target.get_meta("mushroom_id", 0)))
-            interact_target.queue_free()
-            if mushrooms_found == 2:
-                _say("Les deux champignons sont réunis ! Va affronter le Loup des ténèbres.")
-            else:
-                _say("Champignon récupéré !")
-    elif kind == "cat":
-        if not cat_captured:
-            cat_captured = true
-            interact_target.remove_from_group("interactables")
-            _say("Chat doré apprivoisé ! Il devient ton compagnon.")
-    elif kind == "boss":
-        if mushrooms_found != 2:
-            _say("Réunis les deux champignons avant d'affronter le loup.")
-            return
-        if attack_cooldown > 0.0:
-            return
-        attack_cooldown = 0.6
-        if not boss_awake:
-            boss_awake = true
-            wolf_cooldown = 1.4
-        boss_hp -= 1
-        if boss_hp <= 0:
-            boss_defeated = true
-            portal_open = true
-            wolf.queue_free()
-            _say("Loup vaincu ! Le portail est maintenant ouvert.")
-        else:
-            _say("Coup réussi ! Le loup prépare sa riposte.",1.2)
-    elif kind == "portal":
-        if portal_open:
-            _finish_chapter()
-        else:
-            _say("Le portail est scellé. Termine la quête et vaincs le loup.")
-    _save_progress()
-
-func _finish_chapter() -> void:
-    chapter_complete = true
-    _save_progress()
-    player.set_physics_process(false)
-    player.set_process_unhandled_input(false)
-    Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-    if is_instance_valid(touch_layer):
-        mobile_controls.clear_all()
-        touch_layer.visible = false
-    var layer := CanvasLayer.new()
-    layer.layer = 10
-    add_child(layer)
-    var center := CenterContainer.new()
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    layer.add_child(center)
-    completion_panel = PanelContainer.new()
-    center.add_child(completion_panel)
-    var v := VBoxContainer.new()
-    completion_panel.add_child(v)
-    var title := Label.new()
-    title.text = "CHAPITRE 1 TERMINÉ !"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size",32)
-    v.add_child(title)
-    var detail := Label.new()
-    detail.text = "Eldrin est sauvé. Le chapitre 2 sera disponible prochainement."
-    v.add_child(detail)
-    var restart := Button.new()
-    restart.text = "Rejouer le chapitre"
-    restart.custom_minimum_size.y = 52
-    v.add_child(restart)
-    restart.pressed.connect(func(): get_tree().reload_current_scene())
-
-func _make_golden_cat(p: Vector3) -> void:
-    golden_cat = Node3D.new()
-    golden_cat.name = "Chat doré"
-    golden_cat.position = p
-    add_child(golden_cat)
-    if Models.attach(golden_cat, Models.CAT, 0.75) == null:
-        golden_cat.queue_free()
-        golden_cat = null
-        return
-    golden_cat.set_meta("kind", "cat")
-    golden_cat.set_meta("hint", "Chat doré")
-    register_interactable(golden_cat)
-    _label_3d(golden_cat, "CHAT DORÉ")
-
-func _save_progress() -> void:
-    if not is_instance_valid(player):
-        return
-    var cfg := ConfigFile.new()
-    cfg.set_value("chapter", "quest", quest_started)
-    cfg.set_value("chapter", "collected", collected)
-    cfg.set_value("chapter", "defeated", boss_defeated)
-    cfg.set_value("chapter", "boss_hp", boss_hp)
-    cfg.set_value("chapter", "hp", player_hp)
-    cfg.set_value("chapter", "position", player.position)
-    cfg.set_value("chapter", "finished", chapter_complete)
-    cfg.set_value("chapter", "cat_captured", cat_captured)
-    cfg.save(SAVE_PATH)
-
-func _restore_progress() -> void:
-    var cfg := ConfigFile.new()
-    if cfg.load(SAVE_PATH) != OK:
-        return
-    quest_started = bool(cfg.get_value("chapter", "quest", false))
-    cat_captured = bool(cfg.get_value("chapter", "cat_captured", false))
-    if cat_captured and is_instance_valid(golden_cat):
-        golden_cat.remove_from_group("interactables")
-    collected.assign(cfg.get_value("chapter", "collected", []))
-    mushrooms_found = mini(2, collected.size())
-    for mushroom in mushrooms:
-        if int(mushroom.get_meta("mushroom_id", -1)) in collected:
-            mushroom.queue_free()
-    boss_defeated = bool(cfg.get_value("chapter", "defeated", false))
-    boss_hp = clampi(int(cfg.get_value("chapter", "boss_hp", 4)), 0, 4)
-    portal_open = boss_defeated
-    if boss_defeated and is_instance_valid(wolf):
-        wolf.queue_free()
-    player_hp = clampi(int(cfg.get_value("chapter", "hp", 5)), 1, 5)
-    var saved = cfg.get_value("chapter", "position", Vector3(0,0.2,15))
-    if saved is Vector3:
-        player.position = saved
-    if bool(cfg.get_value("chapter", "finished", false)):
-        call_deferred("_finish_chapter")
 
 func register_interactable(n: Node3D) -> void:
     n.add_to_group("interactables")
 
+func _process(delta: float) -> void:
+    if chapter_complete or transitioning or not is_instance_valid(player): return
+    elapsed+=delta
+    save_timer+=delta
+    ui_timer+=delta
+    message_time=maxf(0,message_time-delta)
+    attack_cooldown=maxf(0,attack_cooldown-delta)
+    if save_timer>=12.0:
+        save_timer=0.0
+        _save_progress()
+    if ui_timer>=.09:
+        ui_timer=0
+        builder.animate_near(player.position,elapsed)
+        _find_target()
+        _update_ui()
+    if is_instance_valid(mobile_controls) and mobile_controls.consume_interact(): interact()
+    _animate_rescues(delta)
+    _enemy_tick(delta)
+    _check_portal()
+    if player.position.y < -6 or (chapter==2 and player.position.y < 2.4 and absf(player.position.x)>6.2):
+        _respawn()
+
+func _animate_rescues(delta: float) -> void:
+    for n in creatures:
+        var seal:=n.get_node_or_null("Sceau") as Node3D
+        if is_instance_valid(seal) and seal.visible:
+            seal.rotation.y+=delta*.7
+        var a:=n.get_node("Animal") as Node3D
+        var model: Node3D=n.get_meta("model")
+        var home: Vector3=n.get_meta("home")
+        if n.get_meta("id") in rescued:
+            a.position=home+Vector3(sin(elapsed*.35)*.6,0,cos(elapsed*.35)*.7)
+            a.rotation.y=elapsed*.35
+        if model.name=="ModeleProvisoire":
+            model.rotation.y=sin(elapsed*1.1)*.14
+            if n.get_meta("aquatic",false):
+                a.position.y=home.y+sin(elapsed*.9)*.35
+    if chapter==1 and cat_captured and is_instance_valid(golden_cat):
+        var dif:=player.position-golden_cat.position
+        dif.y=0
+        if dif.length()>2.5:
+            golden_cat.position+=dif.normalized()*minf(delta*4.8,dif.length()-2.1)
+            golden_cat.position.y=builder.height_at(golden_cat.position.x,golden_cat.position.z)
+            golden_cat.look_at(golden_cat.position+dif,Vector3.UP)
+
+func _enemy_tick(delta: float) -> void:
+    if is_instance_valid(wolf) and not boss_defeated and rescue_count()>=5:
+        var diff:=player.position-wolf.position
+        diff.y=0
+        if diff.length()<9.0: boss_awake=true
+        if boss_awake:
+            wolf_cooldown-=delta
+            if diff.length()>2.1 and diff.length()<14:
+                wolf.position+=diff.normalized()*delta*(1.9+minf(1.0,enemy_level()*.05))
+                if chapter==1: wolf.position.y=builder.height_at(wolf.position.x,wolf.position.z)
+                else: wolf.position.x=clampf(wolf.position.x,-4.5,4.5)
+            if diff.length()>.1: wolf.look_at(wolf.position+diff,Vector3.UP)
+            if diff.length()<3.0 and wolf_cooldown<=0:
+                if not boss_windup:
+                    boss_windup=true
+                    wolf_cooldown=.72
+                    _say("Le gardien prépare une attaque — recule ou saute !",1.0)
+                else:
+                    boss_windup=false
+                    wolf_cooldown=maxf(1.2,2.1-enemy_level()*.04)
+                    if diff.length()<2.7 and player.is_on_floor(): _damage_player(1)
+            elif boss_windup and diff.length()>=3.0 and wolf_cooldown<=0:
+                boss_windup=false
+                wolf_cooldown=1.2
+    for e in enemies:
+        if e.defeated or not is_instance_valid(e.node): continue
+        var n: Node3D=e.node
+        var difference:=player.position-n.position
+        difference.y=0
+        var d:=difference.length()
+        var new_max:=enemy_max_hp(false)
+        if new_max>int(e.max_hp):
+            e.hp+=new_max-int(e.max_hp)
+            e.max_hp=new_max
+        var label: Label3D=e.label
+        label.text=n.name+" • niv. "+str(enemy_level())+" • "+str(e.hp)
+        # Few optional enemies, short detection and leash; never hunt over the map.
+        if d<5.4: e.aggro=true
+        if d>11 or n.position.distance_to(e.origin)>9:
+            e.aggro=false
+        if e.aggro:
+            e.cooldown-=delta
+            if d>1.8:
+                n.position+=difference.normalized()*delta*(1.45+minf(.65,enemy_level()*.035))
+            elif e.cooldown<=0:
+                e.cooldown=2.2
+                if player.is_on_floor(): _damage_player(1)
+            if d>.1: n.look_at(n.position+difference,Vector3.UP)
+        elif n.position.distance_to(e.origin)>.4:
+            n.position=n.position.move_toward(e.origin,delta*1.4)
+        if chapter==1: n.position.y=builder.height_at(n.position.x,n.position.z)
+        else: n.position.x=clampf(n.position.x,-4.5,4.5)
+
+func _damage_player(n: int) -> void:
+    player_hp=maxi(0,player_hp-n)
+    _say("Impact ! Éloigne-toi pour éviter la prochaine attaque.",1.5)
+    if player_hp<=0: _respawn()
+
+func _respawn() -> void:
+    player.position=spawn_position
+    player.velocity=Vector3.ZERO
+    player_hp=max_health()
+    boss_awake=false
+    boss_windup=false
+    wolf_cooldown=1.4
+    if is_instance_valid(wolf):
+        wolf.position=boss_origin
+        boss_hp=boss_max
+    for e in enemies:
+        if not e.defeated and is_instance_valid(e.node):
+            e.node.position=e.origin
+            e.aggro=false
+    portal_armed=false
+    prev_z=player.position.z
+    _say("Tu reprends ton souffle. Les créatures libérées et ton niveau sont conservés.",3.5)
+    _save_progress()
+
+func _say(value: String,seconds: float=4.0) -> void:
+    message=value
+    message_time=seconds
+
+func _find_target() -> void:
+    interact_target=null
+    var best:=3.6
+    for n in get_tree().get_nodes_in_group("interactables"):
+        if not is_instance_valid(n) or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
+        var d:=player.position.distance_to(n.position)
+        if d<best:
+            best=d
+            interact_target=n
+
+func _objective() -> Node3D:
+    if track_side and not side_done:
+        if not quest_started: return npc
+        var best_pick: Node3D
+        var best_dist:=INF
+        for pickup in mushrooms:
+            if not pickup.visible: continue
+            var dd:=player.position.distance_to(pickup.position)
+            if dd<best_dist:
+                best_pick=pickup
+                best_dist=dd
+        if best_pick!=null: return best_pick
+        if chapter==2 and is_instance_valid(crab): return crab
+        return npc
+    var nearest: Node3D
+    var distance:=INF
+    for n in creatures:
+        if n.get_meta("id") in rescued: continue
+        var d:=player.position.distance_to(n.position)
+        if d<distance:
+            nearest=n
+            distance=d
+    if nearest!=null: return nearest
+    if not boss_defeated and is_instance_valid(wolf): return wolf
+    return portal
+
+func _side_goal() -> String:
+    if not quest_started: return "Secondaire : parler à "+npc.name
+    if side_done: return "Mission secondaire accomplie"
+    var needed:=2 if chapter==1 else 3
+    if collected.size()<needed: return ("Champignons" if chapter==1 else "Orbes bleues")+" : %d / %d"%[collected.size(),needed]
+    return "Retourner voir Eldrin" if chapter==1 else "Libérer le crabe"
+
+func _interaction_caption() -> String:
+    if not is_instance_valid(interact_target): return "ATTRAPER"
+    match str(interact_target.get_meta("kind","")):
+        "npc": return "PARLER"
+        "pickup": return "RAMASSER"
+        "rescue","crab": return "LIBÉRER"
+        "boss","enemy": return "ATTAQUER"
+        "portal": return "PORTAIL"
+    return "ATTRAPER"
+
+func _update_ui() -> void:
+    if status_label==null: return
+    status_label.text="CHAPITRE %d • %s"%[chapter,String(NAMES[chapter-1]).to_upper()]
+    var target_name: String=""
+    var tint:=Color("#68f0bd")
+    var objective:=_objective()
+    if rescue_count()<5:
+        quest_label.text="Créatures libérées : %d / 5"%rescue_count()
+        if objective!=null: target_name="Créature"
+    elif not boss_defeated:
+        quest_label.text="Boss : %d / %d PV • niv. %d"%[boss_hp,boss_max,enemy_level()]
+        target_name="Gardien"
+        tint=Color("#ff8891")
+    else:
+        quest_label.text="Traverse la porte lumineuse"
+        target_name="Portail"
+        tint=Color("#78dcff")
+    if track_side and not side_done and is_instance_valid(objective):
+        target_name="Mission annexe"
+        tint=Color("#ffe38c")
+    progress_label.text="NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
+    side_label.text=_side_goal()
+    health_label.text="VIE %d / %d"%[player_hp,max_health()]
+    health_bar.max_value=max_health()
+    health_bar.value=player_hp
+    if is_instance_valid(objective):
+        var diff:=objective.position-player.position
+        waypoint.update_target(player.camera_basis().inverse()*diff,diff.length(),target_name,tint)
+    else: waypoint.hide()
+    var caption:=_interaction_caption()
+    if is_instance_valid(mobile_controls):
+        mobile_controls.set_interaction(caption,is_instance_valid(interact_target))
+    interaction_panel.visible=message_time>0 or is_instance_valid(interact_target)
+    if message_time>0: interact_label.text=message
+    elif is_instance_valid(interact_target):
+        interact_label.text=(("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir")))
+
+func _gain_xp(amount: int) -> void:
+    var old_level:=hero_level()
+    xp+=amount
+    if hero_level()>old_level:
+        player_hp=max_health()
+        _say("NIVEAU %d ! Vie maximale et compétences améliorées."%hero_level(),3.0)
+
+func _update_gate() -> void:
+    portal_open=rescue_count()>=5 and boss_defeated
+    if is_instance_valid(portal): portal.set_open(portal_open)
+    if is_instance_valid(wolf) and not boss_awake and rescue_count()>=5 and not boss_defeated:
+        var new_hp:=enemy_max_hp(true)
+        if boss_max!=new_hp:
+            boss_max=new_hp
+            boss_hp=boss_max
+
+func interact() -> void:
+    if chapter_complete or transitioning: return
+    _find_target()
+    if interact_target==null:
+        _say("Approche-toi de ton objectif.",1.6)
+        return
+    var n:=interact_target
+    match str(n.get_meta("kind","")):
+        "rescue":
+            var id:=str(n.get_meta("id"))
+            if id in rescued: return
+            rescued.append(id)
+            n.remove_from_group("interactables")
+            n.get_node("Sceau").hide()
+            var label: Label3D=n.get_meta("label")
+            label.text=n.name+" • LIBÉRÉ"
+            label.modulate=Color("#79ffb5")
+            if n==golden_cat: cat_captured=true
+            _say(n.name+" libéré ! +100 XP",2.4)
+            _gain_xp(XP_PER_RESCUE)
+            _update_gate()
+            if rescue_count()==5 and not boss_defeated:
+                _say("Les cinq créatures sont libres ! Le gardien est accessible.",4.0)
+        "npc":
+            quest_started=true
+            if side_done: _say("Merci, aventurier. La rivière et la forêt se souviennent de toi.")
+            elif chapter==1 and collected.size()==2:
+                side_done=true
+                _gain_xp(40)
+                _say("Eldrin : les deux champignons sont réunis. Mission accomplie ! +40 XP")
+            elif chapter==1: _say("Eldrin : retrouve mes deux champignons dans les bois. C'est facultatif.")
+            else: _say("Fée : retrouve les trois orbes bleues puis libère le crabe. C'est facultatif.")
+        "pickup":
+            if not quest_started:
+                _say("Parle d'abord au donneur de mission.")
+                return
+            var id:=int(n.get_meta("pickup_id"))
+            if id in collected: return
+            collected.append(id)
+            mushrooms_found=collected.size()
+            n.hide()
+            n.remove_from_group("interactables")
+            _say(n.name+" récupéré !",2.5)
+        "crab":
+            if side_done: return
+            if not quest_started or collected.size()<3:
+                _say("Les trois orbes bleues dissipent le sceau du crabe.")
+                return
+            side_done=true
+            n.remove_from_group("interactables")
+            _gain_xp(100)
+            _say("Crabe libéré ! Mission secondaire accomplie. +100 XP.")
+        "boss":
+            if rescue_count()<5:
+                _say("Libère d'abord les cinq créatures. Le gardien est encore scellé.")
+                return
+            if attack_cooldown>0: return
+            boss_awake=true
+            attack_cooldown=.55
+            boss_hp=maxi(0,boss_hp-hero_damage())
+            if boss_hp==0:
+                boss_defeated=true
+                n.remove_from_group("interactables")
+                n.queue_free()
+                _update_gate()
+                _say("Gardien vaincu ! La porte des mondes s'illumine. Traverse-la à pied.",4.0)
+            else:
+                _say("Coup réussi • "+str(boss_hp)+" PV restants",1.1)
+        "enemy":
+            if attack_cooldown>0: return
+            attack_cooldown=.55
+            for e in enemies:
+                if e.node==n and not e.defeated:
+                    e.hp-=hero_damage()
+                    e.aggro=true
+                    if e.hp<=0:
+                        e.defeated=true
+                        n.remove_from_group("interactables")
+                        n.queue_free()
+                        _say("Sentinelle apaisée. Reprends tes recherches.")
+                    break
+        "portal":
+            if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
+            else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
+    _save_progress()
+    _update_ui()
+
+func _check_portal() -> void:
+    if not portal_open or transitioning: 
+        prev_z=player.position.z
+        return
+    var diff:=player.position-portal.position
+    if absf(diff.x)<2.8 and diff.y>-.6 and diff.y<4.6 and diff.z>0.22 and diff.z<3.6:
+        portal_armed=true
+    if absf(diff.x)>3.4 or absf(diff.z)>5.0: portal_armed=false
+    if portal_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(diff.x)<2.65:
+        _finish_chapter()
+    prev_z=player.position.z
+
+func _finish_chapter() -> void:
+    if transitioning: return
+    transitioning=true
+    player.set_physics_process(false)
+    if is_instance_valid(mobile_controls): mobile_controls.clear_all()
+    if chapter==1:
+        chapter=2
+        quest_started=false
+        side_done=false
+        collected.clear()
+        mushrooms_found=0
+        boss_defeated=false
+        boss_hp=0
+        chapter_complete=false
+        player_hp=max_health()
+        _save_state(Vector3(0,5.25,300))
+        Updater.resume_game=true
+        get_tree().call_deferred("reload_current_scene")
+    else:
+        chapter_complete=true
+        _save_progress()
+        _show_completion()
+
+func _show_completion() -> void:
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+    if is_instance_valid(touch_layer): touch_layer.visible=false
+    var layer:=CanvasLayer.new()
+    layer.layer=10
+    add_child(layer)
+    var center:=CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    layer.add_child(center)
+    completion_panel=PanelContainer.new()
+    completion_panel.add_theme_stylebox_override("panel",_hud_style(Color("#75deff")))
+    center.add_child(completion_panel)
+    var v:=VBoxContainer.new()
+    v.add_theme_constant_override("separation",18)
+    completion_panel.add_child(v)
+    var title:=_hud_label("LA RIVIÈRE ÉTERNELLE EST LIBÉRÉE",Color("#8dffce"),30)
+    v.add_child(title)
+    var detail:=_hud_label("Chapitre 2 terminé • Niveau %d • %d créatures libérées"%[hero_level(),rescued.size()],Color.WHITE,23)
+    v.add_child(detail)
+    v.add_child(_hud_label("Tu as atteint la porte du chapitre 3. Ce monde reste à construire.",Color("#d0e7f2"),19))
+    var back:=Button.new()
+    back.text="Retour à l'accueil"
+    back.custom_minimum_size.y=54
+    v.add_child(back)
+    back.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/menu.tscn"))
+
+func _save_state(position: Vector3) -> void:
+    var cfg:=ConfigFile.new()
+    cfg.set_value("chapter","schema",2)
+    cfg.set_value("chapter","index",chapter)
+    cfg.set_value("chapter","xp",xp)
+    cfg.set_value("chapter","rescued",rescued)
+    cfg.set_value("chapter","quest",quest_started)
+    cfg.set_value("chapter","collected",collected)
+    cfg.set_value("chapter","side_done",side_done)
+    cfg.set_value("chapter","defeated",boss_defeated)
+    cfg.set_value("chapter","boss_hp",boss_hp)
+    cfg.set_value("chapter","hp",player_hp)
+    cfg.set_value("chapter","position",position)
+    cfg.set_value("chapter","finished",chapter_complete)
+    cfg.set_value("chapter","cat_captured","1:chat" in rescued)
+    cfg.save(SAVE_PATH)
+
+func _save_progress() -> void:
+    if is_instance_valid(player): _save_state(player.position)
+
+func _load_state() -> void:
+    var cfg:=ConfigFile.new()
+    if cfg.load(SAVE_PATH)!=OK: return
+    var old:=int(cfg.get_value("chapter","schema",1))<2
+    chapter=clampi(int(cfg.get_value("chapter","index",1)),1,2)
+    rescued.assign(cfg.get_value("chapter","rescued",[]))
+    xp=maxi(0,int(cfg.get_value("chapter","xp",0)))
+    if old and bool(cfg.get_value("chapter","cat_captured",false)) and "1:chat" not in rescued:
+        rescued.append("1:chat")
+        xp+=100
+    collected.assign(cfg.get_value("chapter","collected",[]))
+    quest_started=bool(cfg.get_value("chapter","quest",false))
+    side_done=bool(cfg.get_value("chapter","side_done",false))
+    boss_defeated=bool(cfg.get_value("chapter","defeated",false))
+    chapter_complete=not old and bool(cfg.get_value("chapter","finished",false))
+    boss_hp=int(cfg.get_value("chapter","boss_hp",0))
+    mushrooms_found=collected.size()
+    player_hp=clampi(int(cfg.get_value("chapter","hp",max_health())),1,max_health())
+    if not old:
+        var p=cfg.get_value("chapter","position",Vector3.INF)
+        if p is Vector3 and p.is_finite() and absf(p.x)<144 and absf(p.z)<320 and p.y>=-5:
+            saved_position=p

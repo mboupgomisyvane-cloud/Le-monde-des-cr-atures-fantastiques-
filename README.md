@@ -19,3 +19,14 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - La boussole est orientée selon la caméra, avec la cible et sa distance; HUD à fond sombre contrasté.
 - Le chat doré peut être apprivoisé et suit le héros; cette progression est enregistrée.
 - Téléchargement APK via Android DownloadManager (pont Java compilé par CI), vérification de taille, empreinte, package, version et signature. L'installateur reçoit une URI content:// du DownloadManager. Le navigateur constitue une solution de secours. La confirmation Android reste nécessaire.
+
+
+### Version 1.2.0 — Deux mondes
+- Chapitre 1 : forêt de 288 × 496 m, chemin de départ à portail d'environ 460 m, cinq sauvetages, Eldrin et deux champignons, Loup des ténèbres.
+- Chapitre 2 : rivière de 640 m avec pont antique longitudinal continu de 620 m, cinq belvédères accessibles, cascades, rochers, grottes visuelles et faune. Fée, trois orbes facultatives, crabe à libérer et boss requin.
+- Sauvetage unique : 100 XP, un niveau tous les 200 XP, augmentation modérée des PV, vitesse et force. Les deux sentinelles par chapitre sont facultatives et suivent le niveau.
+- Portail original à énergie animée : la traversée physique entraîne la transition réelle. Le troisième chapitre n’est pas construit ; sa porte termine la version actuelle.
+- Les 18 GLB de faune et de décor sont réutilisables tout au long du jeu. Végétation statique instanciée par zones et LOD pour Android ; animations et trajectoires locales pour les animaux. 
+- Les cinq fichiers utilisateur (tortue, serpent, baleine, crabe et requin) sont à importer dans assets/glb sous leurs noms d'origine ; en leur absence, des modèles provisoires stylisés permettent de tester le parcours. Le héros, Eldrin, chat et boss1 conservent leurs GLB existants.
+- La compatibilité avec la sauvegarde v1.1.2 est assurée : sauvetage du chat et quête préservés, position réinitialisée à l'entrée de la nouvelle carte.
+- Les tests Godot vérifient les commandes, les sauvetages, les XP sans doublon, les quêtes, le pont continu, les portails et les sauvegardes. L'export Android signé dépend de la CI GitHub.

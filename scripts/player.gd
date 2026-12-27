@@ -123,6 +123,9 @@ func _physics_process(delta: float) -> void:
     _update_collision(delta)
     sprinting = wants_sprint and not crouched and input_dir.length() > 0.15
     var speed := CROUCH_SPEED if crouched else (SPRINT_SPEED if sprinting else WALK_SPEED)
+    var game := get_tree().current_scene
+    if game!=null and game.has_method("hero_level"):
+        speed *= 1.0+minf(.12,float(game.hero_level()-1)*.018)
     var direction := camera_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
     movement_direction = direction
     var target := direction * speed

@@ -60,12 +60,14 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --import --quit
           godot --headless --path . --quit-after 20
-          REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 120 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
+          REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 180 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
-          grep -q 'CAT CAPTURE / SAVE PASS' /tmp/smoke.log
-          grep -q 'FIVE GLB MODELS LOADED' /tmp/smoke.log
+          grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
           grep -q 'FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
-          grep -q 'MENU / SETTINGS / GUIDANCE / MANUAL INTERACTION / QUEST / BOSS / PORTAL PASS' /tmp/smoke.log
+          grep -q 'CHAPTER 1 / FIVE RESCUES / XP / BALANCE / SECONDARY QUEST PASS' /tmp/smoke.log
+          grep -q 'PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS' /tmp/smoke.log
+          grep -q 'CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS' /tmp/smoke.log
+          grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -138,7 +140,7 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Mise à jour native avec téléchargement surveillé, contrôle APK et signature, installation Android et secours navigateur. HUD lisible, boussole colorée, bouton contextuel vert (ramasser, attraper, parler, attaquer, entrer). Le chat doré peut devenir un compagnon. Les cinq GLB et les sauvegardes sont conservés.
+            Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine restent à importer ; modèles provisoires stylisés utilisés dans cette version. Mise à jour native, vérification de signature et secours navigateur conservés.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}
