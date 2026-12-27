@@ -118,6 +118,7 @@ func _make_npc(p: Vector3) -> void:
     var n := _actor("Eldrin", p, Color(0.22,0.52,0.36), 1.8)
     n.set_meta("kind","npc")
     n.set_meta("hint","Eldrin — Gardien de la forêt")
+    register_interactable(n)
     _label_3d(n, "ELDRIN")
 
 func _make_mushroom(p: Vector3, id: int) -> void:
@@ -126,6 +127,7 @@ func _make_mushroom(p: Vector3, id: int) -> void:
     root.position = p
     root.set_meta("kind","mushroom")
     root.set_meta("found",false)
+    register_interactable(root)
     var stem := MeshInstance3D.new()
     var sm := CylinderMesh.new()
     sm.top_radius = 0.12
@@ -166,6 +168,7 @@ func _make_wolf(p: Vector3) -> void:
     var w := _actor("Loup des ténèbres", p, Color(0.12,0.13,0.18), 2.5)
     w.set_meta("kind","boss")
     w.set_meta("hint","Le Loup des ténèbres")
+    register_interactable(w)
     _label_3d(w, "LOUP DES TÉNÈBRES")
 
 func _make_portal(p: Vector3) -> void:
@@ -194,6 +197,7 @@ func _make_portal(p: Vector3) -> void:
     col.shape = sh
     a.add_child(col)
     a.set_meta("hint","Portail — chapitre 2")
+    register_interactable(a)
     add_child(a)
 
 func _actor(n: String, p: Vector3, c: Color, h: float) -> Node3D:
