@@ -26,7 +26,57 @@ func _test():
     current_scene = scene
     await process_frame
     scene._build_touch_controls()
-    assert(scene.touch_buttons.size() == 6)
+    var controls = scene.mobile_controls
+    assert(controls.control_count() == 4)
+    assert(controls.on_touch(10, controls.joystick_center, true))
+    assert(controls.on_drag(10, controls.joystick_center + Vector2(70, -70)))
+    var diagonal: Vector2 = controls.movement_vector()
+    assert(diagonal.x > 0.6 and diagonal.y < -0.6 and diagonal.length() <= 1.001)
+    assert(controls.on_touch(11, controls.button_centers["sprint"], true))
+    assert(controls.held("sprint") and controls.movement_vector().length() > 0.9)
+    assert(controls.on_touch(12, controls.button_centers["jump"], true))
+    assert(controls.consume_jump() and not controls.consume_jump())
+    assert(controls.on_touch(12, controls.button_centers["jump"], false))
+    assert(controls.on_touch(11, controls.button_centers["sprint"], false))
+    assert(controls.on_touch(10, controls.joystick_center, false))
+    assert(controls.movement_vector() == Vector2.ZERO)
+    for i in range(20):
+        await physics_frame
+    assert(scene.player.is_on_floor())
+    # Move along the central path, then verify sprint and facing.
+    controls.on_touch(20, controls.joystick_center + Vector2(0, -85), true)
+    for i in range(25):
+        await physics_frame
+    var walking_speed: float = Vector2(scene.player.velocity.x, scene.player.velocity.z).length()
+    assert(walking_speed > 3.2 and walking_speed <= 4.9)
+    controls.on_touch(21, controls.button_centers["sprint"], true)
+    for i in range(25):
+        await physics_frame
+    var running_speed: float = Vector2(scene.player.velocity.x, scene.player.velocity.z).length()
+    assert(running_speed > walking_speed + 1.5)
+    controls.on_touch(21, controls.button_centers["sprint"], false)
+    controls.on_touch(20, controls.joystick_center, false)
+    controls.on_touch(22, controls.button_centers["crouch"], true)
+    for i in range(30):
+        await physics_frame
+    assert(scene.player.crouched)
+    assert((scene.player.collider.shape as CapsuleShape3D).height < 1.31)
+    controls.on_touch(22, controls.button_centers["crouch"], false)
+    for i in range(32):
+        await physics_frame
+    assert(not scene.player.crouched)
+    assert((scene.player.collider.shape as CapsuleShape3D).height > 1.7)
+    controls.on_touch(23, controls.button_centers["jump"], true)
+    for i in range(6):
+        await physics_frame
+    assert(scene.player.velocity.y > 0.0)
+    controls.on_touch(23, controls.button_centers["jump"], false)
+    for i in range(80):
+        await physics_frame
+    assert(scene.player.is_on_floor())
+    scene.player.global_position = Vector3(0,0.2,15)
+    scene.player.velocity = Vector3.ZERO
+    print("FOUR TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
     if OS.get_environment("REQUIRE_CHAPTER_ASSETS") == "1":
         assert(scene.player.has_node("ModeleGLB"))
         assert(scene.wolf.has_node("ModeleGLB"))
@@ -37,7 +87,8 @@ func _test():
         print("FIVE GLB MODELS LOADED")
     assert(not scene.quest_started)
     scene.player.global_position = scene.npc.global_position + Vector3(1,0,0)
-    scene.interact()
+    scene._find_target()
+    scene._auto_interact()
     assert(scene.quest_started)
     for mushroom in scene.mushrooms.duplicate():
         scene.player.global_position = mushroom.global_position + Vector3(1,0,0)

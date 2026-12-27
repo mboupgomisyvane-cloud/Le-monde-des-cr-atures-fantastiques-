@@ -10,7 +10,7 @@ var automatic := true
 var status := "Pas encore vérifié"
 var available_url := ""
 var available_version := ""
-var current_version := "1.1.0"
+var current_version := "1.1.1"
 var resume_game := false
 var request: HTTPRequest
 var checking := false
@@ -21,7 +21,7 @@ var timer: Timer
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
-    current_version = str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+    current_version = str(ProjectSettings.get_setting("application/config/version", "1.1.1"))
     config.load(CONFIG)
     automatic = bool(config.get_value("updates", "automatic", true))
     request = HTTPRequest.new()

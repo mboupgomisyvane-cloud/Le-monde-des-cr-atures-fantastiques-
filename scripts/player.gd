@@ -1,28 +1,74 @@
 extends CharacterBody3D
 
 const Models = preload("res://scripts/model_assets.gd")
-const SPEED := 5.2
-const JUMP_VELOCITY := 4.5
+const WALK_SPEED := 4.8
+const SPRINT_SPEED := 8.2
+const CROUCH_SPEED := 2.15
+const JUMP_VELOCITY := 5.2
+const STANDING_HEIGHT := 1.8
+const CROUCH_HEIGHT := 1.17
+const ACCELERATION := 19.0
+const BRAKING := 25.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var yaw := 0.0
-var pitch := -0.22
+var pitch := -0.24
 var look_finger := -1
+var visual: Node3D
+var fallback_mesh: MeshInstance3D
+var collider: CollisionShape3D
+var camera_pivot: Node3D
+var anim: AnimationPlayer
+var skeleton: Skeleton3D
+var procedural := false
+var phase := 0.0
+var crouched := false
+var sprinting := false
+var jump_buffer := 0.0
+var coyote := 0.0
+var movement_direction := Vector3.ZERO
+var rest_rotations := {}
+var rest_positions := {}
+var rig_bones := {}
+var mode := ""
+var crouch_mix := 0.0
 
 func _ready() -> void:
+    floor_snap_length = 0.25
     if not OS.has_feature("mobile") and not DisplayServer.is_touchscreen_available():
         Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func configure_model(model: Node3D, placeholder: MeshInstance3D, collision: CollisionShape3D, pivot: Node3D) -> void:
+    visual = model
+    fallback_mesh = placeholder
+    collider = collision
+    camera_pivot = pivot
+    camera_pivot.rotation = Vector3(pitch, yaw, 0)
+    if visual == null:
+        return
+    # The supplied hero's face points towards +Z in the imported GLB.
+    visual.rotation.y = PI
+    anim = Models.animation_player(visual)
+    var found := visual.find_children("*", "Skeleton3D", true, false)
+    if not found.is_empty():
+        skeleton = found[0] as Skeleton3D
+        for name in ["Hips", "Spine", "Chest", "UpperLeg_L", "UpperLeg_R", "LowerLeg_L", "LowerLeg_R", "Foot_L", "Foot_R", "UpperArm_L", "UpperArm_R", "ForeArm_L", "ForeArm_R"]:
+            var index := skeleton.find_bone(name)
+            if index >= 0:
+                rig_bones[name] = index
+                rest_rotations[name] = skeleton.get_bone_rest(index).basis.get_rotation_quaternion()
+                rest_positions[name] = skeleton.get_bone_rest(index).origin
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_camera(event.relative)
     if event is InputEventScreenTouch:
         var size := get_viewport().get_visible_rect().size
-        if event.pressed and event.position.x > size.x * 0.40 and event.position.y < size.y - 135:
+        if event.pressed and look_finger < 0 and event.position.x > size.x * 0.37 and event.position.y < size.y - 100:
             look_finger = event.index
         elif not event.pressed and event.index == look_finger:
             look_finger = -1
     if event is InputEventScreenDrag and event.index == look_finger:
-        _rotate_camera(event.relative * 1.8)
+        _rotate_camera(event.relative * 1.6)
     if event.is_action_pressed("ui_cancel"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event.is_action_pressed("interact"):
@@ -30,34 +76,196 @@ func _unhandled_input(event: InputEvent) -> void:
         if scene and scene.has_method("interact"):
             scene.interact()
 
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+        look_finger = -1
+        jump_buffer = 0.0
+
 func _rotate_camera(relative: Vector2) -> void:
     yaw -= relative.x * 0.003
-    pitch = clampf(pitch - relative.y * 0.002, -0.8, 0.35)
-    rotation.y = yaw
-    var pivot := get_node_or_null("CameraPivot")
-    if pivot:
-        pivot.rotation.x = pitch
+    pitch = clampf(pitch - relative.y * 0.002, -0.72, 0.30)
+
+func camera_basis() -> Basis:
+    return Basis(Vector3.UP, yaw)
+
+func _controls():
+    var scene := get_tree().current_scene
+    if scene != null and "mobile_controls" in scene:
+        return scene.mobile_controls
+    return null
 
 func _physics_process(delta: float) -> void:
-    if not is_on_floor():
-        velocity.y -= gravity * delta
-    if Input.is_action_just_pressed("jump") and is_on_floor():
-        velocity.y = JUMP_VELOCITY
-    var input_dir := Input.get_vector("move_left","move_right","move_forward","move_back")
-    var direction := (transform.basis * Vector3(input_dir.x,0,input_dir.y)).normalized()
-    if direction:
-        velocity.x = direction.x * SPEED
-        velocity.z = direction.z * SPEED
+    var mobile = _controls()
+    var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+    if is_instance_valid(mobile):
+        var analog: Vector2 = mobile.movement_vector()
+        if analog.length_squared() > input_dir.length_squared():
+            input_dir = analog
+    var wants_crouch: bool = Input.is_action_pressed("crouch") or (is_instance_valid(mobile) and mobile.held("crouch"))
+    var wants_sprint: bool = Input.is_action_pressed("sprint") or (is_instance_valid(mobile) and mobile.held("sprint"))
+    var wants_jump: bool = Input.is_action_just_pressed("jump")
+    if is_instance_valid(mobile) and mobile.consume_jump():
+        wants_jump = true
+    if wants_jump:
+        jump_buffer = 0.14
     else:
-        velocity.x = move_toward(velocity.x,0,SPEED)
-        velocity.z = move_toward(velocity.z,0,SPEED)
-    move_and_slide()
-    var anim := Models.animation_player(get_node_or_null("ModeleGLB"))
-    if anim != null:
-        if not is_on_floor():
-            Models.play_preferred(anim, ["jump", "saut"], false)
-        elif direction.length_squared() > 0.05:
-            Models.play_preferred(anim, ["run", "walk", "course", "marche"], false)
-        else:
-            Models.play_preferred(anim, ["idle", "repos", "stand"], false)
+        jump_buffer = maxf(0.0, jump_buffer - delta)
+    if is_on_floor():
+        coyote = 0.10
+    else:
+        coyote = maxf(0.0, coyote - delta)
+        velocity.y -= gravity * delta
 
+    if wants_crouch and is_on_floor():
+        crouched = true
+    elif crouched and _can_stand():
+        crouched = false
+    _update_collision(delta)
+    sprinting = wants_sprint and not crouched and input_dir.length() > 0.15
+    var speed := CROUCH_SPEED if crouched else (SPRINT_SPEED if sprinting else WALK_SPEED)
+    var direction := camera_basis() * Vector3(input_dir.x, 0.0, input_dir.y)
+    movement_direction = direction
+    var target := direction * speed
+    var accel := (ACCELERATION if direction.length_squared() > 0.001 else BRAKING) if is_on_floor() else 9.0
+    velocity.x = move_toward(velocity.x, target.x, accel * delta)
+    velocity.z = move_toward(velocity.z, target.z, accel * delta)
+    if jump_buffer > 0.0 and coyote > 0.0 and not crouched:
+        velocity.y = JUMP_VELOCITY
+        jump_buffer = 0.0
+        coyote = 0.0
+    move_and_slide()
+
+    if camera_pivot != null:
+        camera_pivot.rotation.y = lerp_angle(camera_pivot.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
+        camera_pivot.rotation.x = lerpf(camera_pivot.rotation.x, pitch, 1.0 - exp(-16.0 * delta))
+        camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.35 if crouched else 1.63, 1.0 - exp(-9.0 * delta))
+    if visual != null and direction.length_squared() > 0.015:
+        var desired_yaw := atan2(direction.x, direction.z)
+        visual.rotation.y = lerp_angle(visual.rotation.y, desired_yaw, 1.0 - exp(-12.0 * delta))
+    _animate(delta)
+
+func _can_stand() -> bool:
+    if collider == null or not is_inside_tree():
+        return true
+    var capsule := CapsuleShape3D.new()
+    capsule.radius = 0.42
+    capsule.height = STANDING_HEIGHT
+    var query := PhysicsShapeQueryParameters3D.new()
+    query.shape = capsule
+    query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, STANDING_HEIGHT / 2.0 + 0.04, 0))
+    query.collision_mask = collision_mask
+    query.exclude = [get_rid()]
+    query.collide_with_areas = false
+    return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+func _update_collision(delta: float) -> void:
+    if collider == null or not collider.shape is CapsuleShape3D:
+        return
+    var shape := collider.shape as CapsuleShape3D
+    var target := CROUCH_HEIGHT if crouched else STANDING_HEIGHT
+    shape.height = move_toward(shape.height, target, 4.6 * delta)
+    collider.position.y = shape.height / 2.0
+    if fallback_mesh != null and fallback_mesh.visible and fallback_mesh.mesh is CapsuleMesh:
+        (fallback_mesh.mesh as CapsuleMesh).height = shape.height
+        fallback_mesh.position.y = shape.height / 2.0
+
+func _clip(candidates: Array) -> String:
+    if anim == null:
+        return ""
+    var names := anim.get_animation_list()
+    for candidate in candidates:
+        for clip in names:
+            var word := String(clip).to_lower().replace(" ", "_").replace("-", "_")
+            if word == candidate or word.ends_with("/" + candidate) or word.ends_with("|" + candidate):
+                return String(clip)
+    for candidate in candidates:
+        for clip in names:
+            var word := String(clip).to_lower().replace(" ", "_").replace("-", "_")
+            if word.contains(candidate) and not word.contains("back") and not word.contains("strafe") and not word.contains("turn"):
+                if candidate == "walk" and word.contains("crouch"):
+                    continue
+                return String(clip)
+    return ""
+
+func _animate(delta: float) -> void:
+    if visual == null:
+        return
+    var horizontal := Vector2(velocity.x, velocity.z).length()
+    var moving := horizontal > 0.2
+    var candidates: Array
+    var next_mode := "idle"
+    if not is_on_floor():
+        next_mode = "jump" if velocity.y >= 0.0 else "fall"
+        candidates = ["jump_forward", "jump", "saut"] if velocity.y >= 0.0 else ["fall", "jump", "saut"]
+    elif crouched:
+        next_mode = "crouch_walk" if moving else "crouch"
+        candidates = ["crouch_walk", "crouch", "sneak"] if moving else ["crouch_idle", "crouch", "kneel"]
+    elif sprinting and moving:
+        next_mode = "sprint"
+        candidates = ["sprint", "run", "course"]
+    elif moving:
+        next_mode = "walk"
+        candidates = ["walk", "marche", "run"]
+    else:
+        candidates = ["idle", "repos", "stand"]
+    mode = next_mode
+    var clip := _clip(candidates)
+    if clip != "" and anim != null:
+        if procedural:
+            if skeleton != null:
+                skeleton.reset_bone_poses()
+            procedural = false
+        if anim.current_animation != clip:
+            anim.play(clip, 0.14)
+        else:
+            # One-shot jump/landing should not play from zero every frame.
+            if not anim.is_playing() and mode in ["idle", "walk", "sprint", "crouch_walk", "crouch"]:
+                anim.play(clip, 0.14)
+        anim.speed_scale = clampf(horizontal / WALK_SPEED, 0.75, 1.45) if mode in ["walk", "sprint"] else 1.0
+        return
+    if skeleton == null:
+        return
+    if not procedural:
+        if anim != null:
+            anim.stop()
+        skeleton.reset_bone_poses()
+        procedural = true
+    _procedural_pose(delta, horizontal)
+
+func _bone(name: String, angle: float, delta: float) -> void:
+    if not rig_bones.has(name):
+        return
+    var idx: int = rig_bones[name]
+    var rest: Quaternion = rest_rotations[name]
+    var desired := rest * Quaternion(Vector3.RIGHT, angle)
+    skeleton.set_bone_pose_rotation(idx, skeleton.get_bone_pose_rotation(idx).slerp(desired, 1.0 - exp(-18.0 * delta)))
+
+func _procedural_pose(delta: float, horizontal: float) -> void:
+    phase += delta * (13.5 if sprinting else (7.5 if crouched else 8.8))
+    crouch_mix = move_toward(crouch_mix, 1.0 if crouched else 0.0, delta * 6.0)
+    var mag := clampf(horizontal / WALK_SPEED, 0.0, 1.0)
+    var step := sin(phase) * mag * (0.72 if sprinting else 0.43)
+    var airborne := not is_on_floor()
+    var crouch_amount := crouch_mix
+    var thigh := -0.76 * crouch_amount
+    var knee := 1.55 * crouch_amount
+    if airborne:
+        thigh = -0.30
+        knee = 0.66
+        step *= 0.25
+    _bone("UpperLeg_L", thigh + step * (1.0 - crouch_amount * 0.5), delta)
+    _bone("UpperLeg_R", thigh - step * (1.0 - crouch_amount * 0.5), delta)
+    _bone("LowerLeg_L", knee + maxf(0.0, -step) * 0.7, delta)
+    _bone("LowerLeg_R", knee + maxf(0.0, step) * 0.7, delta)
+    _bone("Foot_L", -0.79 * crouch_amount, delta)
+    _bone("Foot_R", -0.79 * crouch_amount, delta)
+    _bone("Spine", 0.22 * crouch_amount + (0.14 if sprinting else 0.025 * sin(phase * 0.35)), delta)
+    _bone("UpperArm_L", -step * 0.8 - 0.18 * crouch_amount, delta)
+    _bone("UpperArm_R", step * 0.8 - 0.18 * crouch_amount, delta)
+    _bone("ForeArm_L", -0.36 if sprinting else -0.12 - 0.15 * crouch_amount, delta)
+    _bone("ForeArm_R", -0.36 if sprinting else -0.12 - 0.15 * crouch_amount, delta)
+    if rig_bones.has("Hips"):
+        var hip: int = rig_bones["Hips"]
+        var origin: Vector3 = rest_positions["Hips"]
+        var offset := Vector3(0, -0.165 * crouch_amount + (0.012 * absf(sin(phase)) * mag if not airborne else 0.0), 0)
+        skeleton.set_bone_pose_position(hip, skeleton.get_bone_pose_position(hip).lerp(origin + offset, 1.0 - exp(-18.0 * delta)))

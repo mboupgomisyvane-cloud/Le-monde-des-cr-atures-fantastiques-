@@ -62,6 +62,7 @@ jobs:
           godot --headless --path . --quit-after 20
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 120 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'FIVE GLB MODELS LOADED' /tmp/smoke.log
+          grep -q 'FOUR TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
           grep -q 'MENU / SETTINGS / VERSION COMPARISON / QUEST / BOSS / PORTAL PASS' /tmp/smoke.log
       - name: Export unsigned APK
         shell: bash
@@ -121,7 +122,7 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Accueil, sauvegardes, réglages et cinq modèles GLB du chapitre 1.
+            Joystick analogique, saut, sprint, flexion des genoux et caméra améliorée. Quatre commandes tactiles. Les cinq GLB et les sauvegardes sont conservés.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}

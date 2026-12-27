@@ -18,7 +18,7 @@ func _ready() -> void:
     _art_button("Réglages", Rect2(0.348, 0.706, 0.304, 0.101), _settings)
     _art_button("Quitter", Rect2(0.348, 0.816, 0.304, 0.103), func(): get_tree().quit())
     var version := Label.new()
-    version.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.1.0"))
+    version.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.1.1"))
     version.position = Vector2(14, 679)
     version.add_theme_font_size_override("font_size", 22)
     var bg := StyleBoxFlat.new()

@@ -28,7 +28,9 @@ var message_time := 0.0
 var attack_cooldown := 0.0
 var wolf_cooldown := 1.0
 var touch_layer: CanvasLayer
-var touch_buttons: Array[TouchScreenButton] = []
+var mobile_controls: Control
+var proximity_timer := 0.0
+const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
 var waypoint_label: Label
 var health_label: Label
 var completion_panel: PanelContainer
@@ -338,13 +340,23 @@ func _spawn_player() -> void:
         mesh.hide()
     var cam_pivot := Node3D.new()
     cam_pivot.name = "CameraPivot"
-    cam_pivot.position.y = 1.5
+    cam_pivot.position.y = 1.63
     player.add_child(cam_pivot)
+    var arm := SpringArm3D.new()
+    arm.name = "CameraArm"
+    arm.spring_length = 4.35
+    arm.margin = 0.22
+    var camera_shape := SphereShape3D.new()
+    camera_shape.radius = 0.18
+    arm.shape = camera_shape
+    cam_pivot.add_child(arm)
+    arm.add_excluded_object(player.get_rid())
     var cam := Camera3D.new()
-    cam.position = Vector3(0,2.2,5.5)
-    cam.rotation_degrees.x = -17
+    cam.fov = 65.0
+    cam.rotation_degrees.x = -5.0
     cam.current = true
-    cam_pivot.add_child(cam)
+    arm.add_child(cam)
+    player.configure_model(model, mesh, col, cam_pivot)
 
 func _build_ui() -> void:
     var layer := CanvasLayer.new()
@@ -393,55 +405,29 @@ func _build_ui() -> void:
     layer.add_child(menu_button)
 
 func _build_touch_controls() -> void:
+    if is_instance_valid(mobile_controls):
+        return
     touch_layer = CanvasLayer.new()
     touch_layer.layer = 5
     add_child(touch_layer)
-    _touch_button("↑","move_forward")
-    _touch_button("←","move_left")
-    _touch_button("↓","move_back")
-    _touch_button("→","move_right")
-    _touch_button("SAUT","jump")
-    _touch_button("ACTION","interact")
-    _layout_touch_controls()
-    get_viewport().size_changed.connect(_layout_touch_controls)
+    mobile_controls = TOUCH_CONTROLS.new()
+    mobile_controls.name = "CommandesMobile"
+    touch_layer.add_child(mobile_controls)
 
-func _touch_button(caption: String, action: String) -> void:
-    var button := TouchScreenButton.new()
-    var texture := Image.create(88,88,false,Image.FORMAT_RGBA8)
-    texture.fill(Color(0.06,0.09,0.12,0.82))
-    for x in range(88):
-        for y in range(88):
-            if x < 3 or y < 3 or x >= 85 or y >= 85:
-                texture.set_pixel(x,y,Color(0.40,0.78,0.66,0.85))
-    button.texture_normal = ImageTexture.create_from_image(texture)
-    var pressed := texture.duplicate() as Image
-    pressed.fill(Color(0.18,0.53,0.43,0.95))
-    button.texture_pressed = ImageTexture.create_from_image(pressed)
-    button.action = action
-    button.passby_press = true
-    if action == "interact":
-        button.action = ""
-        button.pressed.connect(interact)
-    var label := Label.new()
-    label.text = caption
-    label.size = Vector2(88,88)
-    label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-    label.add_theme_font_size_override("font_size", 19 if caption.length() > 2 else 32)
-    label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    button.add_child(label)
-    touch_layer.add_child(button)
-    touch_buttons.append(button)
-
-func _layout_touch_controls() -> void:
-    if touch_buttons.size() != 6:
+func _auto_interact() -> void:
+    if not is_instance_valid(interact_target) or not is_instance_valid(player):
         return
-    var size := get_viewport().get_visible_rect().size
-    var h := size.y
-    var w := size.x
-    var positions := [Vector2(112,h-222),Vector2(20,h-130),Vector2(112,h-130),Vector2(204,h-130),Vector2(w-208,h-130),Vector2(w-110,h-130)]
-    for i in range(6):
-        touch_buttons[i].position = positions[i]
+    var diff := interact_target.global_position - player.global_position
+    var distance := Vector2(diff.x, diff.z).length()
+    var kind := str(interact_target.get_meta("kind", ""))
+    if kind == "npc" and not quest_started and distance <= 2.5:
+        interact()
+    elif kind == "mushroom" and quest_started and distance <= 1.75:
+        interact()
+    elif kind == "boss" and mushrooms_found == 2 and not boss_defeated and distance <= 2.4 and attack_cooldown <= 0.0:
+        interact()
+    elif kind == "portal" and portal_open and distance <= 2.5:
+        interact()
 
 func _process(delta: float) -> void:
     if chapter_complete:
@@ -458,6 +444,10 @@ func _process(delta: float) -> void:
     attack_cooldown = maxf(0.0, attack_cooldown - delta)
     wolf_cooldown = maxf(0.0, wolf_cooldown - delta)
     _find_target()
+    proximity_timer += delta
+    if proximity_timer >= 0.08 and (OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()):
+        proximity_timer = 0.0
+        _auto_interact()
     if is_instance_valid(wolf) and boss_awake and not boss_defeated:
         var diff := player.global_position - wolf.global_position
         diff.y = 0
@@ -532,15 +522,15 @@ func _update_ui() -> void:
     var objective := _objective()
     if is_instance_valid(objective) and player:
         var diff := objective.global_position - player.global_position
-        var local := player.global_basis.inverse() * diff
+        var local: Vector3 = player.camera_basis().inverse() * diff
         var arrow := "↑" if local.z < -absf(local.x) else ("↓" if local.z > absf(local.x) else ("→" if local.x > 0 else "←"))
         waypoint_label.text = "Objectif %s  %d m" % [arrow,roundi(diff.length())]
     if message_time > 0.0:
         interact_label.text = message
     elif interact_target:
-        interact_label.text = "ACTION / E — " + str(interact_target.get_meta("hint","Interagir"))
+        interact_label.text = "Approche — " + str(interact_target.get_meta("hint","Interagir"))
     else:
-        interact_label.text = "Dirige-toi vers l’objectif. Sur mobile, glisse à droite pour tourner."
+        interact_label.text = "Approche-toi de l’objectif. Les interactions sont automatiques sur mobile."
 
 func interact() -> void:
     if chapter_complete:
@@ -598,6 +588,7 @@ func _finish_chapter() -> void:
     player.set_process_unhandled_input(false)
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if is_instance_valid(touch_layer):
+        mobile_controls.clear_all()
         touch_layer.visible = false
     var layer := CanvasLayer.new()
     layer.layer = 10

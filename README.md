@@ -9,7 +9,7 @@ Exploration, Eldrin, champignons lumineux, chat doré, Loup des ténèbres et po
 Les APK Android ARM64 signés sont publiés dans [Releases](https://github.com/mboupgomisyvane-cloud/Le-monde-des-cr-atures-fantastiques-/releases/latest).
 
 ## Développement
-Ouvrir le projet dans Godot 4. Les cinq GLB du chapitre 1 sont dans assets/glb. Clavier : ZQSD / WASD ou flèches, souris pour tourner, espace pour sauter, E pour interagir. Sur mobile : commandes tactiles.
+Ouvrir le projet dans Godot 4. Les cinq GLB du chapitre 1 sont dans assets/glb. Clavier : ZQSD / WASD ou flèches, souris pour tourner, espace pour sauter, Maj pour sprinter, Ctrl pour fléchir, E pour interagir. Sur mobile : joystick analogique en bas à gauche ; saut jaune, sprint rouge et flexion violette en bas à droite. Les interactions de quête se déclenchent à proximité, sans cinquième bouton. Le glissement libre oriente la caméra.
 
 ## Versions et signature
 Pour toute publication suivante, augmenter **version/code**, **version/name** dans export_presets.cfg et **application/config/version** dans project.godot. Maintenir le même identifiant Android. L'APK est signé en CI avec la clé permanente conservée dans un secret du dépôt. Ne jamais déposer la clé de signature dans GitHub ni changer de clé. Le prototype initial utilisait une clé de test temporaire ; les versions signées avec la nouvelle clé permanente sont compatibles entre elles.
