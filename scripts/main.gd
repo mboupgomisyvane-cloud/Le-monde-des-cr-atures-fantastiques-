@@ -3,6 +3,7 @@ const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const Models = preload("res://scripts/model_assets.gd")
 const Visuals = preload("res://scripts/creature_visuals.gd")
 const WorldBuilder = preload("res://scripts/world_builder.gd")
+const WildlifeBrain = preload("res://scripts/wildlife_brain.gd")
 const PortalScript = preload("res://scripts/portal.gd")
 const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
 const SAVE_PATH := "user://chapter1.cfg"
@@ -13,6 +14,9 @@ const NAMES := ["La forêt des murmures","La rivière éternelle"]
 var chapter := 1
 var xp := 0
 var rescued: Array[String] = []
+var defeated_guards: Array[String] = []
+var wildlife: Array[RefCounted] = []
+var rescue_guards: Dictionary = {}
 var collected: Array[int] = []
 var quest_started := false
 var side_done := false
@@ -55,12 +59,13 @@ var status_label: Label
 var quest_label: Label
 var progress_label: Label
 var side_label: Label
-var track_side := false
 var health_label: Label
 var interact_label: Label
 var touch_layer: CanvasLayer
 var mobile_controls: Control
 var waypoint: Control
+var side_waypoint: Control
+var quest_marker: Label3D
 var interaction_panel: PanelContainer
 var health_bar: ProgressBar
 var completion_panel: PanelContainer
@@ -134,7 +139,13 @@ func _build_world() -> void:
     spawn_position=builder.spawn
     var npc_pos: Vector3=builder.place(-4.0 if chapter==1 else 3.7,208.0 if chapter==1 else 283.0)
     _make_npc(npc_pos)
-    for data in layout: _make_rescue(data)
+    for data in layout:
+        _make_rescue(data)
+        var id:=str(chapter)+":"+str(data.id)
+        if id not in rescued and id not in defeated_guards:
+            var offset:=Vector3(0,0,4.7) if chapter==1 else Vector3(-signf(data.x)*4.0,0,3.8)
+            var guard_pos: Vector3=builder.place(data.x+offset.x,data.z+offset.z)
+            _make_enemy(guard_pos,"Gardien de "+String(data.name),false,id)
     if chapter==1:
         _make_pickup(builder.place(-48,125),1)
         _make_pickup(builder.place(60,-25),2)
@@ -148,7 +159,9 @@ func _build_world() -> void:
         crab.position=Vector3(3.6,5,-178)
         add_child(crab)
         _attach_or_fallback(crab,"res://assets/glb/crabe à sauver CH2.glb","crabe",.75)
-        _label_3d(crab,"CRABE À SAUVER",1.3,Color("#ffc877"))
+        var crab_label:=_label_3d(crab,"CRABE À SAUVER",1.3,Color("#ffc877"))
+        crab.set_meta("label",crab_label)
+        if side_done: _release_crab()
         if not side_done:
             crab.set_meta("kind","crab")
             crab.set_meta("hint","Libérer le crabe")
@@ -164,6 +177,9 @@ func _build_world() -> void:
     portal.set_meta("hint","Portail vers le chapitre "+str(chapter+1))
     register_interactable(portal)
     _label_3d(portal,"PORTE DES MONDES",6.65,Color("#9feaff"))
+    quest_marker=_label_3d(self,"◆ QUÊTE SECONDAIRE",0,Color("#dfadff"))
+    quest_marker.visibility_range_end=55
+    quest_marker.hide()
 
 func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float) -> Node3D:
     var model: Node3D=null
@@ -222,6 +238,8 @@ func _make_rescue(data: Dictionary) -> void:
     n.set_meta("aquatic",aquatic)
     n.set_meta("model",model)
     n.set_meta("home",animal.position)
+    n.set_meta("species",data.id)
+    n.set_meta("animal_height",data.height)
     var seal:=Node3D.new()
     seal.name="Sceau"
     n.add_child(seal)
@@ -246,6 +264,7 @@ func _make_rescue(data: Dictionary) -> void:
         seal.hide()
         label.text=String(data.name)+" • LIBÉRÉ"
         label.modulate=Color("#8af4c2")
+        _start_wildlife(n)
     else:
         register_interactable(n)
     if data.id=="chat":
@@ -287,13 +306,43 @@ func _make_pickup(p: Vector3,id: int) -> void:
     if id in collected: n.hide()
     else: register_interactable(n)
 
-func _make_enemy(p: Vector3,title: String,boss: bool) -> void:
+func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> void:
     var n:=Node3D.new()
     n.name=title
     n.position=p
     add_child(n)
     var model_path: String=Models.BOSS if chapter==1 and boss else ("res://assets/glb/requin dementelé boss du CH2.glb" if chapter==2 and boss else RES+"loup.glb")
-    var model:=_attach_or_fallback(n,model_path,"requin" if chapter==2 and boss else "gardien",3.0 if boss else 1.5)
+    var model: Node3D
+    if guard_id!="":
+        # Dark variants of existing animated assets, rather than five identical rigid enemies.
+        var variants:=["loup","renard","ours"]
+        var kind:String=variants[absi(hash(guard_id))%variants.size()]
+        model=_attach_or_fallback(n,RES+kind+".glb","gardien",1.65 if kind!="ours" else 2.0)
+        for mesh in model.find_children("*","MeshInstance3D",true,false):
+            var m:=mesh as MeshInstance3D
+            if m.mesh==null: continue
+            for i in range(m.mesh.get_surface_count()):
+                var source:=m.get_active_material(i) as StandardMaterial3D
+                if source==null: continue
+                var shade:=source.duplicate() as StandardMaterial3D
+                shade.albedo_color=source.albedo_color*Color(.56,.36,.44)
+                m.set_surface_override_material(i,shade)
+        # Red seal identifies hostile guards independently of the creature's own color.
+        var ring:=MeshInstance3D.new()
+        var torus:=TorusMesh.new()
+        torus.inner_radius=.68
+        torus.outer_radius=.76
+        torus.rings=18
+        torus.ring_segments=6
+        ring.mesh=torus
+        ring.position.y=.12
+        ring.material_override=Visuals.material(Color("#ff626b"),.85)
+        n.add_child(ring)
+        ring.name="SceauGardien"
+        n.set_meta("guard_id",guard_id)
+        rescue_guards[guard_id]=n
+    else:
+        model=_attach_or_fallback(n,model_path,"requin" if chapter==2 and boss else "gardien",3.0 if boss else 1.5)
     n.set_meta("kind","boss" if boss else "enemy")
     n.set_meta("hint",title)
     n.set_meta("model",model)
@@ -306,7 +355,8 @@ func _make_enemy(p: Vector3,title: String,boss: bool) -> void:
         boss_awake=false
         label.text=title+" • niv. "+str(enemy_level())
     else:
-        enemies.append({"node":n,"origin":p,"hp":enemy_max_hp(false),"max_hp":enemy_max_hp(false),"cooldown":1.5,"aggro":false,"defeated":false,"label":label})
+        var hp:=enemy_max_hp(false)+(1 if guard_id!="" else 0)
+        enemies.append({"node":n,"origin":p,"hp":hp,"max_hp":hp,"cooldown":1.5,"aggro":false,"defeated":false,"label":label,"guard_id":guard_id,"anim":Models.animation_player(model),"motion":"","windup":false})
 
 func _spawn_player() -> void:
     player = CharacterBody3D.new()
@@ -397,7 +447,7 @@ func _build_ui() -> void:
     v.add_child(quest_label)
     progress_label = _hud_label("", Color("#83f3bc"), 19)
     v.add_child(progress_label)
-    side_label = _hud_label("", Color("#d6dcff"), 17)
+    side_label = _hud_label("", Color("#e2baff"), 17)
     side_label.custom_minimum_size.x = 410
     side_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     v.add_child(side_label)
@@ -415,13 +465,23 @@ func _build_ui() -> void:
     health_bar.add_theme_stylebox_override("background", _hud_style(Color("#39536b"), Color("#1a2539")))
     health_bar.add_theme_stylebox_override("fill", _hud_style(Color("#ff9696"), Color("#ed465d")))
     health_row.add_child(health_bar)
-    waypoint = preload("res://scripts/waypoint.gd").new()
+    waypoint=preload("res://scripts/waypoint.gd").new()
+    waypoint.heading="QUÊTE PRINCIPALE"
     waypoint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-    waypoint.offset_left = -126
-    waypoint.offset_right = 126
-    waypoint.offset_top = 18
-    waypoint.offset_bottom = 162
+    waypoint.offset_left=-166
+    waypoint.offset_right=66
+    waypoint.offset_top=18
+    waypoint.offset_bottom=158
     layer.add_child(waypoint)
+    side_waypoint=preload("res://scripts/waypoint.gd").new()
+    side_waypoint.heading="QUÊTE SECONDAIRE"
+    side_waypoint.is_secondary=true
+    side_waypoint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+    side_waypoint.offset_left=78
+    side_waypoint.offset_right=310
+    side_waypoint.offset_top=18
+    side_waypoint.offset_bottom=158
+    layer.add_child(side_waypoint)
     interaction_panel = PanelContainer.new()
     interaction_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
     interaction_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -446,19 +506,6 @@ func _build_ui() -> void:
     settings_button.add_theme_font_size_override("font_size", 22)
     settings_button.pressed.connect(func(): Updater.show_settings(self))
     layer.add_child(settings_button)
-    var track_button := Button.new()
-    track_button.text="Suivre la quête"
-    track_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-    track_button.offset_left=-200
-    track_button.offset_right=-16
-    track_button.offset_top=135
-    track_button.offset_bottom=177
-    track_button.add_theme_font_size_override("font_size",18)
-    track_button.pressed.connect(func():
-        track_side=not track_side
-        track_button.text="Suivre les créatures" if track_side else "Suivre la quête"
-        _update_ui())
-    layer.add_child(track_button)
     var menu_button := Button.new()
     menu_button.text = "Accueil"
     menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -507,28 +554,46 @@ func _process(delta: float) -> void:
     if player.position.y < -6 or (chapter==2 and player.position.y < 2.4 and absf(player.position.x)>6.2):
         _respawn()
 
+func _start_wildlife(n: Node3D) -> void:
+    if n.has_meta("wildlife"): return
+    var animal:=n.get_node("Animal") as Node3D
+    n.position+=animal.position
+    animal.position=Vector3.ZERO
+    var brain:=WildlifeBrain.new()
+    brain.configure(n,n.get_meta("model"),builder,str(n.get_meta("species")),chapter,bool(n.get_meta("aquatic",false)),float(n.get_meta("animal_height")))
+    n.set_meta("wildlife",true)
+    wildlife.append(brain)
+
+func _release_crab() -> void:
+    if not is_instance_valid(crab) or crab.has_meta("wildlife"): return
+    crab.remove_from_group("interactables")
+    var label: Label3D=crab.get_meta("label")
+    label.text="Crabe • LIBÉRÉ"
+    label.modulate=Color("#8af4c2")
+    var brain:=WildlifeBrain.new()
+    var visual:=crab.get_node_or_null("ModeleGLB") as Node3D
+    if visual==null: visual=crab.get_node("ModeleProvisoire") as Node3D
+    brain.configure(crab,visual,builder,"crabe",chapter,false,.75)
+    crab.set_meta("wildlife",true)
+    wildlife.append(brain)
+
+func _physics_process(delta: float) -> void:
+    if chapter_complete or transitioning or not is_instance_valid(player): return
+    for brain in wildlife:
+        brain.tick(delta,player)
+
 func _animate_rescues(delta: float) -> void:
     for n in creatures:
         var seal:=n.get_node_or_null("Sceau") as Node3D
         if is_instance_valid(seal) and seal.visible:
             seal.rotation.y+=delta*.7
+        if n.get_meta("id") in rescued: continue
         var a:=n.get_node("Animal") as Node3D
         var model: Node3D=n.get_meta("model")
         var home: Vector3=n.get_meta("home")
-        if n.get_meta("id") in rescued:
-            a.position=home+Vector3(sin(elapsed*.35)*.6,0,cos(elapsed*.35)*.7)
-            a.rotation.y=elapsed*.35
         if model.name=="ModeleProvisoire":
             model.rotation.y=sin(elapsed*1.1)*.14
-            if n.get_meta("aquatic",false):
-                a.position.y=home.y+sin(elapsed*.9)*.35
-    if chapter==1 and cat_captured and is_instance_valid(golden_cat):
-        var dif:=player.position-golden_cat.position
-        dif.y=0
-        if dif.length()>2.5:
-            golden_cat.position+=dif.normalized()*minf(delta*4.8,dif.length()-2.1)
-            golden_cat.position.y=builder.height_at(golden_cat.position.x,golden_cat.position.z)
-            golden_cat.look_at(golden_cat.position+dif,Vector3.UP)
+            if n.get_meta("aquatic",false): a.position.y=home.y+sin(elapsed*.9)*.35
 
 func _enemy_tick(delta: float) -> void:
     if is_instance_valid(wolf) and not boss_defeated and rescue_count()>=5:
@@ -560,28 +625,60 @@ func _enemy_tick(delta: float) -> void:
         var difference:=player.position-n.position
         difference.y=0
         var d:=difference.length()
-        var new_max:=enemy_max_hp(false)
+        var new_max:=enemy_max_hp(false)+(1 if String(e.guard_id)!="" else 0)
         if new_max>int(e.max_hp):
             e.hp+=new_max-int(e.max_hp)
             e.max_hp=new_max
         var label: Label3D=e.label
         label.text=n.name+" • niv. "+str(enemy_level())+" • "+str(e.hp)
-        # Few optional enemies, short detection and leash; never hunt over the map.
-        if d<5.4: e.aggro=true
-        if d>11 or n.position.distance_to(e.origin)>9:
+        # Short detection radius and bounded pursuit, always allowing disengagement.
+        var guard:=String(e.guard_id)!=""
+        var motion:="idle"
+        if d<(6.2 if guard else 5.4): e.aggro=true
+        if d>11 or n.position.distance_to(e.origin)>(7.5 if guard else 9.0):
             e.aggro=false
+            e.windup=false
         if e.aggro:
             e.cooldown-=delta
-            if d>1.8:
+            if d>2.7 and e.windup:
+                e.windup=false
+                e.cooldown=.65
+            if d>1.8 and not e.windup:
                 n.position+=difference.normalized()*delta*(1.45+minf(.65,enemy_level()*.035))
+                motion="walk"
             elif e.cooldown<=0:
-                e.cooldown=2.2
-                if player.is_on_floor(): _damage_player(1)
+                if guard and not e.windup:
+                    e.windup=true
+                    e.cooldown=.65
+                    _say("Attention, le gardien prépare un coup !",.8)
+                else:
+                    e.windup=false
+                    e.cooldown=2.2
+                    motion="attack"
+                    if d<2.7 and player.is_on_floor(): _damage_player(1)
+            if e.windup: motion="warning"
             if d>.1: n.look_at(n.position+difference,Vector3.UP)
         elif n.position.distance_to(e.origin)>.4:
+            motion="walk"
             n.position=n.position.move_toward(e.origin,delta*1.4)
         if chapter==1: n.position.y=builder.height_at(n.position.x,n.position.z)
-        else: n.position.x=clampf(n.position.x,-4.5,4.5)
+        else: n.position.x=clampf(n.position.x,-4.8,4.8)
+        if guard:
+            var ring:=n.get_node_or_null("SceauGardien") as MeshInstance3D
+            if ring!=null:
+                ring.scale=Vector3.ONE*(1.0+.18*sin(elapsed*16.0) if e.windup else 1.0)
+        var anim: AnimationPlayer=e.anim
+        if anim!=null:
+            if d>75:
+                if anim.is_playing(): anim.pause()
+                e.motion=""
+            elif motion!=e.motion or not anim.is_playing():
+                if motion=="idle": Models.play_preferred(anim,["idle","rest"])
+                elif motion=="walk": Models.play_preferred(anim,["walk","run"])
+                elif motion=="warning": Models.play_preferred(anim,["roar","look","idle"])
+                else: Models.play_preferred(anim,["attack_melee","bite","attack","roar"])
+                if not anim.is_playing() and anim.current_animation!="": anim.play()
+                e.motion=motion
 
 func _damage_player(n: int) -> void:
     player_hp=maxi(0,player_hp-n)
@@ -602,6 +699,8 @@ func _respawn() -> void:
         if not e.defeated and is_instance_valid(e.node):
             e.node.position=e.origin
             e.aggro=false
+            e.windup=false
+            e.cooldown=1.5
     portal_armed=false
     prev_z=player.position.z
     _say("Tu reprends ton souffle. Les créatures libérées et ton niveau sont conservés.",3.5)
@@ -621,20 +720,22 @@ func _find_target() -> void:
             best=d
             interact_target=n
 
+func _side_objective() -> Node3D:
+    if side_done: return null
+    if not quest_started: return npc
+    var best_pick: Node3D
+    var best_dist:=INF
+    for pickup in mushrooms:
+        if not pickup.visible: continue
+        var dd:=player.position.distance_to(pickup.position)
+        if dd<best_dist:
+            best_pick=pickup
+            best_dist=dd
+    if best_pick!=null: return best_pick
+    if chapter==2 and is_instance_valid(crab): return crab
+    return npc
+
 func _objective() -> Node3D:
-    if track_side and not side_done:
-        if not quest_started: return npc
-        var best_pick: Node3D
-        var best_dist:=INF
-        for pickup in mushrooms:
-            if not pickup.visible: continue
-            var dd:=player.position.distance_to(pickup.position)
-            if dd<best_dist:
-                best_pick=pickup
-                best_dist=dd
-        if best_pick!=null: return best_pick
-        if chapter==2 and is_instance_valid(crab): return crab
-        return npc
     var nearest: Node3D
     var distance:=INF
     for n in creatures:
@@ -643,13 +744,19 @@ func _objective() -> Node3D:
         if d<distance:
             nearest=n
             distance=d
-    if nearest!=null: return nearest
+    if nearest!=null:
+        var id:=String(nearest.get_meta("id"))
+        if _guard_alive(id): return rescue_guards[id]
+        return nearest
     if not boss_defeated and is_instance_valid(wolf): return wolf
     return portal
 
+func _guard_alive(id: String) -> bool:
+    return id not in defeated_guards and is_instance_valid(rescue_guards.get(id)) and not rescue_guards[id].is_queued_for_deletion()
+
 func _side_goal() -> String:
+    if side_done: return "✓ Mission secondaire accomplie"
     if not quest_started: return "Secondaire : parler à "+npc.name
-    if side_done: return "Mission secondaire accomplie"
     var needed:=2 if chapter==1 else 3
     if collected.size()<needed: return ("Champignons" if chapter==1 else "Orbes bleues")+" : %d / %d"%[collected.size(),needed]
     return "Retourner voir Eldrin" if chapter==1 else "Libérer le crabe"
@@ -672,7 +779,9 @@ func _update_ui() -> void:
     var objective:=_objective()
     if rescue_count()<5:
         quest_label.text="Créatures libérées : %d / 5"%rescue_count()
-        if objective!=null: target_name="Créature"
+        if is_instance_valid(objective):
+            target_name=String(objective.name)
+            if objective.has_meta("guard_id"): tint=Color("#ffb069")
     elif not boss_defeated:
         quest_label.text="Boss : %d / %d PV • niv. %d"%[boss_hp,boss_max,enemy_level()]
         target_name="Gardien"
@@ -681,9 +790,6 @@ func _update_ui() -> void:
         quest_label.text="Traverse la porte lumineuse"
         target_name="Portail"
         tint=Color("#78dcff")
-    if track_side and not side_done and is_instance_valid(objective):
-        target_name="Mission annexe"
-        tint=Color("#ffe38c")
     progress_label.text="NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
     side_label.text=_side_goal()
     health_label.text="VIE %d / %d"%[player_hp,max_health()]
@@ -693,6 +799,17 @@ func _update_ui() -> void:
         var diff:=objective.position-player.position
         waypoint.update_target(player.camera_basis().inverse()*diff,diff.length(),target_name,tint)
     else: waypoint.hide()
+    var secondary:=_side_objective()
+    if is_instance_valid(secondary):
+        var secondary_diff:=secondary.position-player.position
+        var secondary_title:=String(secondary.name)
+        if secondary==npc: secondary_title=("Parler à " if not quest_started else "Retour : ")+String(npc.name)
+        side_waypoint.update_target(player.camera_basis().inverse()*secondary_diff,secondary_diff.length(),secondary_title,Color("#dba5ff"))
+        quest_marker.position=secondary.position+Vector3(0,3.3 if secondary==npc else 2.5,0)
+        quest_marker.show()
+    else:
+        side_waypoint.hide()
+        quest_marker.hide()
     var caption:=_interaction_caption()
     if is_instance_valid(mobile_controls):
         mobile_controls.set_interaction(caption,is_instance_valid(interact_target))
@@ -728,6 +845,9 @@ func interact() -> void:
         "rescue":
             var id:=str(n.get_meta("id"))
             if id in rescued: return
+            if _guard_alive(id):
+                _say("Vaincs d’abord le gardien pour briser le sceau de "+String(n.name)+".",3.0)
+                return
             rescued.append(id)
             n.remove_from_group("interactables")
             n.get_node("Sceau").hide()
@@ -735,6 +855,7 @@ func interact() -> void:
             label.text=n.name+" • LIBÉRÉ"
             label.modulate=Color("#79ffb5")
             if n==golden_cat: cat_captured=true
+            _start_wildlife(n)
             _say(n.name+" libéré ! +100 XP",2.4)
             _gain_xp(XP_PER_RESCUE)
             _update_gate()
@@ -766,7 +887,7 @@ func interact() -> void:
                 _say("Les trois orbes bleues dissipent le sceau du crabe.")
                 return
             side_done=true
-            n.remove_from_group("interactables")
+            _release_crab()
             _gain_xp(100)
             _say("Crabe libéré ! Mission secondaire accomplie. +100 XP.")
         "boss":
@@ -796,7 +917,11 @@ func interact() -> void:
                         e.defeated=true
                         n.remove_from_group("interactables")
                         n.queue_free()
-                        _say("Sentinelle apaisée. Reprends tes recherches.")
+                        if String(e.guard_id)!="":
+                            if String(e.guard_id) not in defeated_guards: defeated_guards.append(String(e.guard_id))
+                            _say("Gardien vaincu ! Tu peux maintenant libérer la créature.",3.0)
+                        else:
+                            _say("Sentinelle apaisée. Reprends tes recherches.")
                     break
         "portal":
             if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
@@ -873,6 +998,7 @@ func _save_state(position: Vector3) -> void:
     cfg.set_value("chapter","index",chapter)
     cfg.set_value("chapter","xp",xp)
     cfg.set_value("chapter","rescued",rescued)
+    cfg.set_value("chapter","defeated_guards",defeated_guards)
     cfg.set_value("chapter","quest",quest_started)
     cfg.set_value("chapter","collected",collected)
     cfg.set_value("chapter","side_done",side_done)
@@ -893,6 +1019,7 @@ func _load_state() -> void:
     var old:=int(cfg.get_value("chapter","schema",1))<2
     chapter=clampi(int(cfg.get_value("chapter","index",1)),1,2)
     rescued.assign(cfg.get_value("chapter","rescued",[]))
+    defeated_guards.assign(cfg.get_value("chapter","defeated_guards",[]))
     xp=maxi(0,int(cfg.get_value("chapter","xp",0)))
     if old and bool(cfg.get_value("chapter","cat_captured",false)) and "1:chat" not in rescued:
         rescued.append("1:chat")

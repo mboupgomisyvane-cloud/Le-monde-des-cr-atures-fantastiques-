@@ -64,6 +64,9 @@ jobs:
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
           grep -q 'FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
+          grep -q 'DUAL COMPASSES / NPC / ITEMS / RETURN / FIVE REQUIRED GUARDS PASS' /tmp/smoke.log
+          grep -q 'WILDLIFE AUTONOMOUS ROAMING / TERRITORY / NO FOLLOW PASS' /tmp/smoke.log
+          grep -q 'CHAPTER TWO / SIX INDEPENDENT TERRITORIES / AQUATIC LANES / BRIDGE SAFETY PASS' /tmp/smoke.log
           grep -q 'CHAPTER 1 / FIVE RESCUES / XP / BALANCE / SECONDARY QUEST PASS' /tmp/smoke.log
           grep -q 'PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS' /tmp/smoke.log
           grep -q 'CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS' /tmp/smoke.log
@@ -141,6 +144,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine restent à importer ; modèles provisoires stylisés utilisés dans cette version. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.2.1 : créatures libérées autonomes, double boussole principale/secondaire, dix gardiens obligatoires près des captifs, progression des gardiens sauvegardée.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}

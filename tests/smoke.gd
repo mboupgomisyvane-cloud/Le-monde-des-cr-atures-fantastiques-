@@ -10,6 +10,22 @@ func _near(scene: Node, node: Node3D) -> void:
     scene.player.velocity=Vector3.ZERO
     scene.interact()
 
+func _defeat_guard(scene: Node, animal: Node3D) -> void:
+    var id:=String(animal.get_meta("id"))
+    assert(scene._guard_alive(id),"each captive has its own guard")
+    var guard: Node3D=scene.rescue_guards[id]
+    var before:int=scene.xp
+    _near(scene,animal)
+    assert(id not in scene.rescued and scene.xp==before,"cannot bypass guard")
+    for hit in range(20):
+        if not scene._guard_alive(id): break
+        scene.attack_cooldown=0
+        _near(scene,guard)
+    assert(not scene._guard_alive(id) and id in scene.defeated_guards)
+    assert(scene.xp==before,"ordinary fights do not farm experience")
+    _near(scene,animal)
+    assert(id in scene.rescued)
+
 func _test():
     var menu=load("res://scenes/menu.tscn").instantiate()
     _set_current(menu)
@@ -23,9 +39,9 @@ func _test():
     menu.queue_free()
     await process_frame
     var updater=root.get_node("Updater")
-    assert(updater.is_newer("1.2.0","1.1.2"))
-    assert(not updater.is_newer("1.1.2","1.2.0"))
-    var release={"tag_name":"v1.2.0","assets":[{"name":"game.apk","browser_download_url":updater.RELEASE_PREFIX+"v1.2.0/game.apk","size":12345678,"digest":"sha256:"+"a".repeat(64)}]}
+    assert(updater.is_newer("1.2.1","1.2.0"))
+    assert(not updater.is_newer("1.2.0","1.2.1"))
+    var release={"tag_name":"v1.2.1","assets":[{"name":"game.apk","browser_download_url":updater.RELEASE_PREFIX+"v1.2.1/game.apk","size":12345678,"digest":"sha256:"+"a".repeat(64)}]}
     assert(updater.select_release(release,"1.1.2").digest.length()==64)
     print("UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS")
     updater.resume_game=false
@@ -66,7 +82,13 @@ func _test():
     for i in range(80): await physics_frame
     assert(scene.player.is_on_floor())
     print("FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
-    assert(scene.chapter==1 and scene.creatures.size()==5 and scene.enemies.size()==2)
+    assert(scene.chapter==1 and scene.creatures.size()==5 and scene.enemies.size()==7)
+    assert(scene.rescue_guards.size()==5)
+    assert(scene._side_objective()==scene.npc)
+    scene._update_ui()
+    assert(scene.side_waypoint.visible and scene.waypoint.visible)
+    assert(scene.side_waypoint.target_name.contains("Eldrin"))
+    assert(scene.waypoint.tint!=scene.side_waypoint.tint)
     assert(scene.builder.spawn.z-scene.builder.exit.z>=450)
     assert(scene.builder.ambient.size()>=30)
     assert(scene.hero_level()==1 and scene.xp==0)
@@ -83,13 +105,28 @@ func _test():
     assert(not scene.boss_awake and scene.boss_hp==scene.boss_max)
     _near(scene,scene.npc)
     assert(scene.quest_started)
+    assert(scene._side_objective() in scene.mushrooms)
     for pickup in scene.mushrooms:
+        assert(scene._side_objective() in scene.mushrooms)
         _near(scene,pickup)
-    assert(scene.collected.size()==2)
+    assert(scene.collected.size()==2 and scene._side_objective()==scene.npc)
+    assert(scene.side_waypoint.target_name.contains("Retour"))
     _near(scene,scene.npc)
-    assert(scene.side_done)
+    assert(scene.side_done and not scene.side_waypoint.visible)
     for animal in scene.creatures:
-        _near(scene,animal)
+        _defeat_guard(scene,animal)
+    assert(scene.defeated_guards.size()==5 and scene.wildlife.size()==5)
+    print("DUAL COMPASSES / NPC / ITEMS / RETURN / FIVE REQUIRED GUARDS PASS")
+    # Simulate the freed animals at a different location than the stationary player.
+    scene.player.position=scene.spawn_position
+    scene.player.velocity=Vector3.ZERO
+    var cat_brain=scene.wildlife[0]
+    var cat_home:Vector3=cat_brain.home
+    for i in range(420): await physics_frame
+    assert(cat_brain.distance_walked>1.0 and cat_brain.state_changes>0,"independent animal roaming")
+    assert(Vector2(cat_brain.body.position.x-cat_home.x,cat_brain.body.position.z-cat_home.z).length()<=cat_brain.radius+.2,"territory leash rather than following hero")
+    assert(cat_brain.body.position.distance_to(scene.player.position)>20)
+    print("WILDLIFE AUTONOMOUS ROAMING / TERRITORY / NO FOLLOW PASS")
     assert(scene.rescue_count()==5 and scene.rescued.size()==5)
     assert(scene.cat_captured and scene.hero_level()==3 and scene.xp==540)
     assert(scene.enemy_level()>boss_level and scene.max_health()==7)
@@ -127,19 +164,35 @@ func _test():
         assert(second.player.is_on_floor(),"bridge continuous at "+str(z))
         assert(second.player.position.y>=4.96)
     print("PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS")
+    assert(second._side_objective()==second.npc and second.rescue_guards.size()==5)
     _near(second,second.npc)
+    assert(second._side_objective() in second.mushrooms)
     for pickup in second.mushrooms:
         _near(second,pickup)
+    assert(second._side_objective()==second.crab)
     _near(second,second.crab)
-    assert(second.side_done and second.collected.size()==3)
+    assert(second.side_done and second.collected.size()==3 and not second.side_waypoint.visible)
     for animal in second.creatures:
-        _near(second,animal)
+        _defeat_guard(second,animal)
+    assert(second.defeated_guards.size()==10 and second.wildlife.size()==6)
+    second.player.position=second.spawn_position
+    second.player.velocity=Vector3.ZERO
+    for i in range(360): await physics_frame
+    for brain in second.wildlife:
+        assert(brain.distance_walked>.2,"animal moved: "+brain.species)
+        if brain.aquatic:
+            assert(absf(brain.body.position.x)>=11.7 and absf(brain.body.position.x)<=43.1)
+            assert(absf(brain.body.position.y-brain.water_height)<.24)
+        else:
+            assert(absf(brain.body.position.y-5.0)<.1,"land creature stays on bridge")
+    print("CHAPTER TWO / SIX INDEPENDENT TERRITORIES / AQUATIC LANES / BRIDGE SAFETY PASS")
     assert(second.rescue_count()==5 and second.rescued.size()==10 and second.xp==1140)
     assert(second.hero_level()==6 and second.enemy_level()>=6)
     var cfg:=ConfigFile.new()
     assert(cfg.load(second.SAVE_PATH)==OK)
     assert(cfg.get_value("chapter","index")==2 and cfg.get_value("chapter","xp")==1140)
     assert(cfg.get_value("chapter","rescued").size()==10)
+    assert(cfg.get_value("chapter","defeated_guards").size()==10)
     for i in range(16):
         if second.boss_defeated: break
         second.attack_cooldown=0

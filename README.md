@@ -30,3 +30,9 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Les cinq fichiers utilisateur (tortue, serpent, baleine, crabe et requin) sont à importer dans assets/glb sous leurs noms d'origine ; en leur absence, des modèles provisoires stylisés permettent de tester le parcours. Le héros, Eldrin, chat et boss1 conservent leurs GLB existants.
 - La compatibilité avec la sauvegarde v1.1.2 est assurée : sauvetage du chat et quête préservés, position réinitialisée à l'entrée de la nouvelle carte.
 - Les tests Godot vérifient les commandes, les sauvetages, les XP sans doublon, les quêtes, le pont continu, les portails et les sauvegardes. L'export Android signé dépend de la CI GitHub.
+
+### Version 1.2.1 — Faune libre, double guidage et gardiens
+- Toutes les créatures libérées (ainsi que le crabe) ont une IA locale : territoire indépendant, choix de destinations, repos, observation, recherche de nourriture, fuite si le héros court trop près. Le chat ne suit plus le héros. Les modèles animés sélectionnent les mouvements existants ; les modèles non riggés utilisent une animation simple.
+- Les animaux aquatiques restent dans leur côté de rivière ; pingouin et crabe restent sur le pont. Évitement local des obstacles au sol, sans navmesh coûteux.
+- Deux boussoles simultanées : la principale indique le prochain gardien, captif, boss ou portail ; la violette indique le donneur de quête, le prochain objet, le retour à Eldrin ou le crabe. Distance, nom et marqueur violet dans le monde.
+- Un gardien obligatoire pour chaque captif (10 au total) : difficulté progressive, poursuite courte, libération verrouillée tant qu'il est vivant. Les gardiens vaincus sont sauvegardés ; les anciens sauvetages ne sont pas annulés. Les deux sentinelles ordinaires restent facultatives par chapitre.
