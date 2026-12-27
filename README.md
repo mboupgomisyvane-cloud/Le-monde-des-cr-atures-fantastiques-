@@ -36,3 +36,10 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Les animaux aquatiques restent dans leur côté de rivière ; pingouin et crabe restent sur le pont. Évitement local des obstacles au sol, sans navmesh coûteux.
 - Deux boussoles simultanées : la principale indique le prochain gardien, captif, boss ou portail ; la violette indique le donneur de quête, le prochain objet, le retour à Eldrin ou le crabe. Distance, nom et marqueur violet dans le monde.
 - Un gardien obligatoire pour chaque captif (10 au total) : difficulté progressive, poursuite courte, libération verrouillée tant qu'il est vivant. Les gardiens vaincus sont sauvegardés ; les anciens sauvetages ne sont pas annulés. Les deux sentinelles ordinaires restent facultatives par chapitre.
+
+### Version 1.2.2 — Originaux GLB, gardiens humains, attaque et caméra
+- Les cinq fichiers d'origine du chapitre 2 ont été transférés directement depuis CHK : tortue, serpent, baleine, crabe et requin. Les sources restent dans assets/glb. Avant l'import Godot 4.4.1, exécuter `python3 tools/prepare_assets.py` dans une copie de travail (g++ requis) pour décoder EXT_meshopt_compression sans perte. La CI le fait automatiquement.
+- Trois nouveaux GLB humains originaux (gardien forestier, garde de rivière et capitaine), six clips chacun. Tous les gardiens et sentinelles ordinaires sont humains, les deux boss fantastiques sont conservés.
+- Six commandes : joystick, saut, sprint, flexion, interaction verte et attaque orange. L'attaque ne sélectionne que les ennemis proches, et ne déclenche jamais une quête ni un sauvetage. Clavier F = attaque.
+- Glisser sur une zone libre de l'écran tourne la caméra horizontalement et verticalement, indépendamment du joystick et des boutons. Les six commandes et la caméra peuvent être utilisées simultanément avec plusieurs doigts.
+- Les tests CI exigent désormais les cinq originaux aquatiques chargés avec leurs animations.

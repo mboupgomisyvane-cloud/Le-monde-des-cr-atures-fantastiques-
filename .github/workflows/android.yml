@@ -54,6 +54,15 @@ jobs:
           export/android/java_sdk_path = "$java_home"
           SETTINGS
           cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.4.tres"
+      - name: Prepare original mobile GLB models
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v g++ >/dev/null || ! command -v python3 >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends g++ python3
+          fi
+          python3 tools/prepare_assets.py
       - name: Import and test project
         shell: bash
         run: |
@@ -63,7 +72,9 @@ jobs:
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 180 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
-          grep -q 'FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
+          grep -q 'SIX TOUCH CONTROLS / CAMERA ORBIT / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS' /tmp/smoke.log
+          grep -q 'HUMAN GUARD / ATTACK SEPARATE FROM INTERACTION / HERO ATTACK PASS' /tmp/smoke.log
+          grep -q 'ALL ORIGINAL CHAPTER 2 GLB MODELS AND ANIMATIONS LOADED' /tmp/smoke.log
           grep -q 'DUAL COMPASSES / NPC / ITEMS / RETURN / FIVE REQUIRED GUARDS PASS' /tmp/smoke.log
           grep -q 'WILDLIFE AUTONOMOUS ROAMING / TERRITORY / NO FOLLOW PASS' /tmp/smoke.log
           grep -q 'CHAPTER TWO / SIX INDEPENDENT TERRITORIES / AQUATIC LANES / BRIDGE SAFETY PASS' /tmp/smoke.log
@@ -143,8 +154,9 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine restent à importer ; modèles provisoires stylisés utilisés dans cette version. Mise à jour native, vérification de signature et secours navigateur conservés.
-            Version 1.2.1 : créatures libérées autonomes, double boussole principale/secondaire, dix gardiens obligatoires près des captifs, progression des gardiens sauvegardée.
+            Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.2.2 : gardiens et sentinelles humains animés, commande d’attaque orange indépendante, orbite tactile multitouch et cinq modèles originaux aquatiques intégrés.
+            Version 1.2.1 : créatures libérées autonomes, double boussole principale/secondaire, progression des gardiens sauvegardée.
             L'ancien prototype était signé avec une clé de test temporaire : ne pas désinstaller sans sauvegarde.
           files: |
             ${{ env.APK }}

@@ -8,6 +8,7 @@ func _ready() -> void:
     _bind("move_back", KEY_S)
     _bind("jump", KEY_SPACE)
     _bind("interact", KEY_E)
+    _bind("attack", KEY_F)
     _bind("sprint", KEY_SHIFT)
     _bind("crouch", KEY_CTRL)
     _bind("move_left", KEY_LEFT)

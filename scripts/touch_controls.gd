@@ -1,11 +1,11 @@
 extends Control
-## Five visible mobile controls, independent finger ownership.
+## Six visible mobile controls and an independent camera finger.
 const JOYSTICK_RADIUS := 91.0
 const STICK_RADIUS := 40.0
 const BUTTON_RADIUS := 54.0
 const DEADZONE := 0.13
-const PALETTE := {"jump": Color("#ffc82c"), "sprint": Color("#f14949"), "crouch": Color("#ac65f4"), "interact": Color("#20d29a")}
-const CAPTIONS := {"jump": "SAUTER", "sprint": "SPRINT", "crouch": "FLÉCHIR", "interact": "ATTRAPER"}
+const PALETTE := {"jump": Color("#ffc82c"), "sprint": Color("#f14949"), "crouch": Color("#ac65f4"), "interact": Color("#20d29a"), "attack": Color("#ec843b")}
+const CAPTIONS := {"jump": "SAUTER", "sprint": "SPRINT", "crouch": "FLÉCHIR", "interact": "ATTRAPER", "attack": "ATTAQUE"}
 var joystick_center := Vector2.ZERO
 var button_centers := {}
 var joystick_finger := -1
@@ -13,6 +13,11 @@ var fingers := {}
 var stick := Vector2.ZERO
 var jump_pending := false
 var interact_pending := false
+var attack_pending := false
+var camera_finger := -1
+var camera_last := Vector2.ZERO
+var camera_delta := Vector2.ZERO
+var attack_ready := false
 var interaction_caption := "ATTRAPER"
 var interaction_ready := false
 
@@ -26,6 +31,7 @@ func _layout() -> void:
     var area := get_viewport_rect().size
     joystick_center = Vector2(128.0, area.y - 126.0)
     button_centers = {
+        "attack": Vector2(area.x - 83.0, area.y - 325.0),
         "jump": Vector2(area.x - 83.0, area.y - 202.0),
         "sprint": Vector2(area.x - 83.0, area.y - 79.0),
         "crouch": Vector2(area.x - 207.0, area.y - 79.0),
@@ -55,6 +61,21 @@ func consume_interact() -> bool:
     interact_pending = false
     return pending
 
+func consume_attack() -> bool:
+    var pending:=attack_pending
+    attack_pending=false
+    return pending
+
+func consume_camera_drag() -> Vector2:
+    var pending:=camera_delta
+    camera_delta=Vector2.ZERO
+    return pending
+
+func set_attack_ready(value: bool) -> void:
+    if attack_ready!=value:
+        attack_ready=value
+        queue_redraw()
+
 func set_interaction(caption: String, ready: bool) -> void:
     if caption != interaction_caption or ready != interaction_ready:
         interaction_caption = caption
@@ -67,6 +88,9 @@ func clear_all() -> void:
     stick = Vector2.ZERO
     jump_pending = false
     interact_pending = false
+    attack_pending = false
+    camera_finger = -1
+    camera_delta = Vector2.ZERO
     queue_redraw()
 
 func _notification(what: int) -> void:
@@ -86,6 +110,9 @@ func _input(event: InputEvent) -> void:
 
 func on_touch(index: int, point: Vector2, pressed: bool, canceled: bool = false) -> bool:
     if not pressed or canceled:
+        if index == camera_finger:
+            camera_finger=-1
+            return true
         if index == joystick_finger:
             joystick_finger = -1
             stick = Vector2.ZERO
@@ -107,11 +134,22 @@ func on_touch(index: int, point: Vector2, pressed: bool, canceled: bool = false)
                 jump_pending = true
             elif action == "interact":
                 interact_pending = true
+            elif action == "attack":
+                attack_pending = true
             queue_redraw()
             return true
+    # Keep settings/menu and the top HUD reserved; any other free space rotates the camera.
+    if camera_finger<0 and point.y>=180.0 and point.y<get_viewport_rect().size.y-12:
+        camera_finger=index
+        camera_last=point
+        return true
     return false
 
 func on_drag(index: int, point: Vector2) -> bool:
+    if index==camera_finger:
+        camera_delta+=(point-camera_last)
+        camera_last=point
+        return true
     if index == joystick_finger:
         _move_stick(point)
         return true
@@ -140,6 +178,8 @@ func _draw() -> void:
         var active := held(action)
         if action == "interact" and not interaction_ready:
             tint = tint.darkened(0.35)
+        if action == "attack" and not attack_ready:
+            tint = tint.darkened(.22)
         draw_circle(center + Vector2(0, 4), BUTTON_RADIUS + 4.0, Color(0.01, 0.02, 0.04, 0.45))
         draw_circle(center, BUTTON_RADIUS, tint.lightened(0.20) if active else Color(tint.r, tint.g, tint.b, 0.85))
         draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 48, tint.lightened(0.45), 3.4, true)
@@ -153,6 +193,10 @@ func _draw() -> void:
             for dx in [-10, 7]:
                 draw_line(mid + Vector2(dx - 6, -12), mid + Vector2(dx + 7, 0), icon_color, 4.5, true)
                 draw_line(mid + Vector2(dx + 7, 0), mid + Vector2(dx - 6, 12), icon_color, 4.5, true)
+        elif action=="attack":
+            draw_line(mid+Vector2(-13,15),mid+Vector2(12,-13),icon_color,6,true)
+            draw_colored_polygon(PackedVector2Array([mid+Vector2(9,-15),mid+Vector2(19,-20),mid+Vector2(14,-7)]),icon_color)
+            draw_line(mid+Vector2(-14,0),mid+Vector2(0,14),icon_color,4,true)
         elif action == "interact":
             # Open palm: four fingers, thumb and hand silhouette.
             draw_polyline(PackedVector2Array([mid + Vector2(-14, 7), mid + Vector2(-19, -1), mid + Vector2(-16, -5), mid + Vector2(-7, 2), mid + Vector2(-7, -15), mid + Vector2(-2, -17), mid + Vector2(1, -3), mid + Vector2(2, -18), mid + Vector2(7, -16), mid + Vector2(8, -3), mid + Vector2(11, -13), mid + Vector2(16, -10), mid + Vector2(15, 5), mid + Vector2(9, 15), mid + Vector2(-5, 15), mid + Vector2(-14, 7)]), icon_color, 3.2, true)

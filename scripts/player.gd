@@ -30,6 +30,8 @@ var rest_rotations := {}
 var rest_positions := {}
 var rig_bones := {}
 var mode := ""
+var attack_motion := 0.0
+var attack_yaw := 0.0
 var crouch_mix := 0.0
 
 func _ready() -> void:
@@ -61,20 +63,15 @@ func configure_model(model: Node3D, placeholder: MeshInstance3D, collision: Coll
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
         _rotate_camera(event.relative)
-    if event is InputEventScreenTouch:
-        var size := get_viewport().get_visible_rect().size
-        if event.pressed and look_finger < 0 and event.position.x > size.x * 0.37 and event.position.y < size.y - 100:
-            look_finger = event.index
-        elif not event.pressed and event.index == look_finger:
-            look_finger = -1
-    if event is InputEventScreenDrag and event.index == look_finger:
-        _rotate_camera(event.relative * 1.6)
     if event.is_action_pressed("ui_cancel"):
         Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     if event.is_action_pressed("interact"):
         var scene := get_tree().current_scene
         if scene and scene.has_method("interact"):
             scene.interact()
+    if event.is_action_pressed("attack"):
+        var scene := get_tree().current_scene
+        if scene and scene.has_method("attack"): scene.attack()
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
@@ -96,6 +93,10 @@ func _controls():
 
 func _physics_process(delta: float) -> void:
     var mobile = _controls()
+    if is_instance_valid(mobile):
+        var drag:Vector2=mobile.consume_camera_drag()
+        if drag.length_squared()>.001: _rotate_camera(drag*2.15)
+    attack_motion=maxf(0,attack_motion-delta)
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     if is_instance_valid(mobile):
         var analog: Vector2 = mobile.movement_vector()
@@ -142,10 +143,19 @@ func _physics_process(delta: float) -> void:
         camera_pivot.rotation.y = lerp_angle(camera_pivot.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
         camera_pivot.rotation.x = lerpf(camera_pivot.rotation.x, pitch, 1.0 - exp(-16.0 * delta))
         camera_pivot.position.y = lerpf(camera_pivot.position.y, 1.35 if crouched else 1.63, 1.0 - exp(-9.0 * delta))
-    if visual != null and direction.length_squared() > 0.015:
+    if visual!=null and attack_motion>0:
+        visual.rotation.y=lerp_angle(visual.rotation.y,attack_yaw,1.0-exp(-22.0*delta))
+    elif visual != null and direction.length_squared() > 0.015:
         var desired_yaw := atan2(direction.x, direction.z)
         visual.rotation.y = lerp_angle(visual.rotation.y, desired_yaw, 1.0 - exp(-12.0 * delta))
     _animate(delta)
+
+func play_attack(target: Vector3) -> void:
+    var direction:=target-global_position
+    direction.y=0
+    attack_yaw=atan2(direction.x,direction.z) if direction.length_squared()>.001 else yaw+PI
+    attack_motion=.46
+    # Hero hits visually even when the imported model has no matching attack clip.
 
 func _can_stand() -> bool:
     if collider == null or not is_inside_tree():
@@ -197,7 +207,10 @@ func _animate(delta: float) -> void:
     var moving := horizontal > 0.2
     var candidates: Array
     var next_mode := "idle"
-    if not is_on_floor():
+    if attack_motion>0:
+        next_mode="attack"
+        candidates=["attack_melee","attack","slash","punch","hit"]
+    elif not is_on_floor():
         next_mode = "jump" if velocity.y >= 0.0 else "fall"
         candidates = ["jump_forward", "jump", "saut"] if velocity.y >= 0.0 else ["fall", "jump", "saut"]
     elif crouched:
@@ -234,6 +247,11 @@ func _animate(delta: float) -> void:
         skeleton.reset_bone_poses()
         procedural = true
     _procedural_pose(delta, horizontal)
+    if attack_motion>0:
+        var swing:=sin(clampf(1.0-attack_motion/.46,0,1)*PI)
+        _bone("Spine",-.15*swing,delta)
+        _bone("UpperArm_R",-1.7*swing,delta)
+        _bone("ForeArm_R",-1.15*swing,delta)
 
 func _bone(name: String, angle: float, delta: float) -> void:
     if not rig_bones.has(name):

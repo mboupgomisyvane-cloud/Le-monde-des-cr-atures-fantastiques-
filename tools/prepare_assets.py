@@ -1,0 +1,67 @@
+"""Losslessly decode Android GLBs for Godot. Originals in Git remain untouched."""
+import ctypes, json, os, struct, subprocess, tempfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+PATHS=["requin dementelé boss du CH2.glb","baleine étoilé CH2.glb","serpent des courants CH2.glb","tortue des cascades CH2.glb","crabe à sauver CH2.glb"]
+def append(buf,data):
+    buf.extend(b"\0"*((-len(buf))%4))
+    off=len(buf);buf.extend(data);return off
+def unpack(path,lib):
+    with path.open("rb") as f:
+        h=f.read(20)
+        assert h[:4]==b"glTF" and h[16:20]==b"JSON",path
+        d=json.loads(f.read(struct.unpack_from("<I",h,12)[0]))
+        n,typ=struct.unpack("<I4s",f.read(8))
+        assert typ==b"BIN\0",path
+        raw=f.read(n)
+    if "EXT_meshopt_compression" not in d.get("extensionsUsed",[]):
+        print("GLB_NATIVE",path.name,flush=True);return
+    output=bytearray()
+    for v in d["bufferViews"]:
+        e=v.get("extensions",{}).pop("EXT_meshopt_compression",None)
+        if e:
+            assert e["buffer"]==0 and e["byteOffset"]+e["byteLength"]<=len(raw)
+            count,stride=e["count"],e["byteStride"]
+            out=ctypes.create_string_buffer(count*stride)
+            src=raw[e["byteOffset"]:e["byteOffset"]+e["byteLength"]]
+            fn={"ATTRIBUTES":lib.meshopt_decodeVertexBuffer,"TRIANGLES":lib.meshopt_decodeIndexBuffer,"INDICES":lib.meshopt_decodeIndexSequence}[e["mode"]]
+            assert fn(out,count,stride,src,len(src))==0,(path,e)
+            filt=e.get("filter","NONE")
+            if filt!="NONE":
+                f={"OCTAHEDRAL":lib.meshopt_decodeFilterOct,"QUATERNION":lib.meshopt_decodeFilterQuat,"EXPONENTIAL":lib.meshopt_decodeFilterExp}[filt]
+                f(out,count,stride)
+            data=out.raw
+            assert len(data)==v["byteLength"],path
+        else:
+            assert v["buffer"]==0,(path,v)
+            start=v.get("byteOffset",0);data=raw[start:start+v["byteLength"]]
+            assert len(data)==v["byteLength"]
+        v["buffer"]=0;v["byteOffset"]=append(output,data)
+        if not v.get("extensions"): v.pop("extensions",None)
+    for k in ("extensionsUsed","extensionsRequired"):
+        if k in d:
+            d[k]=[x for x in d[k] if x!="EXT_meshopt_compression"]
+            if not d[k]:d.pop(k)
+    output.extend(b"\0"*((-len(output))%4))
+    d["buffers"]=[{"byteLength":len(output)}]
+    js=json.dumps(d,separators=(",",":"),ensure_ascii=False).encode()
+    js+=b" "*((-len(js))%4)
+    converted=struct.pack("<4sII",b"glTF",2,28+len(js)+len(output))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(output),b"BIN\0")+output
+    tmp=path.with_suffix(".tmp");tmp.write_bytes(converted);tmp.replace(path)
+    print("GLB_DECODED",path.name,len(raw),len(output),"clips",len(d.get("animations",[])),flush=True)
+def main():
+    src=ROOT/"tools"/"meshoptimizer"
+    with tempfile.TemporaryDirectory() as t:
+        so=Path(t)/"libmeshopt.so"
+        subprocess.run(["g++","-shared","-fPIC","-O2","-std=c++11","-o",str(so),*[str(src/x) for x in ("indexcodec.cpp","vertexcodec.cpp","vertexfilter.cpp")]],check=True)
+        lib=ctypes.CDLL(str(so))
+        for name in ("meshopt_decodeVertexBuffer","meshopt_decodeIndexBuffer","meshopt_decodeIndexSequence"):
+            f=getattr(lib,name);f.restype=ctypes.c_int;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
+        for name in ("meshopt_decodeFilterOct","meshopt_decodeFilterQuat","meshopt_decodeFilterExp"):
+            f=getattr(lib,name);f.restype=None;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t]
+        for name in PATHS:
+            p=ROOT/"assets"/"glb"/name
+            if not p.is_file():raise FileNotFoundError(p)
+            unpack(p,lib)
+    print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
+if __name__=="__main__":main()

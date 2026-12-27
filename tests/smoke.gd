@@ -10,17 +10,26 @@ func _near(scene: Node, node: Node3D) -> void:
     scene.player.velocity=Vector3.ZERO
     scene.interact()
 
+func _attack_near(scene: Node,node: Node3D) -> void:
+    scene.player.position=node.position+Vector3(.65,.12,0)
+    scene.player.velocity=Vector3.ZERO
+    scene.attack()
+
 func _defeat_guard(scene: Node, animal: Node3D) -> void:
     var id:=String(animal.get_meta("id"))
     assert(scene._guard_alive(id),"each captive has its own guard")
     var guard: Node3D=scene.rescue_guards[id]
+    assert(guard.get_meta("human_guard",false) and guard.has_node("ModeleGLB"))
+    assert(not guard.is_in_group("interactables") and guard.is_in_group("combat_targets"))
+    var ap=guard.get_meta("model").find_children("*","AnimationPlayer",true,false)[0]
+    assert(ap.has_animation("walk") and ap.has_animation("attack_melee"))
     var before:int=scene.xp
     _near(scene,animal)
     assert(id not in scene.rescued and scene.xp==before,"cannot bypass guard")
     for hit in range(20):
         if not scene._guard_alive(id): break
         scene.attack_cooldown=0
-        _near(scene,guard)
+        _attack_near(scene,guard)
     assert(not scene._guard_alive(id) and id in scene.defeated_guards)
     assert(scene.xp==before,"ordinary fights do not farm experience")
     _near(scene,animal)
@@ -39,9 +48,9 @@ func _test():
     menu.queue_free()
     await process_frame
     var updater=root.get_node("Updater")
-    assert(updater.is_newer("1.2.1","1.2.0"))
-    assert(not updater.is_newer("1.2.0","1.2.1"))
-    var release={"tag_name":"v1.2.1","assets":[{"name":"game.apk","browser_download_url":updater.RELEASE_PREFIX+"v1.2.1/game.apk","size":12345678,"digest":"sha256:"+"a".repeat(64)}]}
+    assert(updater.is_newer("1.2.2","1.2.1"))
+    assert(not updater.is_newer("1.2.1","1.2.2"))
+    var release={"tag_name":"v1.2.2","assets":[{"name":"game.apk","browser_download_url":updater.RELEASE_PREFIX+"v1.2.2/game.apk","size":12345678,"digest":"sha256:"+"a".repeat(64)}]}
     assert(updater.select_release(release,"1.1.2").digest.length()==64)
     print("UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS")
     updater.resume_game=false
@@ -50,7 +59,7 @@ func _test():
     await process_frame
     scene._build_touch_controls()
     var c=scene.mobile_controls
-    assert(c.control_count()==5)
+    assert(c.control_count()==6)
     assert(c.on_touch(10,c.joystick_center,true))
     assert(c.on_drag(10,c.joystick_center+Vector2(70,-70)))
     assert(c.movement_vector().length()<=1.001)
@@ -81,9 +90,37 @@ func _test():
     c.on_touch(23,c.button_centers["jump"],false)
     for i in range(80): await physics_frame
     assert(scene.player.is_on_floor())
-    print("FIVE TOUCH CONTROLS / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
+    var initial_yaw:float=scene.player.yaw
+    var initial_pitch:float=scene.player.pitch
+    var touch_pos:=Vector2(650,350)
+    assert(c.on_touch(40,c.joystick_center,true))
+    assert(c.on_touch(41,touch_pos,true) and c.camera_finger==41)
+    assert(c.on_drag(41,touch_pos+Vector2(130,-65)))
+    for i in range(4): await physics_frame
+    assert(absf(scene.player.yaw-initial_yaw)>.5 and absf(scene.player.pitch-initial_pitch)>.1)
+    assert(c.joystick_finger==40)
+    assert(c.on_touch(42,c.button_centers["attack"],true) and c.held("attack"))
+    assert(c.camera_finger==41 and c.joystick_finger==40)
+    c.on_touch(42,c.button_centers["attack"],false)
+    c.on_touch(41,touch_pos,false)
+    c.on_touch(40,c.joystick_center,false)
+    c.clear_all()
+    assert(c.camera_finger==-1 and c.joystick_finger==-1)
+    print("SIX TOUCH CONTROLS / CAMERA ORBIT / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
     assert(scene.chapter==1 and scene.creatures.size()==5 and scene.enemies.size()==7)
     assert(scene.rescue_guards.size()==5)
+    var guard:Node3D=scene.rescue_guards["1:chat"]
+    var guarded:Dictionary=scene.enemies[0]
+    var guard_hp:int=guarded.hp
+    _near(scene,guard)
+    assert(guarded.hp==guard_hp,"interaction cannot attack")
+    scene.attack_cooldown=0
+    assert(c.on_touch(44,c.button_centers["attack"],true))
+    c.on_touch(44,c.button_centers["attack"],false)
+    for i in range(4): await process_frame
+    assert(guarded.hp<guard_hp,"attack button hits human guard")
+    assert(scene.player.attack_motion>0)
+    print("HUMAN GUARD / ATTACK SEPARATE FROM INTERACTION / HERO ATTACK PASS")
     assert(scene._side_objective()==scene.npc)
     scene._update_ui()
     assert(scene.side_waypoint.visible and scene.waypoint.visible)
@@ -101,8 +138,9 @@ func _test():
         for pickup in scene.mushrooms:
             assert(pickup.has_node("ModeleGLB"))
         print("ORIGINAL CHAPTER 1 GLB MODELS LOADED")
-    _near(scene,scene.wolf)
+    _attack_near(scene,scene.wolf)
     assert(not scene.boss_awake and scene.boss_hp==scene.boss_max)
+    scene.attack_cooldown=0
     _near(scene,scene.npc)
     assert(scene.quest_started)
     assert(scene._side_objective() in scene.mushrooms)
@@ -138,7 +176,7 @@ func _test():
     for i in range(14):
         if scene.boss_defeated: break
         scene.attack_cooldown=0
-        _near(scene,scene.wolf)
+        _attack_near(scene,scene.wolf)
     assert(scene.boss_defeated and scene.portal_open)
     # Interacting with the gate must not teleport; approach then cross its actual center.
     scene.player.position=scene.portal.position+Vector3(0,0,2.0)
@@ -165,6 +203,19 @@ func _test():
         assert(second.player.position.y>=4.96)
     print("PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS")
     assert(second._side_objective()==second.npc and second.rescue_guards.size()==5)
+    if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
+        for animal in second.creatures:
+            var pivot:Node3D=animal.get_node("Animal")
+            assert(pivot.has_node("ModeleGLB"),"missing original creature "+String(animal.name))
+            var model:Node3D=pivot.get_node("ModeleGLB")
+            assert(not model.find_children("*","MeshInstance3D",true,false).is_empty())
+            assert(not model.find_children("*","AnimationPlayer",true,false).is_empty())
+        assert(second.crab.has_node("ModeleGLB"),"original crab missing")
+        assert(second.wolf.has_node("ModeleGLB"),"original shark missing")
+        for model in [second.crab.get_node("ModeleGLB"),second.wolf.get_node("ModeleGLB")]:
+            assert(not model.find_children("*","MeshInstance3D",true,false).is_empty())
+            assert(not model.find_children("*","AnimationPlayer",true,false).is_empty())
+        print("ALL ORIGINAL CHAPTER 2 GLB MODELS AND ANIMATIONS LOADED")
     _near(second,second.npc)
     assert(second._side_objective() in second.mushrooms)
     for pickup in second.mushrooms:
@@ -196,7 +247,7 @@ func _test():
     for i in range(16):
         if second.boss_defeated: break
         second.attack_cooldown=0
-        _near(second,second.wolf)
+        _attack_near(second,second.wolf)
     assert(second.boss_defeated and second.portal_open)
     second.player.position=second.portal.position+Vector3(0,0,2.0)
     second._check_portal()

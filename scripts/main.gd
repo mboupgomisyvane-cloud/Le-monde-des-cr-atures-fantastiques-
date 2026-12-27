@@ -187,6 +187,8 @@ func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float)
         model=Models.attach(parent,path,height)
     if model==null:
         model=Visuals.build(parent,kind,height)
+    else:
+        parent.set_meta("source_glb",path)
     return model
 
 func _label_3d(parent: Node3D,caption: String,y: float=2.4,color: Color=Color("#fff0b0")) -> Label3D:
@@ -313,20 +315,14 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
     add_child(n)
     var model_path: String=Models.BOSS if chapter==1 and boss else ("res://assets/glb/requin dementelé boss du CH2.glb" if chapter==2 and boss else RES+"loup.glb")
     var model: Node3D
+    if not boss:
+        # Humans guard the captives and patrol; animal bosses remain as designed by Yvane.
+        var variant:="garde-capitaine" if absi(hash(title))%3==0 else ("gardien-forestier" if chapter==1 else "garde-riviere")
+        model=_attach_or_fallback(n,"res://assets/guards/"+variant+".glb","hero",1.82 if guard_id!="" else 1.77)
+        n.set_meta("human_guard",true)
+    else:
+        model=_attach_or_fallback(n,model_path,"requin" if chapter==2 else "gardien",3.0)
     if guard_id!="":
-        # Dark variants of existing animated assets, rather than five identical rigid enemies.
-        var variants:=["loup","renard","ours"]
-        var kind:String=variants[absi(hash(guard_id))%variants.size()]
-        model=_attach_or_fallback(n,RES+kind+".glb","gardien",1.65 if kind!="ours" else 2.0)
-        for mesh in model.find_children("*","MeshInstance3D",true,false):
-            var m:=mesh as MeshInstance3D
-            if m.mesh==null: continue
-            for i in range(m.mesh.get_surface_count()):
-                var source:=m.get_active_material(i) as StandardMaterial3D
-                if source==null: continue
-                var shade:=source.duplicate() as StandardMaterial3D
-                shade.albedo_color=source.albedo_color*Color(.56,.36,.44)
-                m.set_surface_override_material(i,shade)
         # Red seal identifies hostile guards independently of the creature's own color.
         var ring:=MeshInstance3D.new()
         var torus:=TorusMesh.new()
@@ -341,12 +337,10 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
         ring.name="SceauGardien"
         n.set_meta("guard_id",guard_id)
         rescue_guards[guard_id]=n
-    else:
-        model=_attach_or_fallback(n,model_path,"requin" if chapter==2 and boss else "gardien",3.0 if boss else 1.5)
     n.set_meta("kind","boss" if boss else "enemy")
     n.set_meta("hint",title)
     n.set_meta("model",model)
-    register_interactable(n)
+    n.add_to_group("combat_targets")
     var label:=_label_3d(n,title.to_upper(),3.4 if boss else 2.0,Color("#ff9d9a"))
     if boss:
         wolf=n
@@ -547,7 +541,9 @@ func _process(delta: float) -> void:
         builder.animate_near(player.position,elapsed)
         _find_target()
         _update_ui()
-    if is_instance_valid(mobile_controls) and mobile_controls.consume_interact(): interact()
+    if is_instance_valid(mobile_controls):
+        if mobile_controls.consume_interact(): interact()
+        if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_cooldown<=0): attack()
     _animate_rescues(delta)
     _enemy_tick(delta)
     _check_portal()
@@ -584,6 +580,8 @@ func _physics_process(delta: float) -> void:
 
 func _animate_rescues(delta: float) -> void:
     for n in creatures:
+        var animal:=n.get_node("Animal") as Node3D
+        animal.visible=n.position.distance_squared_to(player.position)<10000.0
         var seal:=n.get_node_or_null("Sceau") as Node3D
         if is_instance_valid(seal) and seal.visible:
             seal.rotation.y+=delta*.7
@@ -625,6 +623,8 @@ func _enemy_tick(delta: float) -> void:
         var difference:=player.position-n.position
         difference.y=0
         var d:=difference.length()
+        var visual:Node3D=n.get_meta("model")
+        visual.visible=d<85.0
         var new_max:=enemy_max_hp(false)+(1 if String(e.guard_id)!="" else 0)
         if new_max>int(e.max_hp):
             e.hp+=new_max-int(e.max_hp)
@@ -767,7 +767,6 @@ func _interaction_caption() -> String:
         "npc": return "PARLER"
         "pickup": return "RAMASSER"
         "rescue","crab": return "LIBÉRER"
-        "boss","enemy": return "ATTAQUER"
         "portal": return "PORTAIL"
     return "ATTRAPER"
 
@@ -813,10 +812,13 @@ func _update_ui() -> void:
     var caption:=_interaction_caption()
     if is_instance_valid(mobile_controls):
         mobile_controls.set_interaction(caption,is_instance_valid(interact_target))
-    interaction_panel.visible=message_time>0 or is_instance_valid(interact_target)
+        mobile_controls.set_attack_ready(is_instance_valid(_combat_target()) and attack_cooldown<=0)
+    var attack_target:=_combat_target()
+    interaction_panel.visible=message_time>0 or is_instance_valid(interact_target) or is_instance_valid(attack_target)
     if message_time>0: interact_label.text=message
     elif is_instance_valid(interact_target):
         interact_label.text=(("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir")))
+    elif is_instance_valid(attack_target): interact_label.text=("F • " if not is_instance_valid(mobile_controls) else "")+"ATTAQUE — "+String(attack_target.name)
 
 func _gain_xp(amount: int) -> void:
     var old_level:=hero_level()
@@ -890,32 +892,56 @@ func interact() -> void:
             _release_crab()
             _gain_xp(100)
             _say("Crabe libéré ! Mission secondaire accomplie. +100 XP.")
+        "portal":
+            if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
+            else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
+    _save_progress()
+    _update_ui()
+
+func _combat_target() -> Node3D:
+    if not is_instance_valid(player): return null
+    var best:=3.65
+    var target: Node3D
+    for n in get_tree().get_nodes_in_group("combat_targets"):
+        if not is_instance_valid(n) or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
+        var distance:=player.position.distance_to(n.position)
+        if distance<best:
+            target=n
+            best=distance
+    return target
+
+func attack() -> void:
+    if chapter_complete or transitioning or attack_cooldown>0: return
+    var n:=_combat_target()
+    if not is_instance_valid(n):
+        player.play_attack(player.position+player.camera_basis()*Vector3(0,0,-1))
+        attack_cooldown=.55
+        return
+    player.play_attack(n.position)
+    attack_cooldown=.55
+    match str(n.get_meta("kind","")):
         "boss":
             if rescue_count()<5:
                 _say("Libère d'abord les cinq créatures. Le gardien est encore scellé.")
                 return
-            if attack_cooldown>0: return
             boss_awake=true
-            attack_cooldown=.55
             boss_hp=maxi(0,boss_hp-hero_damage())
             if boss_hp==0:
                 boss_defeated=true
-                n.remove_from_group("interactables")
+                n.remove_from_group("combat_targets")
                 n.queue_free()
                 _update_gate()
                 _say("Gardien vaincu ! La porte des mondes s'illumine. Traverse-la à pied.",4.0)
             else:
                 _say("Coup réussi • "+str(boss_hp)+" PV restants",1.1)
         "enemy":
-            if attack_cooldown>0: return
-            attack_cooldown=.55
             for e in enemies:
                 if e.node==n and not e.defeated:
                     e.hp-=hero_damage()
                     e.aggro=true
                     if e.hp<=0:
                         e.defeated=true
-                        n.remove_from_group("interactables")
+                        n.remove_from_group("combat_targets")
                         n.queue_free()
                         if String(e.guard_id)!="":
                             if String(e.guard_id) not in defeated_guards: defeated_guards.append(String(e.guard_id))
@@ -923,9 +949,6 @@ func interact() -> void:
                         else:
                             _say("Sentinelle apaisée. Reprends tes recherches.")
                     break
-        "portal":
-            if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
-            else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
     _save_progress()
     _update_ui()
 

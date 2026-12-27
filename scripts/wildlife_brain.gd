@@ -123,6 +123,7 @@ func _refresh_animation(moving: bool) -> void:
     var options: Array
     if moving:
         options=["swim","walk","run"] if aquatic else (["hop","walk","run"] if species=="pingouin" else (["run","walk"] if state==State.FLEE else ["walk","marche","run"]))
+        if species=="crabe": options=["sidestep","walk","crawl","run"]
     elif state==State.FORAGE:
         options=["eat","sniff","look","idle"] if not aquatic else ["swim_idle","idle"]
     elif state==State.WATCH:
