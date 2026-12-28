@@ -72,3 +72,10 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Le modèle véritable de l’architecte existe dans le gestionnaire CHK ; en attendant son import, un PNJ animé provisoire assure la mission. Le gardien de combat du château est également provisoire : identité et GLB définitifs à valider par Yvane.
 - Architecture instanciée avec collisions structurelles et sol pavé ; les nouveaux GLB compressés restent sous 25 Mo et sont décodés sans modification des données avant import Godot.
 - Test automatisé des quatre chapitres, de la mission des trois plans, des cinq sauvetages, de la victoire et de la sauvegarde ; preuve visuelle des 5 modèles, 3 objets et 5 districts en CI.
+
+## Portails persistants et circulation de la cité
+- Les mondes déjà déverrouillés sont accessibles à nouveau par les portes physiques : retour à l’entrée des chapitres 2, 3 et 4, puis retour vers l’avant par la porte du boss vaincu. La progression, les animaux libérés, les gardiens vaincus, l’expérience et les quêtes sont mémorisés par monde (schéma 3, même fichier de sauvegarde).
+- Après le chapitre 4, « Continuer à explorer » laisse les portails utilisables. Aucune entrée anticipée dans le chapitre 5, encore non construit.
+- Migration des anciennes sauvegardes : le chapitre courant et les sauvetages globaux restent conservés ; les anciens états de quêtes facultatives qui n’étaient pas enregistrés ne déclenchent pas une éventuelle récompense XP en double.
+- Quatre voitures originales circulent sur les avenues du chapitre 4 uniquement. Elles roulent, tournent et freinent devant le héros ; circulation ambiante, pas de conduite par le joueur.
+- Rat guerrier : intégration automatique du GLB exact `assets/glb/rat guerrier boss du CH4 anime-compresse.glb` lorsqu’il est présent. Tant que le transfert depuis CHK n’a pas abouti, l’ancien gardien provisoire demeure explicitement identifié.

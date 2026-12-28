@@ -14,7 +14,13 @@ const NAMES := ["La forêt des murmures","La rivière éternelle","Les quatre li
 const MAX_CHAPTERS := 10
 const PLAYABLE_CHAPTERS := 4
 const CH3 := "res://assets/glb/"
+const RAT_BOSS := CH3+"rat guerrier boss du CH4 anime-compresse.glb"
 var chapter := 1
+var highest_chapter := 1
+var chapter_states: Dictionary = {}
+var legacy_side_reward_unknown := false
+var return_portal: Node3D
+var return_portal_armed := false
 var xp := 0
 var rescued: Array[String] = []
 var defeated_guards: Array[String] = []
@@ -103,15 +109,15 @@ func _ready() -> void:
     _build_world()
     _build_ui()
     _spawn_player()
-    if saved_position!=Vector3.INF: player.position=saved_position
+    if saved_position!=Vector3.INF:
+        if chapter!=2: saved_position.y=maxf(saved_position.y,builder.height_at(saved_position.x,saved_position.z)+.20)
+        player.position=saved_position
     prev_z=player.position.z
     _update_gate()
     _update_ui()
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available(): _build_touch_controls()
-    if chapter_complete:
-        call_deferred("_show_completion")
     _save_progress()
-    _say("Bienvenue dans "+NAMES[chapter-1]+" • Libère les cinq créatures.",4.0)
+    _say("Bienvenue dans "+NAMES[chapter-1]+(" • Monde libéré, exploration libre." if chapter_complete else " • Libère les cinq créatures."),4.0)
 
 func _layout() -> Array[Dictionary]:
     if chapter==1:
@@ -155,6 +161,7 @@ func _build_world() -> void:
         occupied.append_array([Vector3(0,0,274),Vector3(-7,0,255),Vector3(-33,0,162),Vector3(34,0,28),Vector3(-33,0,-114),Vector3(0,0,-237),Vector3(0,0,-286)])
     elif chapter==4:
         occupied.append_array([Vector3(0,0,230),Vector3(-18,0,193),Vector3(18,0,172),Vector3(-57,0,72),Vector3(50,0,-87),Vector3(0,0,-210),Vector3(0,0,-244)])
+    if chapter>1: occupied.append(Vector3(0,0,_entry_z(chapter)+6.0))
     builder=WorldBuilder.new()
     builder.build(world_root,chapter,occupied)
     spawn_position=builder.spawn
@@ -206,7 +213,7 @@ func _build_world() -> void:
         _make_enemy(builder.place(-15,49),"Sentinelle de la cité",false)
         _make_enemy(builder.place(15,-128),"Gardien du château",false)
         boss_origin=builder.place(0,-210)
-    if not boss_defeated: _make_enemy(boss_origin,["Loup des ténèbres","Requin démentelé","Boss du château","Gardien du château (provisoire)"][chapter-1],true)
+    if not boss_defeated: _make_enemy(boss_origin,["Loup des ténèbres","Requin démentelé","Boss du château",("Rat guerrier" if ResourceLoader.exists(RAT_BOSS) else "Gardien du château (provisoire)")][chapter-1],true)
     portal=PortalScript.new()
     portal.position=builder.exit
     add_child(portal)
@@ -214,6 +221,16 @@ func _build_world() -> void:
     portal.set_meta("hint","Portail vers le chapitre "+str(chapter+1))
     register_interactable(portal)
     _label_3d(portal,"PORTE DES MONDES",6.65,Color("#9feaff"))
+    if chapter>1:
+        return_portal=PortalScript.new()
+        return_portal.position=builder.place(0,spawn_position.z+6.0)
+        add_child(return_portal)
+        return_portal.name="Portail de retour"
+        return_portal.set_meta("kind","return_portal")
+        return_portal.set_meta("hint","Retour : "+NAMES[chapter-2])
+        return_portal.set_open(true)
+        register_interactable(return_portal)
+        _label_3d(return_portal,"RETOUR • "+NAMES[chapter-2].to_upper(),6.65,Color("#9feaff"))
     quest_marker=_label_3d(self,"◆ QUÊTE SECONDAIRE",0,Color("#dfadff"))
     quest_marker.visibility_range_end=55
     quest_marker.hide()
@@ -416,7 +433,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
     add_child(n)
     var model_path: String=Models.BOSS if chapter==1 and boss else ("res://assets/glb/requin dementelé boss du CH2.glb" if chapter==2 and boss else RES+"loup.glb")
     if chapter==3 and boss: model_path=CH3+"boss du CH 3.glb"
-    if chapter==4 and boss: model_path="res://assets/guards/garde-capitaine.glb"
+    if chapter==4 and boss: model_path=RAT_BOSS if ResourceLoader.exists(RAT_BOSS) else "res://assets/guards/garde-capitaine.glb"
     var model: Node3D
     if not boss:
         # Humans guard the captives and patrol; animal bosses remain as designed by Yvane.
@@ -425,7 +442,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
         n.set_meta("human_guard",true)
     else:
         model=_attach_or_fallback(n,model_path,"requin" if chapter==2 else "gardien",4.0 if chapter==3 else (3.4 if chapter==4 else 3.0))
-    if chapter==4 and boss: n.set_meta("provisional_model",true)
+    if chapter==4 and boss and model_path!=RAT_BOSS: n.set_meta("provisional_model",true)
     if guard_id!="":
         # Red seal identifies hostile guards independently of the creature's own color.
         var ring:=MeshInstance3D.new()
@@ -631,7 +648,7 @@ func register_interactable(n: Node3D) -> void:
     n.add_to_group("interactables")
 
 func _process(delta: float) -> void:
-    if chapter_complete or transitioning or not is_instance_valid(player): return
+    if transitioning or not is_instance_valid(player): return
     elapsed+=delta
     save_timer+=delta
     ui_timer+=delta
@@ -683,7 +700,7 @@ func _release_crab() -> void:
     wildlife.append(brain)
 
 func _physics_process(delta: float) -> void:
-    if chapter_complete or transitioning or not is_instance_valid(player): return
+    if transitioning or not is_instance_valid(player): return
     for brain in wildlife:
         brain.tick(delta,player)
 
@@ -820,6 +837,7 @@ func _respawn() -> void:
             e.windup=false
             e.cooldown=1.5
     portal_armed=false
+    return_portal_armed=false
     prev_z=player.position.z
     _say("Tu reprends ton souffle. Les créatures libérées et ton niveau sont conservés.",3.5)
     _save_progress()
@@ -867,6 +885,7 @@ func _objective() -> Node3D:
         if _guard_alive(id): return rescue_guards[id]
         return nearest
     if not boss_defeated and is_instance_valid(wolf): return wolf
+    if chapter_complete and chapter>=PLAYABLE_CHAPTERS: return return_portal
     return portal
 
 func _guard_alive(id: String) -> bool:
@@ -885,7 +904,7 @@ func _interaction_caption() -> String:
         "npc": return "PARLER"
         "pickup": return "RAMASSER"
         "rescue","crab": return "LIBÉRER"
-        "portal": return "PORTAIL"
+        "portal", "return_portal": return "PORTAIL"
         "city_object": return "EXAMINER"
     return "ATTRAPER"
 
@@ -905,8 +924,8 @@ func _update_ui() -> void:
         target_name="Gardien"
         tint=Color("#ff8891")
     else:
-        quest_label.text="Traverse la porte lumineuse"
-        target_name="Portail"
+        quest_label.text="Monde libéré • explore ou retourne en arrière" if chapter_complete else "Traverse la porte lumineuse"
+        target_name="Retour" if chapter_complete and chapter>=PLAYABLE_CHAPTERS else "Portail"
         tint=Color("#78dcff")
     progress_label.text="NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
     side_label.text=_side_goal()
@@ -946,6 +965,12 @@ func _gain_xp(amount: int) -> void:
         player_hp=max_health()
         _say("NIVEAU %d ! Vie maximale et compétences améliorées."%hero_level(),3.0)
 
+func _award_side_reward(amount: int) -> String:
+    # Schema 2 discarded previous side quests. Do not grant a possible second reward.
+    if legacy_side_reward_unknown: return " (ancienne sauvegarde : récompense non répétée)"
+    _gain_xp(amount)
+    return " +%d XP"%amount
+
 func _update_gate() -> void:
     portal_open=rescue_count()>=5 and boss_defeated
     if is_instance_valid(portal): portal.set_open(portal_open)
@@ -956,7 +981,7 @@ func _update_gate() -> void:
             boss_hp=boss_max
 
 func interact() -> void:
-    if chapter_complete or transitioning: return
+    if transitioning: return
     _find_target()
     if interact_target==null:
         _say("Approche-toi de ton objectif.",1.6)
@@ -995,18 +1020,15 @@ func interact() -> void:
             if side_done: _say("Merci, les plans de la ville sont réunis." if chapter==4 else ("Merci, aventurier. Les trois âmes sont réunies." if chapter==3 else "Merci, aventurier. La rivière et la forêt se souviennent de toi."))
             elif chapter==1 and collected.size()==2:
                 side_done=true
-                _gain_xp(40)
-                _say("Eldrin : les deux champignons sont réunis. Mission accomplie ! +40 XP")
+                _say("Eldrin : les deux champignons sont réunis. Mission accomplie !"+_award_side_reward(40))
             elif chapter==1: _say("Eldrin : retrouve mes deux champignons dans les bois. C'est facultatif.")
             elif chapter==3 and collected.size()==3:
                 side_done=true
-                _gain_xp(100)
-                _say("Les âmes perdues : les trois âmes sont réunies ! Mission accomplie. +100 XP")
+                _say("Les âmes perdues : les trois âmes sont réunies ! Mission accomplie."+_award_side_reward(100))
             elif chapter==3: _say("Fantôme mystérieux : retrouve les trois âmes perdues. C'est facultatif.")
             elif chapter==4 and collected.size()==3:
                 side_done=true
-                _gain_xp(100)
-                _say("Les plans disparus : les trois plans sont réunis ! Mission accomplie. +100 XP")
+                _say("Les plans disparus : les trois plans sont réunis ! Mission accomplie."+_award_side_reward(100))
             elif chapter==4: _say("Architecte : retrouve exactement trois plans perdus dans les quartiers, puis rapporte-les-moi.")
             else: _say("Fée : retrouve les trois orbes bleues puis libère le crabe. C'est facultatif.")
         "pickup":
@@ -1027,8 +1049,7 @@ func interact() -> void:
                 return
             side_done=true
             _release_crab()
-            _gain_xp(100)
-            _say("Crabe libéré ! Mission secondaire accomplie. +100 XP.")
+            _say("Crabe libéré ! Mission secondaire accomplie."+_award_side_reward(100))
         "city_object":
             if n.has_meta("magic_light"):
                 var magic: OmniLight3D=n.get_meta("magic_light")
@@ -1036,8 +1057,11 @@ func interact() -> void:
                 _say("Lumière de la fontaine "+("activée." if magic.visible else "désactivée."),3.0)
             else:
                 _say(str(n.get_meta("description","Objet de la cité.")),4.0)
+        "return_portal":
+            _say("Traverse la lumière vers le monde précédent, déjà libéré.")
         "portal":
-            if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
+            if chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
+            elif portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
             else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
     _save_progress()
     _update_ui()
@@ -1055,7 +1079,7 @@ func _combat_target() -> Node3D:
     return target
 
 func attack() -> void:
-    if chapter_complete or transitioning or attack_cooldown>0: return
+    if transitioning or attack_cooldown>0: return
     var n:=_combat_target()
     if not is_instance_valid(n):
         player.play_attack(player.position+player.camera_basis()*Vector3(0,0,-1))
@@ -1097,37 +1121,70 @@ func attack() -> void:
     _update_ui()
 
 func _check_portal() -> void:
-    if not portal_open or transitioning: 
+    if transitioning:
         prev_z=player.position.z
         return
-    var diff:=player.position-portal.position
-    if absf(diff.x)<2.8 and diff.y>-.6 and diff.y<4.6 and diff.z>0.22 and diff.z<3.6:
-        portal_armed=true
-    if absf(diff.x)>3.4 or absf(diff.z)>5.0: portal_armed=false
-    if portal_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(diff.x)<2.65:
-        _finish_chapter()
+    if is_instance_valid(return_portal):
+        var back_diff:=player.position-return_portal.position
+        if absf(back_diff.x)<2.8 and back_diff.y>-.6 and back_diff.y<4.6 and back_diff.z<-.22 and back_diff.z>-3.6:
+            return_portal_armed=true
+        if absf(back_diff.x)>3.4 or absf(back_diff.z)>5.0: return_portal_armed=false
+        if return_portal_armed and prev_z<return_portal.position.z+.08 and player.position.z>=return_portal.position.z+.08 and absf(back_diff.x)<2.65 and back_diff.y>-.6 and back_diff.y<4.6:
+            _travel_to(chapter-1)
+            return
+    if portal_open and not (chapter_complete and chapter>=PLAYABLE_CHAPTERS):
+        var diff:=player.position-portal.position
+        if absf(diff.x)<2.8 and diff.y>-.6 and diff.y<4.6 and diff.z>0.22 and diff.z<3.6: portal_armed=true
+        if absf(diff.x)>3.4 or absf(diff.z)>5.0: portal_armed=false
+        if portal_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(diff.x)<2.65 and diff.y>-.6 and diff.y<4.6:
+            _finish_chapter()
+            return
     prev_z=player.position.z
 
-func _finish_chapter() -> void:
-    if transitioning: return
+func _entry_z(index: int) -> float:
+    return [230.0,300.0,274.0,230.0][index-1]
+
+func _arrival(index: int, from_later: bool) -> Vector3:
+    var z: float=[-230.0,-300.0,-286.0,-244.0][index-1]+6.0 if from_later else _entry_z(index)
+    return Vector3(0,5.25 if index==2 else .25,z)
+
+func _remember_chapter() -> void:
+    chapter_states[str(chapter)]={"quest":quest_started,"collected":collected.duplicate(),"side_done":side_done,"defeated":boss_defeated,"boss_hp":boss_hp,"finished":chapter_complete,"legacy_reward_unknown":legacy_side_reward_unknown}
+
+func _restore_chapter(index: int) -> void:
+    var data: Dictionary=chapter_states.get(str(index),{})
+    quest_started=bool(data.get("quest",false))
+    collected.assign(data.get("collected",[]))
+    mushrooms_found=collected.size()
+    side_done=bool(data.get("side_done",false))
+    boss_defeated=bool(data.get("defeated",false))
+    boss_hp=int(data.get("boss_hp",0))
+    chapter_complete=bool(data.get("finished",false))
+    legacy_side_reward_unknown=bool(data.get("legacy_reward_unknown",false))
+
+func _travel_to(destination: int) -> void:
+    if transitioning or destination<1 or destination>min(PLAYABLE_CHAPTERS,highest_chapter) or abs(destination-chapter)!=1: return
     transitioning=true
     player.set_physics_process(false)
     if is_instance_valid(mobile_controls): mobile_controls.clear_all()
+    _remember_chapter()
+    var from_later:=destination<chapter
+    chapter=destination
+    _restore_chapter(chapter)
+    var arrival:=_arrival(chapter,from_later)
+    _save_state(arrival)
+    Updater.resume_game=true
+    get_tree().call_deferred("reload_current_scene")
+
+func _finish_chapter() -> void:
+    if transitioning or not portal_open: return
+    chapter_complete=true
     if chapter<PLAYABLE_CHAPTERS:
-        chapter+=1
-        quest_started=false
-        side_done=false
-        collected.clear()
-        mushrooms_found=0
-        boss_defeated=false
-        boss_hp=0
-        chapter_complete=false
-        player_hp=max_health()
-        _save_state(Vector3(0,5.25,300) if chapter==2 else (Vector3(0,.25,274) if chapter==3 else Vector3(0,.25,230)))
-        Updater.resume_game=true
-        get_tree().call_deferred("reload_current_scene")
+        highest_chapter=maxi(highest_chapter,chapter+1)
+        _travel_to(chapter+1)
     else:
-        chapter_complete=true
+        transitioning=true
+        if is_instance_valid(mobile_controls): mobile_controls.clear_all()
         _save_progress()
         _show_completion()
 
@@ -1153,6 +1210,21 @@ func _show_completion() -> void:
     var detail:=_hud_label("Chapitre %d terminé • Niveau %d • %d créatures libérées"%[chapter,hero_level(),rescued.size()],Color.WHITE,23)
     v.add_child(detail)
     v.add_child(_hud_label("Tu as atteint la porte du chapitre %d. Ce monde reste à construire."%(chapter+1),Color("#d0e7f2"),19))
+    var explore:=Button.new()
+    explore.text="Continuer à explorer"
+    explore.custom_minimum_size.y=54
+    v.add_child(explore)
+    explore.pressed.connect(func():
+        layer.queue_free()
+        transitioning=false
+        player.set_physics_process(true)
+        player.set_process_unhandled_input(true)
+        if is_instance_valid(touch_layer): touch_layer.visible=true
+        else: Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+        player.position=portal.position+Vector3(0,.25,6.0)
+        player.velocity=Vector3.ZERO
+        prev_z=player.position.z
+        _save_progress())
     var back:=Button.new()
     back.text="Retour à l'accueil"
     back.custom_minimum_size.y=54
@@ -1161,7 +1233,10 @@ func _show_completion() -> void:
 
 func _save_state(position: Vector3) -> void:
     var cfg:=ConfigFile.new()
-    cfg.set_value("chapter","schema",2)
+    _remember_chapter()
+    cfg.set_value("chapter","schema",3)
+    cfg.set_value("chapter","highest",highest_chapter)
+    cfg.set_value("chapter","world_states",chapter_states)
     cfg.set_value("chapter","index",chapter)
     cfg.set_value("chapter","xp",xp)
     cfg.set_value("chapter","rescued",rescued)
@@ -1183,8 +1258,10 @@ func _save_progress() -> void:
 func _load_state() -> void:
     var cfg:=ConfigFile.new()
     if cfg.load(SAVE_PATH)!=OK: return
-    var old:=int(cfg.get_value("chapter","schema",1))<2
+    var schema:=int(cfg.get_value("chapter","schema",1))
+    var old:=schema<2
     chapter=clampi(int(cfg.get_value("chapter","index",1)),1,PLAYABLE_CHAPTERS)
+    highest_chapter=clampi(int(cfg.get_value("chapter","highest",chapter)),chapter,PLAYABLE_CHAPTERS)
     rescued.assign(cfg.get_value("chapter","rescued",[]))
     defeated_guards.assign(cfg.get_value("chapter","defeated_guards",[]))
     xp=maxi(0,int(cfg.get_value("chapter","xp",0)))
@@ -1204,14 +1281,16 @@ func _load_state() -> void:
         if p is Vector3 and p.is_finite() and absf(p.x)<144 and absf(p.z)<320 and p.y>=-5:
             saved_position=p
 
-    if chapter in [2,3] and chapter_complete and boss_defeated:
-        chapter+=1
-        quest_started=false
-        side_done=false
-        collected.clear()
-        mushrooms_found=0
-        boss_defeated=false
-        boss_hp=0
-        chapter_complete=false
-        player_hp=max_health()
-        saved_position=Vector3(0,.25,274) if chapter==3 else Vector3(0,.25,230)
+    if schema>=3:
+        chapter_states=cfg.get_value("chapter","world_states",{})
+        if chapter_states.has(str(chapter)): _restore_chapter(chapter)
+    else:
+        # Earlier saves kept rescued IDs globally but discarded prior quest fields.
+        for index in range(1,chapter):
+            chapter_states[str(index)]={"defeated":true,"finished":true,"legacy_reward_unknown":true}
+        _remember_chapter()
+        if chapter<PLAYABLE_CHAPTERS and chapter_complete and boss_defeated:
+            chapter+=1
+            highest_chapter=maxi(highest_chapter,chapter)
+            _restore_chapter(chapter)
+            saved_position=_arrival(chapter,false)

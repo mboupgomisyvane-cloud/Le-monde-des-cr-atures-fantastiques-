@@ -108,6 +108,7 @@ func _test():
     assert(c.camera_finger==-1 and c.joystick_finger==-1)
     print("SIX TOUCH CONTROLS / CAMERA ORBIT / MULTITOUCH / WALK / SPRINT / CROUCH / JUMP PASS")
     assert(scene.chapter==1 and scene.creatures.size()==5 and scene.enemies.size()==7)
+    assert(get_nodes_in_group("city_cars").is_empty() and not is_instance_valid(scene.return_portal))
     assert(scene.rescue_guards.size()==5)
     var guard:Node3D=scene.rescue_guards["1:chat"]
     var guarded:Dictionary=scene.enemies[0]
@@ -194,6 +195,7 @@ func _test():
     var second=current_scene
     assert(second!=null and second.chapter==2 and second.xp==540 and second.rescued.size()==5)
     assert(second.creatures.size()==5 and second.builder.spawn.z-second.builder.exit.z>=600)
+    assert(second.return_portal.opened and get_nodes_in_group("city_cars").is_empty())
     # All deck samples must be walkable, including the endpoints.
     for z in [297,200,0,-200,-297]:
         second.player.position=Vector3(0,5.25,z)
@@ -275,6 +277,7 @@ func _test():
     print("CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS")
     assert(third.creatures.size()==5 and third.mushrooms.size()==3 and third.rescue_guards.size()==5)
     assert(third.npc.name=="Fantôme mystérieux")
+    assert(third.return_portal.opened and get_nodes_in_group("city_cars").is_empty())
     assert(third.builder.spawn.z-third.builder.exit.z>=550)
     for z in [274,220,110,30,-75,-160,-196,-237,-283]:
         third.player.position=Vector3(0,third.builder.height_at(0,z)+.3,z)
@@ -321,6 +324,22 @@ func _test():
     var fourth=current_scene
     assert(fourth!=null and fourth.chapter==4 and fourth.xp==1740 and fourth.rescued.size()==15)
     assert(fourth.npc.name=="Architecte" and fourth.creatures.size()==5 and fourth.mushrooms.size()==3)
+    assert(fourth.return_portal.opened and get_nodes_in_group("city_cars").size()==4)
+    if ResourceLoader.exists(fourth.RAT_BOSS):
+        assert(fourth.wolf.get_meta("source_glb","")==fourth.RAT_BOSS and not fourth.wolf.get_meta("provisional_model",false))
+        var rat_ap: AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(fourth.wolf)
+        assert(rat_ap!=null and rat_ap.get_animation_list().size()>0)
+        print("ORIGINAL RAT WARRIOR BOSS / ANIMATIONS PASS")
+    var car: Node3D=get_nodes_in_group("city_cars")[0]
+    var traffic=car.get_parent()
+    var initial_car_pos:Vector3=car.position
+    for i in range(24): await physics_frame
+    assert(car.position.distance_to(initial_car_pos)>1.0,"car moves")
+    fourth.player.position=car.position-car.basis.z*5.0
+    fourth.player.velocity=Vector3.ZERO
+    for i in range(50): await physics_frame
+    assert(traffic.cars[0].speed<.1,"car yields for hero")
+    print("FOUR ANIMATED CITY CARS / YIELD FOR HERO / NO TRAFFIC ELSEWHERE PASS")
     assert(fourth.get_tree().get_nodes_in_group("interactables").size()>=15)
     for z in [230,192,132,90,44,5,-45,-120,-165,-210,-244]:
         fourth.player.position=Vector3(0,.35,z)
@@ -363,5 +382,42 @@ func _test():
     assert(fourth.chapter_complete)
     assert(cfg.load(fourth.SAVE_PATH)==OK and cfg.get_value("chapter","index")==4)
     print("CHAPTER 4 / CITY / FIVE RESCUES / THREE PLANS / BOSS / SAVE PASS")
+    # Continue after completion, traverse the actual entrance gate, and revisit the previous city.
+    var explore: Button
+    for button in fourth.completion_panel.find_children("*","Button",true,false):
+        if button.text=="Continuer à explorer": explore=button
+    assert(explore!=null)
+    explore.pressed.emit()
+    await process_frame
+    assert(not fourth.transitioning and fourth.player.is_physics_processing())
+    fourth.player.position=fourth.return_portal.position+Vector3(0,0,-2.0)
+    fourth._check_portal()
+    fourth.player.position=fourth.return_portal.position+Vector3(0,0,.35)
+    fourth._check_portal()
+    assert(fourth.transitioning)
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=fourth: break
+    await process_frame
+    var revisited=current_scene
+    assert(revisited.chapter==3 and revisited.highest_chapter==4 and revisited.xp==2340)
+    assert(revisited.rescue_count()==5 and revisited.boss_defeated and revisited.portal_open and revisited.side_done)
+    assert(revisited.collected.size()==3 and not is_instance_valid(revisited.wolf) and revisited.wildlife.size()==5)
+    assert(get_nodes_in_group("city_cars").is_empty())
+    _near(revisited,revisited.npc)
+    assert(revisited.xp==2340,"no duplicate reward")
+    revisited.player.position=revisited.portal.position+Vector3(0,0,2.0)
+    revisited._check_portal()
+    revisited.player.position=revisited.portal.position+Vector3(0,0,-.35)
+    revisited._check_portal()
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=revisited: break
+    await process_frame
+    var city_again=current_scene
+    assert(city_again.chapter==4 and city_again.chapter_complete and city_again.boss_defeated and city_again.portal_open)
+    assert(city_again.rescued.size()==20 and city_again.xp==2340 and city_again.side_done and city_again.collected.size()==3)
+    assert(not city_again.transitioning and get_nodes_in_group("city_cars").size()==4)
+    print("RETURN PORTAL / COMPLETION EXPLORATION / PER-WORLD SAVE / NO DUPLICATE XP PASS")
     print("ALL CHAPTER TESTS PASS")
     quit()

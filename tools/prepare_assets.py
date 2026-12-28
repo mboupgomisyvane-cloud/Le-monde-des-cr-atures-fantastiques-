@@ -65,5 +65,10 @@ def main():
             p=ROOT/"assets"/"glb"/name
             if not p.is_file():raise FileNotFoundError(p)
             unpack(p,lib)
+        # The supplied boss may be added after the portal/traffic update. Never substitute it silently.
+        rat=ROOT/"assets"/"glb"/"rat guerrier boss du CH4 anime-compresse.glb"
+        if rat.is_file():
+            assert rat.stat().st_size<=25_000_000,rat
+            unpack(rat,lib)
     print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
 if __name__=="__main__":main()

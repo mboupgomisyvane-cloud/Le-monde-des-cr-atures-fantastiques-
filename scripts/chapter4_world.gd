@@ -74,6 +74,7 @@ float tone=hash(floor(p)); ALBEDO=mix(vec3(.25,.28,.32),vec3(.39,.43,.48)*(0.86+
     _interactive(Vector3(38,0,-66),"Cristal des tours","Le cristal diffuse une lumière magique.")
     _interactive(Vector3(11,0,-152),"Entrée du château","Libère les cinq animaux avant le combat du château.")
     _flush()
+    b.world.add_child(preload("res://scripts/city_traffic.gd").new())
 
 func _batch(p: Vector3,size: Vector3,mat: Material,rot:=0.0) -> void:
     if not batches.has(mat): batches[mat]=[]

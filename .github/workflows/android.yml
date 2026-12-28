@@ -86,7 +86,12 @@ jobs:
           grep -q 'CHAPTER 3 / FOUR ZONES / FIVE RESCUES / THREE SOULS / BOSS / SAVE PASS' /tmp/smoke.log
           grep -q 'FIVE CHAPTER 4 ANIMATED GLBS / THREE ORIGINAL PLAN BONES PASS' /tmp/smoke.log
           grep -q 'CHAPTER 4 / CITY / FIVE RESCUES / THREE PLANS / BOSS / SAVE PASS' /tmp/smoke.log
+          grep -q 'FOUR ANIMATED CITY CARS / YIELD FOR HERO / NO TRAFFIC ELSEWHERE PASS' /tmp/smoke.log
+          grep -q 'RETURN PORTAL / COMPLETION EXPLORATION / PER-WORLD SAVE / NO DUPLICATE XP PASS' /tmp/smoke.log
           grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
+          XDG_DATA_HOME=/tmp/creatures-migration timeout 30 godot --headless --path . --script res://tests/save_migration.gd | tee /tmp/migration.log
+          grep -q 'SCHEMA 2 TO 3 / PREVIOUS BOSSES AND RESCUES / CURRENT QUEST / NO DUPLICATE XP PASS' /tmp/migration.log
+          if grep -q 'SCRIPT ERROR' /tmp/migration.log; then exit 1; fi
           if grep -q 'SCRIPT ERROR' /tmp/smoke.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-secret timeout 120 godot --headless --path . --script res://tests/secret_cemetery.gd | tee /tmp/secret.log
           grep -q 'SECRET CEMETERY TEST OK' /tmp/secret.log
