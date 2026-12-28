@@ -19,6 +19,9 @@ var chapter := 1
 var highest_chapter := 1
 var chapter_states: Dictionary = {}
 var legacy_side_reward_unknown := false
+var player_car: CharacterBody3D
+var saved_car_position := Vector3.INF
+var saved_car_yaw := 0.0
 var return_portal: Node3D
 var return_portal_armed := false
 var xp := 0
@@ -165,6 +168,17 @@ func _build_world() -> void:
     builder=WorldBuilder.new()
     builder.build(world_root,chapter,occupied)
     spawn_position=builder.spawn
+    if chapter==4:
+        var personal_cars:=get_tree().get_nodes_in_group("player_city_vehicle")
+        if not personal_cars.is_empty():
+            player_car=personal_cars[0]
+            if saved_car_position.is_finite():
+                player_car.position=saved_car_position
+                player_car.rotation.y=saved_car_yaw
+            player_car.set_meta("kind","player_car")
+            player_car.set_meta("hint","Ta voiture magique")
+            player_car.set_meta("label",_label_3d(player_car,"TA VOITURE • CONDUIRE",2.4,Color("#dabaFF")))
+            register_interactable(player_car)
     var npc_pos: Vector3=builder.place(-4.0 if chapter==1 else 3.7,208.0 if chapter==1 else 283.0)
     if chapter==3: npc_pos=builder.place(-7,255)
     if chapter==4: npc_pos=builder.place(-18,193)
@@ -821,6 +835,10 @@ func _damage_player(n: int) -> void:
     if player_hp<=0: _respawn()
 
 func _respawn() -> void:
+    if player.is_driving():
+        player.leave_vehicle(spawn_position)
+        player_car.position=Vector3(5.5,.10,226)
+        player_car.rotation.y=0.0
     player.position=spawn_position
     player.velocity=Vector3.ZERO
     player_hp=max_health()
@@ -848,6 +866,9 @@ func _say(value: String,seconds: float=4.0) -> void:
 
 func _find_target() -> void:
     interact_target=null
+    if player.is_driving():
+        interact_target=player_car
+        return
     var best:=3.6
     for n in get_tree().get_nodes_in_group("interactables"):
         if not is_instance_valid(n) or not n.is_visible_in_tree() or n.is_queued_for_deletion(): continue
@@ -899,6 +920,7 @@ func _side_goal() -> String:
     return ["Retourner voir Eldrin","Libérer le crabe","Retourner voir le fantôme","Retourner voir l’architecte"][chapter-1]
 
 func _interaction_caption() -> String:
+    if player.is_driving(): return "SORTIR"
     if not is_instance_valid(interact_target): return "ATTRAPER"
     match str(interact_target.get_meta("kind","")):
         "npc": return "PARLER"
@@ -906,6 +928,7 @@ func _interaction_caption() -> String:
         "rescue","crab": return "LIBÉRER"
         "portal", "return_portal": return "PORTAIL"
         "city_object": return "EXAMINER"
+        "player_car": return "CONDUIRE"
     return "ATTRAPER"
 
 func _update_ui() -> void:
@@ -949,11 +972,14 @@ func _update_ui() -> void:
         quest_marker.hide()
     var caption:=_interaction_caption()
     if is_instance_valid(mobile_controls):
+        mobile_controls.set_driving(player.is_driving())
         mobile_controls.set_interaction(caption,is_instance_valid(interact_target))
         mobile_controls.set_attack_ready(is_instance_valid(_combat_target()) and attack_cooldown<=0)
     var attack_target:=_combat_target()
     interaction_panel.visible=message_time>0 or is_instance_valid(interact_target) or is_instance_valid(attack_target)
-    if message_time>0: interact_label.text=message
+    if player.is_driving():
+        interact_label.text="%d km/h • "%roundi(absf(player_car.speed)*3.6)+(message if message_time>0 else "Freine puis SORTIR • Les portails se traversent à pied.")
+    elif message_time>0: interact_label.text=message
     elif is_instance_valid(interact_target):
         interact_label.text=(("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir")))
     elif is_instance_valid(attack_target): interact_label.text=("F • " if not is_instance_valid(mobile_controls) else "")+"ATTAQUE — "+String(attack_target.name)
@@ -982,12 +1008,29 @@ func _update_gate() -> void:
 
 func interact() -> void:
     if transitioning: return
+    if player.is_driving():
+        if absf(player_car.speed)>1.0:
+            _say("Arrête la voiture avant de descendre.",2.0)
+            return
+        var ground: Vector3=player_car.safe_exit_position(player)
+        if not ground.is_finite():
+            _say("Pas de sortie sûre ici. Déplace la voiture.",2.5)
+            return
+        player.leave_vehicle(ground)
+        _say("Voiture garée. Tu peux reprendre ton exploration à pied.",2.5)
+        _find_target()
+        _save_progress()
+        _update_ui()
+        return
     _find_target()
     if interact_target==null:
         _say("Approche-toi de ton objectif.",1.6)
         return
     var n:=interact_target
     match str(n.get_meta("kind","")):
+        "player_car":
+            player.enter_vehicle(player_car)
+            _say("Joystick : avancer, reculer, tourner • FREIN • BOOST",4.0)
         "rescue":
             var id:=str(n.get_meta("id"))
             if id in rescued: return
@@ -1067,7 +1110,7 @@ func interact() -> void:
     _update_ui()
 
 func _combat_target() -> Node3D:
-    if not is_instance_valid(player): return null
+    if not is_instance_valid(player) or player.is_driving(): return null
     var best:=3.65
     var target: Node3D
     for n in get_tree().get_nodes_in_group("combat_targets"):
@@ -1079,7 +1122,7 @@ func _combat_target() -> Node3D:
     return target
 
 func attack() -> void:
-    if transitioning or attack_cooldown>0: return
+    if transitioning or attack_cooldown>0 or player.is_driving(): return
     var n:=_combat_target()
     if not is_instance_valid(n):
         player.play_attack(player.position+player.camera_basis()*Vector3(0,0,-1))
@@ -1121,6 +1164,11 @@ func attack() -> void:
     _update_ui()
 
 func _check_portal() -> void:
+    if player.is_driving():
+        portal_armed=false
+        return_portal_armed=false
+        prev_z=player.position.z
+        return
     if transitioning:
         prev_z=player.position.z
         return
@@ -1149,6 +1197,9 @@ func _arrival(index: int, from_later: bool) -> Vector3:
     return Vector3(0,5.25 if index==2 else .25,z)
 
 func _remember_chapter() -> void:
+    if chapter==4 and is_instance_valid(player_car):
+        saved_car_position=player_car.position
+        saved_car_yaw=player_car.rotation.y
     chapter_states[str(chapter)]={"quest":quest_started,"collected":collected.duplicate(),"side_done":side_done,"defeated":boss_defeated,"boss_hp":boss_hp,"finished":chapter_complete,"legacy_reward_unknown":legacy_side_reward_unknown}
 
 func _restore_chapter(index: int) -> void:
@@ -1249,15 +1300,27 @@ func _save_state(position: Vector3) -> void:
     cfg.set_value("chapter","hp",player_hp)
     cfg.set_value("chapter","position",position)
     cfg.set_value("chapter","finished",chapter_complete)
+    cfg.set_value("chapter","city_car_position",saved_car_position)
+    cfg.set_value("chapter","city_car_yaw",saved_car_yaw)
     cfg.set_value("chapter","cat_captured","1:chat" in rescued)
     cfg.save(SAVE_PATH)
 
 func _save_progress() -> void:
-    if is_instance_valid(player): _save_state(player.position)
+    if not is_instance_valid(player): return
+    var p:=player.position
+    if player.is_driving():
+        var safe: Vector3=player_car.safe_exit_position(player)
+        p=safe if safe.is_finite() else spawn_position
+    _save_state(p)
 
 func _load_state() -> void:
     var cfg:=ConfigFile.new()
     if cfg.load(SAVE_PATH)!=OK: return
+    var car_position=cfg.get_value("chapter","city_car_position",Vector3.INF)
+    var car_yaw=float(cfg.get_value("chapter","city_car_yaw",0.0))
+    if car_position is Vector3 and car_position.is_finite() and absf(car_position.x)<140 and absf(car_position.z)<254 and car_position.y>=-.2 and car_position.y<4 and is_finite(car_yaw):
+        saved_car_position=car_position
+        saved_car_yaw=car_yaw
     var schema:=int(cfg.get_value("chapter","schema",1))
     var old:=schema<2
     chapter=clampi(int(cfg.get_value("chapter","index",1)),1,PLAYABLE_CHAPTERS)

@@ -89,6 +89,10 @@ jobs:
           grep -q 'FOUR ANIMATED CITY CARS / YIELD FOR HERO / NO TRAFFIC ELSEWHERE PASS' /tmp/smoke.log
           grep -q 'RETURN PORTAL / COMPLETION EXPLORATION / PER-WORLD SAVE / NO DUPLICATE XP PASS' /tmp/smoke.log
           grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
+          XDG_DATA_HOME=/tmp/creatures-vehicle timeout 120 godot --headless --path . --script res://tests/player_vehicle.gd 2>&1 | tee /tmp/vehicle.log
+          grep -q 'PLAYER VEHICLE / MOUNT / TOUCH / DRIVE / STEER / REVERSE / BRAKE / DISMOUNT PASS' /tmp/vehicle.log
+          grep -q 'PLAYER VEHICLE / COLLISIONS / PORTAL SAFETY / PERSISTENT PARKING PASS' /tmp/vehicle.log
+          if grep -q 'SCRIPT ERROR' /tmp/vehicle.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-migration timeout 30 godot --headless --path . --script res://tests/save_migration.gd | tee /tmp/migration.log
           grep -q 'SCHEMA 2 TO 3 / PREVIOUS BOSSES AND RESCUES / CURRENT QUEST / NO DUPLICATE XP PASS' /tmp/migration.log
           if grep -q 'SCRIPT ERROR' /tmp/migration.log; then exit 1; fi
@@ -125,8 +129,8 @@ jobs:
           mkdir -p /tmp/ch4-qa build
           REQUIRE_CHAPTER_ASSETS=1 CH4_QA_DIR=/tmp/ch4-qa XDG_DATA_HOME=/tmp/creatures-render-ch4 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 180 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_chapter4.gd | tee /tmp/ch4-qa.log
           grep -q 'CHAPTER 4 VISUAL RENDER PASS 5 ANIMALS AND 3 PLANS' /tmp/ch4-qa.log
-          test "$(find /tmp/ch4-qa -name '*.png' | wc -l)" -eq 13
-          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.4.0.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch4-qa").glob("*.png")]; z.close()'
+          test "$(find /tmp/ch4-qa -name '*.png' | wc -l)" -eq 14
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.4.2.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch4-qa").glob("*.png")]; z.close()'
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -192,7 +196,7 @@ jobs:
             build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
             build/Preuves-visuelles-1.2.3.zip
             build/Preuves-visuelles-1.3.0.zip
-            build/Preuves-visuelles-1.4.0.zip
+            build/Preuves-visuelles-1.4.2.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -203,6 +207,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.4.2 : voiture personnelle pilotable dans la cité, quatre voitures autonomes conservées, frein, boost, marche arrière, collisions, sauvegarde du stationnement et portails à pied. Version 1.4.1 : portails de retour et circulation autonome.
             Version 1.4.0 : La cité magique (chapitre 4 jouable), cinq quartiers, cinq animaux GLB animés validés, trois plans distincts, architecte, marché, château, interactions, boss provisoire en attente de la décision de Yvane. Migration des sauvegardes 1.3.x.
             Version 1.3.1 : cimetière hanté facultatif caché près du cimetière du chapitre 3, portail accessible, lanternes et trois nouveaux GLB animés préparés pour le chapitre 4.
             Version 1.3.0 : troisième chapitre avec village abandonné, forêt hantée, cimetière, château, cinq créatures animées, boss fourni et quête des trois âmes. Transition réelle depuis le chapitre 2 et migration des sauvegardes. Dix chapitres prévus exactement.
@@ -215,6 +220,6 @@ jobs:
             ${{ env.APK }}.sha256
             build/Preuves-visuelles-1.2.3.zip
             build/Preuves-visuelles-1.3.0.zip
-            build/Preuves-visuelles-1.4.0.zip
+            build/Preuves-visuelles-1.4.2.zip
           fail_on_unmatched_files: true
           make_latest: true

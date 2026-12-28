@@ -88,6 +88,18 @@ func _test() -> void:
         cam.look_at(cam.position+Vector3(0,-3,-30))
         var img:=await _capture()
         img.save_png(folder+"/"+names[i]+".png")
+    var vehicle: Node3D=scene.player_car
+    var car_focus:=vehicle.global_position+Vector3(0,.8,0)
+    cam.position=car_focus+Vector3(5,3.8,-7)
+    cam.look_at(car_focus)
+    var visible_car:=await _capture()
+    vehicle.hide()
+    var hidden_car:=await _capture()
+    vehicle.show()
+    visible_car.save_png(folder+"/voiture-du-joueur.png")
+    var vehicle_pixels:=_pixels(visible_car,hidden_car)
+    print("CH4 PLAYER VEHICLE PIXELS ",vehicle_pixels)
+    if vehicle_pixels<100: failures+=1
     if failures>0 or targets.size()!=8:
         quit(1)
     else:

@@ -77,5 +77,9 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Les mondes déjà déverrouillés sont accessibles à nouveau par les portes physiques : retour à l’entrée des chapitres 2, 3 et 4, puis retour vers l’avant par la porte du boss vaincu. La progression, les animaux libérés, les gardiens vaincus, l’expérience et les quêtes sont mémorisés par monde (schéma 3, même fichier de sauvegarde).
 - Après le chapitre 4, « Continuer à explorer » laisse les portails utilisables. Aucune entrée anticipée dans le chapitre 5, encore non construit.
 - Migration des anciennes sauvegardes : le chapitre courant et les sauvetages globaux restent conservés ; les anciens états de quêtes facultatives qui n’étaient pas enregistrés ne déclenchent pas une éventuelle récompense XP en double.
-- Quatre voitures originales circulent sur les avenues du chapitre 4 uniquement. Elles roulent, tournent et freinent devant le héros ; circulation ambiante, pas de conduite par le joueur.
+- Quatre voitures originales circulent sur les avenues du chapitre 4 uniquement. Elles roulent, tournent et freinent devant le héros ; circulation ambiante conservée. Une cinquième voiture violette et dorée, réservée au héros, est garée près de l’entrée de la cité.
 - Rat guerrier : intégration automatique du GLB exact `assets/glb/rat guerrier boss du CH4 anime-compresse.glb` lorsqu’il est présent. Tant que le transfert depuis CHK n’a pas abouti, l’ancien gardien provisoire demeure explicitement identifié.
+
+## Version 1.4.2 — Voiture personnelle
+- Approcher puis CONDUIRE (E sur clavier). Joystick/ZQSD/flèches : accélérer, reculer, tourner ; FREIN (espace/Ctrl), BOOST (Maj), SORTIR (E), après arrêt. Caméra suiveuse, roues animées, collisions, vitesse affichée. Les quatre voitures autonomes cèdent aussi devant la voiture du joueur.
+- Stationnement persistant dans le chapitre 4; retour à pied après rechargement. Portails, combats et interactions de quête à pied. Aucun véhicule ajouté aux autres chapitres. Sauvegardes antérieures et signature Android conservées.

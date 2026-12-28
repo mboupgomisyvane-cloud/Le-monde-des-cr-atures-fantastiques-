@@ -324,7 +324,7 @@ func _test():
     var fourth=current_scene
     assert(fourth!=null and fourth.chapter==4 and fourth.xp==1740 and fourth.rescued.size()==15)
     assert(fourth.npc.name=="Architecte" and fourth.creatures.size()==5 and fourth.mushrooms.size()==3)
-    assert(fourth.return_portal.opened and get_nodes_in_group("city_cars").size()==4)
+    assert(fourth.return_portal.opened and get_nodes_in_group("city_cars").size()==4 and get_nodes_in_group("player_city_vehicle").size()==1)
     if ResourceLoader.exists(fourth.RAT_BOSS):
         assert(fourth.wolf.get_meta("source_glb","")==fourth.RAT_BOSS and not fourth.wolf.get_meta("provisional_model",false))
         var rat_ap: AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(fourth.wolf)
@@ -390,6 +390,8 @@ func _test():
     explore.pressed.emit()
     await process_frame
     assert(not fourth.transitioning and fourth.player.is_physics_processing())
+    fourth.player_car.position=Vector3(6.5,.1,212)
+    fourth.player_car.rotation.y=.4
     fourth.player.position=fourth.return_portal.position+Vector3(0,0,-2.0)
     fourth._check_portal()
     fourth.player.position=fourth.return_portal.position+Vector3(0,0,.35)
@@ -403,7 +405,7 @@ func _test():
     assert(revisited.chapter==3 and revisited.highest_chapter==4 and revisited.xp==2340)
     assert(revisited.rescue_count()==5 and revisited.boss_defeated and revisited.portal_open and revisited.side_done)
     assert(revisited.collected.size()==3 and not is_instance_valid(revisited.wolf) and revisited.wildlife.size()==5)
-    assert(get_nodes_in_group("city_cars").is_empty())
+    assert(get_nodes_in_group("city_cars").is_empty() and get_nodes_in_group("player_city_vehicle").is_empty())
     _near(revisited,revisited.npc)
     assert(revisited.xp==2340,"no duplicate reward")
     revisited.player.position=revisited.portal.position+Vector3(0,0,2.0)
@@ -418,6 +420,7 @@ func _test():
     assert(city_again.chapter==4 and city_again.chapter_complete and city_again.boss_defeated and city_again.portal_open)
     assert(city_again.rescued.size()==20 and city_again.xp==2340 and city_again.side_done and city_again.collected.size()==3)
     assert(not city_again.transitioning and get_nodes_in_group("city_cars").size()==4)
+    assert(city_again.player_car.position.distance_to(Vector3(6.5,.1,212))<.02 and absf(city_again.player_car.rotation.y-.4)<.02)
     print("RETURN PORTAL / COMPLETION EXPLORATION / PER-WORLD SAVE / NO DUPLICATE XP PASS")
     print("ALL CHAPTER TESTS PASS")
     quit()

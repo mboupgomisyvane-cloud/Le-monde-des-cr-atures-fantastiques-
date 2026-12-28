@@ -33,6 +33,49 @@ var mode := ""
 var attack_motion := 0.0
 var attack_yaw := 0.0
 var crouch_mix := 0.0
+var driving_vehicle: CharacterBody3D
+var walking_layer := 1
+var walking_mask := 1
+
+func is_driving() -> bool:
+    return is_instance_valid(driving_vehicle)
+
+func enter_vehicle(car: CharacterBody3D) -> void:
+    if is_driving(): return
+    driving_vehicle=car
+    walking_layer=collision_layer
+    walking_mask=collision_mask
+    collision_layer=0
+    collision_mask=0
+    velocity=Vector3.ZERO
+    if visual!=null: visual.hide()
+    if fallback_mesh!=null: fallback_mesh.hide()
+    global_position=car.global_position
+    yaw=car.rotation.y
+    pitch=-.29
+    camera_pivot.position.y=2.3
+    camera_pivot.rotation=Vector3(pitch,yaw,0)
+    var arm: SpringArm3D=camera_pivot.get_node("CameraArm")
+    arm.spring_length=8.5
+    arm.add_excluded_object(car.get_rid())
+    car.set_occupied(true)
+
+func leave_vehicle(ground: Vector3) -> void:
+    if not is_driving(): return
+    var arm: SpringArm3D=camera_pivot.get_node("CameraArm")
+    arm.remove_excluded_object(driving_vehicle.get_rid())
+    arm.spring_length=5.2
+    driving_vehicle.set_occupied(false)
+    driving_vehicle=null
+    global_position=ground
+    collision_layer=walking_layer
+    collision_mask=walking_mask
+    velocity=Vector3.ZERO
+    crouched=false
+    jump_buffer=0.0
+    coyote=0.0
+    if visual!=null: visual.show()
+    elif fallback_mesh!=null: fallback_mesh.show()
 
 func _ready() -> void:
     floor_snap_length = 0.25
@@ -104,6 +147,16 @@ func _physics_process(delta: float) -> void:
             input_dir = analog
     var wants_crouch: bool = Input.is_action_pressed("crouch") or (is_instance_valid(mobile) and mobile.held("crouch"))
     var wants_sprint: bool = Input.is_action_pressed("sprint") or (is_instance_valid(mobile) and mobile.held("sprint"))
+    if is_driving():
+        var brake: bool = wants_crouch or Input.is_action_pressed("jump") or (is_instance_valid(mobile) and mobile.held("jump"))
+        if is_instance_valid(mobile): mobile.consume_jump()
+        var old_yaw:=driving_vehicle.rotation.y
+        driving_vehicle.drive(input_dir,brake,wants_sprint,delta)
+        global_position=driving_vehicle.global_position
+        yaw+=angle_difference(old_yaw,driving_vehicle.rotation.y)
+        camera_pivot.rotation.y=lerp_angle(camera_pivot.rotation.y,yaw,1.0-exp(-16.0*delta))
+        camera_pivot.rotation.x=lerpf(camera_pivot.rotation.x,pitch,1.0-exp(-16.0*delta))
+        return
     var wants_jump: bool = Input.is_action_just_pressed("jump")
     if is_instance_valid(mobile) and mobile.consume_jump():
         wants_jump = true

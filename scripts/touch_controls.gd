@@ -20,6 +20,12 @@ var camera_delta := Vector2.ZERO
 var attack_ready := false
 var interaction_caption := "ATTRAPER"
 var interaction_ready := false
+var driving := false
+
+func set_driving(value: bool) -> void:
+    if driving==value: return
+    driving=value
+    clear_all()
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -40,7 +46,7 @@ func _layout() -> void:
     queue_redraw()
 
 func control_count() -> int:
-    return 1 + button_centers.size()
+    return 4 if driving else 1 + button_centers.size()
 
 func movement_vector() -> Vector2:
     var magnitude := stick.length()
@@ -128,6 +134,7 @@ func on_touch(index: int, point: Vector2, pressed: bool, canceled: bool = false)
         _move_stick(point)
         return true
     for action in button_centers:
+        if driving and action in ["attack","crouch"]: continue
         if point.distance_to(button_centers[action]) <= BUTTON_RADIUS + 10.0:
             fingers[index] = action
             if action == "jump":
@@ -173,6 +180,7 @@ func _draw() -> void:
     draw_circle(knob, STICK_RADIUS, Color(0.58, 0.80, 0.96, 0.90) if joystick_finger >= 0 else Color(0.36, 0.56, 0.73, 0.88))
     draw_arc(knob, STICK_RADIUS, 0.0, TAU, 48, Color(0.93, 0.97, 1.0, 0.85), 2.5, true)
     for action in button_centers:
+        if driving and action in ["attack","crouch"]: continue
         var center: Vector2 = button_centers[action]
         var tint: Color = PALETTE[action]
         var active := held(action)
@@ -185,7 +193,10 @@ func _draw() -> void:
         draw_arc(center, BUTTON_RADIUS, 0.0, TAU, 48, tint.lightened(0.45), 3.4, true)
         var icon_color := Color("#27203b") if action == "jump" else Color.WHITE
         var mid := center + Vector2(0, -13)
-        if action == "jump":
+        if action == "jump" and driving:
+            draw_rect(Rect2(mid-Vector2(12,13),Vector2(24,26)),icon_color,false,4)
+            draw_line(mid+Vector2(-7,0),mid+Vector2(7,0),icon_color,3,true)
+        elif action == "jump":
             draw_line(mid + Vector2(0, 13), mid + Vector2(0, -15), icon_color, 5, true)
             draw_line(mid + Vector2(-13, -2), mid + Vector2(0, -15), icon_color, 5, true)
             draw_line(mid + Vector2(13, -2), mid + Vector2(0, -15), icon_color, 5, true)
@@ -204,5 +215,7 @@ func _draw() -> void:
             draw_circle(mid + Vector2(2, -13), 6.0, icon_color)
             draw_polyline(PackedVector2Array([mid + Vector2(2, -6), mid + Vector2(-8, 3), mid + Vector2(10, 7), mid + Vector2(4, 18)]), icon_color, 4.0, true)
         var caption: String = interaction_caption if action == "interact" else CAPTIONS[action]
+        if driving and action=="jump": caption="FREIN"
+        if driving and action=="sprint": caption="BOOST"
         var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
         draw_string(font, center + Vector2(-width * 0.5, 28), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, icon_color)

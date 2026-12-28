@@ -1,6 +1,7 @@
 extends Node3D
-## Four low-poly enchanted motorcars on the chapter 4 paved avenues only.
-## Original geometry; not player vehicles. Brake for the hero, keep lanes open.
+## Four autonomous enchanted motorcars and a separate drivable vehicle, chapter 4 only.
+const PlayerVehicle = preload("res://scripts/player_vehicle.gd")
+var player_car: CharacterBody3D
 const SPEED := 7.0
 const ROUTE := [Vector3(4,.10,126),Vector3(4,.10,-126),Vector3(38,.10,-126),Vector3(38,.10,126)]
 var cars: Array[Dictionary]=[]
@@ -23,6 +24,10 @@ func _ready() -> void:
         car.distance=distance
         car.speed=SPEED
         cars.append(car)
+    player_car=PlayerVehicle.new()
+    var personal:=_make_car(Color("#7353bf"),4,player_car)
+    player_car.position=Vector3(5.5,.10,226)
+    player_car.configure(personal.wheels,personal.collision)
 
 func _mat(key: String,c: Color,metal:=0.0,rough:=.55,glow:=0.0) -> StandardMaterial3D:
     if shared.has(key): return shared[key]
@@ -72,11 +77,15 @@ func _hull(parent: Node3D,sections: Array,mat: Material) -> void:
     st.generate_normals()
     _mesh(parent,st.commit(),Vector3.ZERO,mat)
 
-func _make_car(color: Color,index: int) -> Dictionary:
-    var body:=AnimatableBody3D.new()
-    body.name="Voiture magique %d"%(index+1)
-    body.add_to_group("city_cars")
-    body.sync_to_physics=false
+func _make_car(color: Color,index: int,custom_body: CharacterBody3D=null) -> Dictionary:
+    var body: PhysicsBody3D=custom_body if custom_body!=null else AnimatableBody3D.new()
+    if custom_body==null:
+        body.name="Voiture magique %d"%(index+1)
+        body.add_to_group("city_cars")
+        body.sync_to_physics=false
+    else:
+        body.name="Voiture du joueur"
+        body.add_to_group("player_city_vehicle")
     add_child(body)
     var paint:=_mat("paint"+str(index),color,.55,.31)
     # Winding-independent panels on the custom section mesh.
@@ -133,7 +142,7 @@ func _make_car(color: Color,index: int) -> Dictionary:
     collision.shape=shape
     collision.position.y=.83
     body.add_child(collision)
-    return {"body":body,"wheels":wheels,"distance":0.0,"speed":0.0}
+    return {"body":body,"wheels":wheels,"collision":collision,"distance":0.0,"speed":0.0}
 
 func _pose(distance: float) -> Transform3D:
     var d:=fposmod(distance,total_length)
@@ -158,6 +167,9 @@ func _physics_process(delta: float) -> void:
             var diff:=body.to_local(hero.global_position)
             # Yield before contact when the hero crosses or stands in this lane.
             halt=absf(diff.x)<2.9 and absf(diff.z)<8.6 and absf(diff.y)<3.0
+        if is_instance_valid(player_car):
+            var car_diff:=body.to_local(player_car.global_position)
+            if absf(car_diff.x)<3.0 and car_diff.z>-12.0 and car_diff.z<3.7 and absf(car_diff.y)<2.5: halt=true
         for j in range(cars.size()):
             if i==j: continue
             var gap:=fposmod(float(cars[j].distance)-float(car.distance),total_length)
