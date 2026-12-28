@@ -63,3 +63,12 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Nouveau cimetière hanté facultatif, derrière le côté sud-est du cimetière principal (chapitre 3), sans nouveau marqueur ni modification de la quête des trois âmes. Portail ouvert, collisions des murs et tombes, lanternes animées.
 - Trois modèles animés préparés pour le futur chapitre 4 : renard runique, cerf de cristal, caméléon enchanté. Cinq animations chacun. Le chapitre 4 n’est pas encore ouvert.
 - Les quatre GLB Meshopt sont stockés sous 10 Mo et décodés sans perte à l’import. Le test secret_cemetery vérifie les collisions, le chemin et les animations.
+
+## Version 1.4.0 — La cité magique (chapitre 4)
+- Carte semi-ouverte de 288 × 520 m : place centrale et fontaine animée, marché et boutiques accessibles, quartier résidentiel, quartier des tours et château avec cour de combat ouverte.
+- Les cinq animaux validés par Yvane : chien angélique, paon enchanté, renard runique, cerf de cristal, caméléon enchanté. GLB originaux animés, humains comme gardiens.
+- Mission secondaire **Les plans disparus** : l’architecte lance la quête ; trois plans indépendants issus du GLB fourni (un sur la place, un au marché, un près des tours), retour à l’architecte ; +100 XP. Interactions avec fontaine, marché, quartiers et château.
+- Transition jouable depuis le chapitre 3. Sauvegardes des versions antérieures et progression conservées ; quatre chapitres jouables sur dix.
+- Le modèle véritable de l’architecte existe dans le gestionnaire CHK ; en attendant son import, un PNJ animé provisoire assure la mission. Le gardien de combat du château est également provisoire : identité et GLB définitifs à valider par Yvane.
+- Architecture instanciée avec collisions structurelles et sol pavé ; les nouveaux GLB compressés restent sous 25 Mo et sont décodés sans modification des données avant import Godot.
+- Test automatisé des quatre chapitres, de la mission des trois plans, des cinq sauvetages, de la victoire et de la sauvegarde ; preuve visuelle des 5 modèles, 3 objets et 5 districts en CI.

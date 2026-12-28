@@ -78,6 +78,16 @@ static func play_preferred(anim: AnimationPlayer, candidates: Array, fallback: b
                 break
         if target != "":
             break
+    if target == "":
+        var synonyms: Dictionary={"idle":["repos","observation"],"walk":["marche"],"run":["course","galop"],"fly":["vol"],"hover":["levitation"],"attack":["attaque"]}
+        for term in candidates:
+            for synonym in synonyms.get(String(term),[]):
+                for clip in names:
+                    if String(clip).to_lower().contains(synonym):
+                        target=String(clip)
+                        break
+                if target!="": break
+            if target!="": break
     if target == "" and fallback:
         for clip in names:
             if String(clip).to_lower() != "reset":

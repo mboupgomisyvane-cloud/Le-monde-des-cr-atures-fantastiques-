@@ -311,8 +311,54 @@ func _test():
     third._check_portal()
     third.player.position=third.portal.position+Vector3(0,0,-.35)
     third._check_portal()
-    assert(third.chapter_complete)
-    assert(cfg.load(third.SAVE_PATH)==OK and cfg.get_value("chapter","index")==3)
+    assert(third.transitioning)
+    assert(cfg.load(third.SAVE_PATH)==OK and cfg.get_value("chapter","index")==4)
     print("CHAPTER 3 / FOUR ZONES / FIVE RESCUES / THREE SOULS / BOSS / SAVE PASS")
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=third: break
+    await process_frame
+    var fourth=current_scene
+    assert(fourth!=null and fourth.chapter==4 and fourth.xp==1740 and fourth.rescued.size()==15)
+    assert(fourth.npc.name=="Architecte" and fourth.creatures.size()==5 and fourth.mushrooms.size()==3)
+    assert(fourth.get_tree().get_nodes_in_group("interactables").size()>=15)
+    for z in [230,192,132,90,44,5,-45,-120,-165,-210,-244]:
+        fourth.player.position=Vector3(0,.35,z)
+        fourth.player.velocity=Vector3.ZERO
+        for i in range(30): await physics_frame
+        assert(fourth.player.is_on_floor(),"city road collision "+str(z))
+    if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
+        for animal in fourth.creatures:
+            var model: Node3D=animal.get_meta("model")
+            assert(model.name=="ModeleGLB")
+            var ap: AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(model)
+            assert(ap!=null and ap.get_animation_list().size()>0)
+        for plan in fourth.mushrooms:
+            assert(plan.has_node("ModeleGLB") and plan.has_meta("plan_bone"))
+            var sk: Skeleton3D=plan.find_children("*","Skeleton3D",true,false)[0]
+            assert(sk.find_bone("Plan_"+str(plan.get_meta("plan_bone")))>=0)
+        print("FIVE CHAPTER 4 ANIMATED GLBS / THREE ORIGINAL PLAN BONES PASS")
+    _near(fourth,fourth.mushrooms[0])
+    assert(fourth.collected.is_empty())
+    _near(fourth,fourth.npc)
+    for plan in fourth.mushrooms: _near(fourth,plan)
+    assert(fourth.collected.size()==3 and fourth._side_objective()==fourth.npc)
+    assert("architecte" in fourth._side_goal())
+    _near(fourth,fourth.npc)
+    assert(fourth.side_done and fourth.xp==1840)
+    for animal in fourth.creatures: _defeat_guard(fourth,animal)
+    assert(fourth.rescue_count()==5 and fourth.rescued.size()==20 and fourth.xp==2340)
+    for i in range(20):
+        if fourth.boss_defeated: break
+        fourth.attack_cooldown=0
+        _attack_near(fourth,fourth.wolf)
+    assert(fourth.boss_defeated and fourth.portal_open)
+    fourth.player.position=fourth.portal.position+Vector3(0,0,2.0)
+    fourth._check_portal()
+    fourth.player.position=fourth.portal.position+Vector3(0,0,-.35)
+    fourth._check_portal()
+    assert(fourth.chapter_complete)
+    assert(cfg.load(fourth.SAVE_PATH)==OK and cfg.get_value("chapter","index")==4)
+    print("CHAPTER 4 / CITY / FIVE RESCUES / THREE PLANS / BOSS / SAVE PASS")
     print("ALL CHAPTER TESTS PASS")
     quit()

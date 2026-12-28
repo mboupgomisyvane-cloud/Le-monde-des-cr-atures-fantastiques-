@@ -3,6 +3,7 @@ extends RefCounted
 const FAUNA := "res://assets/faune/"
 const Models = preload("res://scripts/model_assets.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
+const Chapter4 = preload("res://scripts/chapter4_world.gd")
 var world: Node3D
 var chapter := 1
 var rng := RandomNumberGenerator.new()
@@ -33,16 +34,21 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         spawn = Vector3(0,5.25,300)
         exit = Vector3(0,5,-300)
         _river()
-    else:
+    elif ch == 3:
         spawn = Vector3(0,.25,274)
         exit = Vector3(0,0,-286)
         Chapter3.new().build(self)
+    else:
+        spawn=Vector3(0,.25,230)
+        exit=Vector3(0,0,-244)
+        Chapter4.new().build(self)
     if ch<3: _fauna()
 
 func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
 
 func height_at(x: float, z: float) -> float:
+    if chapter == 4: return 0.0
     if chapter == 3:
         # Keep gateways, village, cemetery and castle traversable; rolling ground only in the woods.
         if z < -20.0 or z > 136.0: return 0.0
@@ -86,6 +92,10 @@ func _environment() -> void:
         sky.ground_bottom_color=Color("#16202e")
         sky.ground_horizon_color=Color("#2b3d58")
         sky.sun_angle_max=0.0
+    if chapter==4:
+        sky.sky_top_color=Color("#294d83")
+        sky.sky_horizon_color=Color("#e5bcb1")
+        sky.ground_bottom_color=Color("#414a66")
     e.sky.sky_material = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color("#c1d9e3")
@@ -100,6 +110,11 @@ func _environment() -> void:
         e.fog_light_color=Color("#435775")
         e.fog_density=.009
         e.fog_sky_affect=.25
+    if chapter==4:
+        e.ambient_light_color=Color("#d3dcf9")
+        e.ambient_light_energy=.90
+        e.fog_light_color=Color("#a5a9c5")
+        e.fog_density=.0027
     env.environment = e
     world.add_child(env)
     var sun := DirectionalLight3D.new()
@@ -204,6 +219,8 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
                     var soil:=Color("#343e49") if p.y>136 or p.y<-160 else (Color("#253b3a") if p.y>-20 else Color("#42444e"))
                     c=soil.lerp(Color("#727886"),.30*clampf(n+.5,0,1))
                     c=c.lerp(Color("#727681"),1.0-smoothstep(3.0,8.0,absf(p.x)))
+                elif chapter==4:
+                    c=Color("#6f7880").lerp(Color("#b0a7a3"),clampf(n+.5,0,1)*.35)
                 else:
                     c = Color("#ad9a6a").lerp(Color("#386b4d"),smoothstep(49.0,67.0,absf(p.x)))
                     c = c.lerp(Color("#61727c"),smoothstep(80.0,110.0,absf(p.x)))

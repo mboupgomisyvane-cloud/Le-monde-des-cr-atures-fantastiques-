@@ -10,9 +10,9 @@ const SAVE_PATH := "user://chapter1.cfg"
 const XP_PER_RESCUE := 100
 const XP_PER_LEVEL := 200
 const RES := "res://assets/rescue/"
-const NAMES := ["La forêt des murmures","La rivière éternelle","Les quatre lieux hantés"]
+const NAMES := ["La forêt des murmures","La rivière éternelle","Les quatre lieux hantés","La cité magique"]
 const MAX_CHAPTERS := 10
-const PLAYABLE_CHAPTERS := 3
+const PLAYABLE_CHAPTERS := 4
 const CH3 := "res://assets/glb/"
 var chapter := 1
 var xp := 0
@@ -128,6 +128,13 @@ func _layout() -> Array[Dictionary]:
             {"id":"corbeau","name":"Corbeau des ombres","x":-48.0,"z":-3.0,"model":CH3+"corbeau des ombres CH3.glb","height":1.45,"color":Color("#c5afff"),"clue":"Lisière de la forêt"},
             {"id":"araignee","name":"Araignée hantée","x":34.0,"z":-91.0,"model":CH3+"l'araignée hante CH 3.glb","height":1.35,"color":Color("#c699ff"),"clue":"Immense cimetière"},
             {"id":"licorne","name":"Licorne sombre","x":-55.0,"z":-143.0,"model":CH3+"licorne sombre CH3.glb","height":2.5,"color":Color("#9ba6ee"),"clue":"Cimetière, chemin du château"}]
+    if chapter==4:
+        return [
+            {"id":"chien_angelique","name":"Chien angélique","x":-36.0,"z":160.0,"model":CH3+"CH4-Chien-Angelique-Anime-Sans-Perte.glb","height":1.55,"color":Color("#fff3c8"),"clue":"Place centrale"},
+            {"id":"paon_enchante","name":"Paon enchanté","x":48.0,"z":90.0,"model":CH3+"CH4-Paon-Enchante-Anime-Sans-Perte.glb","height":2.0,"color":Color("#81dfd9"),"clue":"Quartier commerçant"},
+            {"id":"renard_runique","name":"Renard runique","x":-53.0,"z":18.0,"model":CH3+"CH4-Renard-Runique-Anime.glb","height":1.5,"color":Color("#ffac69"),"clue":"Quartier résidentiel"},
+            {"id":"cerf_cristal","name":"Cerf de cristal","x":58.0,"z":-53.0,"model":CH3+"CH4-Cerf-de-Cristal-Anime.glb","height":2.5,"color":Color("#adf6ff"),"clue":"Quartier des tours"},
+            {"id":"cameleon_enchante","name":"Caméléon enchanté","x":-38.0,"z":-112.0,"model":CH3+"CH4-Cameleon-Enchante-Anime.glb","height":1.4,"color":Color("#aef59b"),"clue":"Avenue du château"}]
     return [
         {"id":"pingouin","name":"Pingouin sauteur","x":-7.5,"z":224.0,"model":RES+"pingouin.glb","height":1.3,"color":Color("#b4efff"),"clue":"Premier belvédère"},
         {"id":"hippopotame","name":"Hippopotame","x":7.5,"z":118.0,"model":RES+"hippopotame.glb","height":2.0,"color":Color("#b3a5f2"),"clue":"Piliers des eaux calmes","aquatic":true},
@@ -146,11 +153,14 @@ func _build_world() -> void:
         occupied.append_array([Vector3(0,0,230),Vector3(-4,0,208),Vector3(0,0,-230),Vector3(0,0,-207),Vector3(-48,0,125),Vector3(60,0,-25)])
     elif chapter==3:
         occupied.append_array([Vector3(0,0,274),Vector3(-7,0,255),Vector3(-33,0,162),Vector3(34,0,28),Vector3(-33,0,-114),Vector3(0,0,-237),Vector3(0,0,-286)])
+    elif chapter==4:
+        occupied.append_array([Vector3(0,0,230),Vector3(-18,0,193),Vector3(18,0,172),Vector3(-57,0,72),Vector3(50,0,-87),Vector3(0,0,-210),Vector3(0,0,-244)])
     builder=WorldBuilder.new()
     builder.build(world_root,chapter,occupied)
     spawn_position=builder.spawn
     var npc_pos: Vector3=builder.place(-4.0 if chapter==1 else 3.7,208.0 if chapter==1 else 283.0)
     if chapter==3: npc_pos=builder.place(-7,255)
+    if chapter==4: npc_pos=builder.place(-18,193)
     _make_npc(npc_pos)
     for data in layout:
         _make_rescue(data)
@@ -182,14 +192,21 @@ func _build_world() -> void:
         _make_enemy(Vector3(-2,5,66),"Gardien du pont",false)
         _make_enemy(Vector3(2,5,-145),"Sentinelle des courants",false)
         boss_origin=Vector3(0,5,-269)
-    else:
+    elif chapter==3:
         _make_pickup(builder.place(-33,162),1)
         _make_pickup(builder.place(34,28),2)
         _make_pickup(builder.place(-33,-114),3)
         _make_enemy(builder.place(12,65),"Sentinelle de la forêt",false)
         _make_enemy(builder.place(-9,-125),"Gardien du cimetière",false)
         boss_origin=builder.place(0,-237)
-    if not boss_defeated: _make_enemy(boss_origin,["Loup des ténèbres","Requin démentelé","Boss du château"][chapter-1],true)
+    else:
+        _make_pickup(builder.place(18,172),1)
+        _make_pickup(builder.place(-57,72),2)
+        _make_pickup(builder.place(50,-87),3)
+        _make_enemy(builder.place(-15,49),"Sentinelle de la cité",false)
+        _make_enemy(builder.place(15,-128),"Gardien du château",false)
+        boss_origin=builder.place(0,-210)
+    if not boss_defeated: _make_enemy(boss_origin,["Loup des ténèbres","Requin démentelé","Boss du château","Gardien du château (provisoire)"][chapter-1],true)
     portal=PortalScript.new()
     portal.position=builder.exit
     add_child(portal)
@@ -209,14 +226,14 @@ func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float,
         model=Visuals.build(parent,kind,height)
     else:
         parent.set_meta("source_glb",path)
-        if chapter==3:
+        if chapter>=3:
             var ap:=Models.animation_player(model)
             if ap!=null:
                 for clip in ap.get_animation_list():
                     var lower:=String(clip).to_lower()
-                    if lower.contains("loop") or lower in ["idle","walk","run","fly","hover","flap","glide","sleep"]:
+                    if lower.contains("loop") or lower in ["idle","walk","run","fly","hover","flap","glide","sleep","repos","marche","course","vol","levitation"]:
                         ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
-                Models.play_preferred(ap,["idle","hover","loop"])
+                Models.play_preferred(ap,["idle","repos","hover","loop","levitation"])
     return model
 
 func _label_3d(parent: Node3D,caption: String,y: float=2.4,color: Color=Color("#fff0b0")) -> Label3D:
@@ -238,10 +255,14 @@ func _mat(node: MeshInstance3D,color: Color) -> void:
 
 func _make_npc(p: Vector3) -> void:
     npc=Node3D.new()
-    npc.name=["Eldrin","Fée des eaux","Fantôme mystérieux"][chapter-1]
+    npc.name=["Eldrin","Fée des eaux","Fantôme mystérieux","Architecte"][chapter-1]
     npc.position=p
     add_child(npc)
-    _attach_or_fallback(npc,Models.QUEST_NPC if chapter==1 else (RES+"fee.glb" if chapter==2 else CH3+"Fantome-Mysterieux-CH3-Anime-Optimise.glb"),"hero",1.8)
+    var npc_path: String=[Models.QUEST_NPC,RES+"fee.glb",CH3+"Fantome-Mysterieux-CH3-Anime-Optimise.glb",CH3+"CH4-Architecte.glb"][chapter-1]
+    if chapter==4 and not ResourceLoader.exists(npc_path):
+        npc_path="res://assets/guards/gardien-forestier.glb"
+        npc.set_meta("provisional_model",true)
+    _attach_or_fallback(npc,npc_path,"hero",1.8)
     npc.set_meta("kind","npc")
     npc.set_meta("hint",npc.name+" — quête secondaire")
     register_interactable(npc)
@@ -319,7 +340,7 @@ func _make_rescue(data: Dictionary) -> void:
 
 func _make_pickup(p: Vector3,id: int) -> void:
     var n:=Node3D.new()
-    n.name=["Champignon ","Orbe bleue ","Âme fantomatique "][chapter-1]+str(id)
+    n.name=["Champignon ","Orbe bleue ","Âme fantomatique ","Plan disparu "][chapter-1]+str(id)
     n.position=p
     add_child(n)
     if chapter==1:
@@ -343,6 +364,26 @@ func _make_pickup(p: Vector3,id: int) -> void:
         ring.material_override=Visuals.material(Color("#6bdfff"),1.4)
         ring.position.y=.15
         n.add_child(ring)
+    elif chapter==4:
+        var plan:=_attach_or_fallback(n,CH3+"CH4-Plans-Disparus-Animes-Sans-Perte.glb","hero",.85,3.8,3.8)
+        plan.position.y=.55
+        # The supplied rig contains 3 independent bones, one per plan.
+        # Move the two unused bones below the terrain while retaining the selected animation.
+        var skeletons:=plan.find_children("*","Skeleton3D",true,false)
+        if not skeletons.is_empty():
+            var sk:=skeletons[0] as Skeleton3D
+            for i in range(1,4):
+                var bone:=sk.find_bone("Plan_"+str(i))
+                if bone<0: continue
+                if i!=id:
+                    sk.set_bone_global_pose_override(bone,Transform3D(Basis.from_scale(Vector3.ONE*.0001),sk.get_bone_global_pose(bone).origin),1.0,true)
+            n.set_meta("plan_bone",id)
+        var ap:=Models.animation_player(plan)
+        if ap!=null:
+            for clip in ap.get_animation_list():
+                if String(clip).to_lower().contains("levitation"):
+                    ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+            Models.play_preferred(ap,["levitation"])
     else:
         if ResourceLoader.exists(RES+"orbes.glb"):
             var pack:=load(RES+"orbes.glb") as PackedScene
@@ -375,6 +416,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
     add_child(n)
     var model_path: String=Models.BOSS if chapter==1 and boss else ("res://assets/glb/requin dementelé boss du CH2.glb" if chapter==2 and boss else RES+"loup.glb")
     if chapter==3 and boss: model_path=CH3+"boss du CH 3.glb"
+    if chapter==4 and boss: model_path="res://assets/guards/garde-capitaine.glb"
     var model: Node3D
     if not boss:
         # Humans guard the captives and patrol; animal bosses remain as designed by Yvane.
@@ -382,7 +424,8 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
         model=_attach_or_fallback(n,"res://assets/guards/"+variant+".glb","hero",1.82 if guard_id!="" else 1.77)
         n.set_meta("human_guard",true)
     else:
-        model=_attach_or_fallback(n,model_path,"requin" if chapter==2 else "gardien",4.0 if chapter==3 else 3.0)
+        model=_attach_or_fallback(n,model_path,"requin" if chapter==2 else "gardien",4.0 if chapter==3 else (3.4 if chapter==4 else 3.0))
+    if chapter==4 and boss: n.set_meta("provisional_model",true)
     if guard_id!="":
         # Red seal identifies hostile guards independently of the creature's own color.
         var ring:=MeshInstance3D.new()
@@ -671,9 +714,9 @@ func _enemy_tick(delta: float) -> void:
                 wolf.position+=diff.normalized()*delta*(1.9+minf(1.0,enemy_level()*.05))
                 if chapter!=2: wolf.position.y=builder.height_at(wolf.position.x,wolf.position.z)
                 else: wolf.position.x=clampf(wolf.position.x,-4.5,4.5)
-            if chapter==3:
+            if chapter>=3:
                 wolf.position.x=clampf(wolf.position.x,-14.0,14.0)
-                wolf.position.z=clampf(wolf.position.z,-256.0,-210.0)
+                wolf.position.z=clampf(wolf.position.z,-256.0,-210.0) if chapter==3 else clampf(wolf.position.z,-235.0,-184.0)
                 var ap:=Models.animation_player(wolf.get_meta("model"))
                 if ap!=null and not boss_windup:
                     Models.play_preferred(ap,["walk","run"] if diff.length()>2.1 and diff.length()<14 else ["idle"])
@@ -681,12 +724,12 @@ func _enemy_tick(delta: float) -> void:
             if diff.length()<3.0 and wolf_cooldown<=0:
                 if not boss_windup:
                     boss_windup=true
-                    if chapter==3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["roar","attack_melee","attack"])
+                    if chapter>=3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["roar","attack_melee","attack"])
                     wolf_cooldown=.72
                     _say("Le gardien prépare une attaque — recule ou saute !",1.0)
                 else:
                     boss_windup=false
-                    if chapter==3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["attack_melee","attack","claw"])
+                    if chapter>=3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["attack_melee","attack","claw"])
                     wolf_cooldown=maxf(1.2,2.1-enemy_level()*.04)
                     if diff.length()<2.7 and player.is_on_floor(): _damage_player(1)
             elif boss_windup and diff.length()>=3.0 and wolf_cooldown<=0:
@@ -833,8 +876,8 @@ func _side_goal() -> String:
     if side_done: return "✓ Mission secondaire accomplie"
     if not quest_started: return "Secondaire : parler à "+npc.name
     var needed:=2 if chapter==1 else 3
-    if collected.size()<needed: return ["Champignons","Orbes bleues","Les âmes perdues"][chapter-1]+" : %d / %d"%[collected.size(),needed]
-    return ["Retourner voir Eldrin","Libérer le crabe","Retourner voir le fantôme"][chapter-1]
+    if collected.size()<needed: return ["Champignons","Orbes bleues","Les âmes perdues","Les plans disparus"][chapter-1]+" : %d / %d"%[collected.size(),needed]
+    return ["Retourner voir Eldrin","Libérer le crabe","Retourner voir le fantôme","Retourner voir l’architecte"][chapter-1]
 
 func _interaction_caption() -> String:
     if not is_instance_valid(interact_target): return "ATTRAPER"
@@ -843,6 +886,7 @@ func _interaction_caption() -> String:
         "pickup": return "RAMASSER"
         "rescue","crab": return "LIBÉRER"
         "portal": return "PORTAIL"
+        "city_object": return "EXAMINER"
     return "ATTRAPER"
 
 func _update_ui() -> void:
@@ -943,10 +987,12 @@ func interact() -> void:
                 var ghost_ap:=Models.animation_player(npc)
                 if ghost_ap!=null:
                     Models.play_preferred(ghost_ap,["remerciement"] if collected.size()==3 else ["dialogue"])
+                    var ghost_ref: WeakRef=weakref(ghost_ap)
                     get_tree().create_timer(3.0).timeout.connect(func():
-                        if is_instance_valid(ghost_ap): Models.play_preferred(ghost_ap,["idle"]))
+                        var ap: AnimationPlayer=ghost_ref.get_ref() as AnimationPlayer
+                        if is_instance_valid(ap): Models.play_preferred(ap,["idle"]))
             quest_started=true
-            if side_done: _say("Merci, aventurier. Les trois âmes sont réunies." if chapter==3 else "Merci, aventurier. La rivière et la forêt se souviennent de toi.")
+            if side_done: _say("Merci, les plans de la ville sont réunis." if chapter==4 else ("Merci, aventurier. Les trois âmes sont réunies." if chapter==3 else "Merci, aventurier. La rivière et la forêt se souviennent de toi."))
             elif chapter==1 and collected.size()==2:
                 side_done=true
                 _gain_xp(40)
@@ -957,6 +1003,11 @@ func interact() -> void:
                 _gain_xp(100)
                 _say("Les âmes perdues : les trois âmes sont réunies ! Mission accomplie. +100 XP")
             elif chapter==3: _say("Fantôme mystérieux : retrouve les trois âmes perdues. C'est facultatif.")
+            elif chapter==4 and collected.size()==3:
+                side_done=true
+                _gain_xp(100)
+                _say("Les plans disparus : les trois plans sont réunis ! Mission accomplie. +100 XP")
+            elif chapter==4: _say("Architecte : retrouve exactement trois plans perdus dans les quartiers, puis rapporte-les-moi.")
             else: _say("Fée : retrouve les trois orbes bleues puis libère le crabe. C'est facultatif.")
         "pickup":
             if not quest_started:
@@ -978,6 +1029,13 @@ func interact() -> void:
             _release_crab()
             _gain_xp(100)
             _say("Crabe libéré ! Mission secondaire accomplie. +100 XP.")
+        "city_object":
+            if n.has_meta("magic_light"):
+                var magic: OmniLight3D=n.get_meta("magic_light")
+                magic.visible=not magic.visible
+                _say("Lumière de la fontaine "+("activée." if magic.visible else "désactivée."),3.0)
+            else:
+                _say(str(n.get_meta("description","Objet de la cité.")),4.0)
         "portal":
             if portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
             else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
@@ -1065,7 +1123,7 @@ func _finish_chapter() -> void:
         boss_hp=0
         chapter_complete=false
         player_hp=max_health()
-        _save_state(Vector3(0,5.25,300) if chapter==2 else Vector3(0,.25,274))
+        _save_state(Vector3(0,5.25,300) if chapter==2 else (Vector3(0,.25,274) if chapter==3 else Vector3(0,.25,230)))
         Updater.resume_game=true
         get_tree().call_deferred("reload_current_scene")
     else:
@@ -1146,8 +1204,8 @@ func _load_state() -> void:
         if p is Vector3 and p.is_finite() and absf(p.x)<144 and absf(p.z)<320 and p.y>=-5:
             saved_position=p
 
-    if chapter==2 and chapter_complete and boss_defeated:
-        chapter=3
+    if chapter in [2,3] and chapter_complete and boss_defeated:
+        chapter+=1
         quest_started=false
         side_done=false
         collected.clear()
@@ -1156,4 +1214,4 @@ func _load_state() -> void:
         boss_hp=0
         chapter_complete=false
         player_hp=max_health()
-        saved_position=Vector3(0,.25,274)
+        saved_position=Vector3(0,.25,274) if chapter==3 else Vector3(0,.25,230)
