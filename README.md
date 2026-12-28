@@ -1,6 +1,6 @@
 # Le monde des créatures fantastiques
 
-Jeu d'aventure 3D de Yvane, prévu en 50 chapitres.
+Jeu d'aventure 3D de Yvane, composé de 10 chapitres prévus exactement.
 
 ## Chapitre 1 — La forêt des murmures
 Exploration, Eldrin, champignons lumineux, chat doré, Loup des ténèbres et portail de sortie. L'accueil utilise la maquette de Yvane et les réglages permettent de vérifier les mises à jour.
@@ -50,3 +50,11 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Après libération, ils vivent librement dans des zones proches, à la surface de l’eau. Les rambardes des belvédères sont ajourées avec collision continue ; les modèles et leurs animations restent visibles à proximité.
 - La CI vérifie aussi le rendu des quatre originaux, avant et après sauvetage : comparaison de pixels avec/sans le modèle dans la même scène, sans modifier la caméra. Huit images de vérification sont jointes à la version. Le test doit réussir avant l’export signé.
 - Le comportement autonome, le pont, la progression, les gardiens, les quêtes, la caméra tactile et les anciennes sauvegardes sont préservés.
+
+## Version 1.3.0 — Chapitre 3
+
+- Village abandonné, forêt hantée, vaste cimetière et château reliés dans un monde semi-ouvert.
+- Cinq créatures originales fournies par Yvane, cinq gardiens humains, boss du château (nom définitif réservé à Yvane).
+- Les âmes perdues : fantôme mystérieux, trois âmes à récupérer, retour au PNJ, mission facultative propre au chapitre.
+- Portail du chapitre 2 vers le chapitre 3, sauvegarde 1.2.3 terminée migrée sans perte des créatures ni de l'XP. Le chapitre 4 reste à construire.
+- Dix chapitres au total, chaque chapitre avec son univers, ses défis et son boss ; la machine de téléportation interchapitres est prévue pour une étape suivante.

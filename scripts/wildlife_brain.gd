@@ -49,6 +49,10 @@ func configure(actor: Node3D, visual: Node3D, world: RefCounted, kind: String, c
         "serpent": speed=2.1; radius=28.0
         "baleine": speed=2.8; radius=34.0
         "crabe": speed=.9; radius=9.0; caution=1.6
+        "chat_fantome": speed=2.0; radius=13.0
+        "hibou","corbeau": speed=2.0; radius=13.0
+        "araignee": speed=1.3; radius=12.0
+        "licorne": speed=2.5; radius=16.0
     home=body.position
     if aquatic:
         # Remain close to the terrace on the visible surface. A low previous
@@ -82,7 +86,7 @@ func _bounded(p: Vector3) -> Vector3:
         p.y=5.0
     else:
         p.x=clampf(p.x,-138,138)
-        p.z=clampf(p.z,-241,241)
+        p.z=clampf(p.z,-291 if chapter==3 else -241,291 if chapter==3 else 241)
         p.y=terrain.height_at(p.x,p.z)
     return p
 
@@ -126,6 +130,7 @@ func _refresh_animation(moving: bool) -> void:
     if moving:
         options=["swim","walk","run"] if aquatic else (["hop","walk","run"] if species=="pingouin" else (["run","walk"] if state==State.FLEE else ["walk","marche","run"]))
         if species=="crabe": options=["sidestep","walk","crawl","run"]
+        if species in ["hibou","corbeau"]: options=["fly","flap","glide","walk"]
     elif state==State.FORAGE:
         options=["eat","sniff","look","idle"] if not aquatic else ["swim_idle","idle"]
     elif state==State.WATCH:
@@ -213,6 +218,9 @@ func tick(delta: float, hero: CharacterBody3D) -> void:
     if aquatic:
         body.position.y=water_height+sin(clock*.9)*.075
     if changing or moved!=animation_moving or (anim!=null and not anim.is_playing()): _refresh_animation(moved)
+    if species in ["hibou","corbeau"] and model.name!="ModeleProvisoire":
+        var lift:=1.6+sin(clock*1.65)*.25 if moved else 0.0
+        model.position.y=lerpf(model.position.y,visual_origin.y+lift,minf(1.0,delta*2.6))
     if model.name=="ModeleProvisoire" or current_clip=="":
         # Lightweight whole-body fallback for unrigged assets; no invented skeletal clips.
         var bob:=absf(sin(clock*8.0))*.055 if moved else sin(clock*1.8)*.015

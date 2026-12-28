@@ -82,6 +82,8 @@ jobs:
           grep -q 'CHAPTER 1 / FIVE RESCUES / XP / BALANCE / SECONDARY QUEST PASS' /tmp/smoke.log
           grep -q 'PHYSICAL PORTAL CROSSING / CHAPTER 2 / CONTINUOUS BRIDGE PASS' /tmp/smoke.log
           grep -q 'CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS' /tmp/smoke.log
+          grep -q 'ALL ORIGINAL CHAPTER 3 GLB MODELS AND ANIMATIONS LOADED' /tmp/smoke.log
+          grep -q 'CHAPTER 3 / FOUR ZONES / FIVE RESCUES / THREE SOULS / BOSS / SAVE PASS' /tmp/smoke.log
           grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
       - name: Verify the four original aquatic animals in rendered frames
         shell: bash
@@ -96,6 +98,15 @@ jobs:
           grep -q 'AQUATIC VISUAL RENDER PASS 4 ORIGINAL MODELS, BEFORE AND AFTER RESCUE' /tmp/aquatic-qa.log
           test "$(find /tmp/aquatic-qa -name '*.png' | wc -l)" -eq 8
           python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.2.3.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/aquatic-qa").glob("*.png")]; z.close()'
+      - name: Verify the original Chapter 3 models and four areas
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ch3-qa build
+          REQUIRE_CHAPTER_ASSETS=1 CH3_QA_DIR=/tmp/ch3-qa XDG_DATA_HOME=/tmp/creatures-render-ch3 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 180 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_chapter3.gd | tee /tmp/ch3-qa.log
+          grep -q 'CHAPTER 3 VISUAL RENDER PASS 8 ORIGINAL MODELS' /tmp/ch3-qa.log
+          test "$(find /tmp/ch3-qa -name '*.png' | wc -l)" -eq 12
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.3.0.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch3-qa").glob("*.png")]; z.close()'
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -160,6 +171,7 @@ jobs:
             build/Le-Monde-des-Creatures-Fantastiques-*.apk
             build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
             build/Preuves-visuelles-1.2.3.zip
+            build/Preuves-visuelles-1.3.0.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -170,6 +182,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.3.0 : troisième chapitre avec village abandonné, forêt hantée, cimetière, château, cinq créatures animées, boss fourni et quête des trois âmes. Transition réelle depuis le chapitre 2 et migration des sauvegardes. Dix chapitres prévus exactement.
             Version 1.2.3 : les quatre originaux aquatiques sont présentés sur les belvédères accessibles avant libération, puis reviennent près de la surface. Échelle stable indépendante des animations, rambardes ajourées avec collision intacte, et vérification de pixels rendus pour chacun avant et après sauvetage (huit images jointes).
             Version 1.2.2 : gardiens et sentinelles humains animés, commande d’attaque orange indépendante, orbite tactile multitouch et cinq modèles originaux aquatiques intégrés.
             Version 1.2.1 : créatures libérées autonomes, double boussole principale/secondaire, progression des gardiens sauvegardée.
@@ -178,5 +191,6 @@ jobs:
             ${{ env.APK }}
             ${{ env.APK }}.sha256
             build/Preuves-visuelles-1.2.3.zip
+            build/Preuves-visuelles-1.3.0.zip
           fail_on_unmatched_files: true
           make_latest: true

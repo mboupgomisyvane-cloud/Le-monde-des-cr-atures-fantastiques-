@@ -1,7 +1,8 @@
 extends RefCounted
-# Two deterministic semi-open biomes. Distances are in metres.
+# Three deterministic semi-open biomes. Distances are in metres.
 const FAUNA := "res://assets/faune/"
 const Models = preload("res://scripts/model_assets.gd")
+const Chapter3 = preload("res://scripts/chapter3_world.gd")
 var world: Node3D
 var chapter := 1
 var rng := RandomNumberGenerator.new()
@@ -28,16 +29,28 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         spawn = Vector3(0,0.2,230)
         exit = Vector3(0,0,-230)
         _forest()
-    else:
+    elif ch == 2:
         spawn = Vector3(0,5.25,300)
         exit = Vector3(0,5,-300)
         _river()
-    _fauna()
+    else:
+        spawn = Vector3(0,.25,274)
+        exit = Vector3(0,0,-286)
+        Chapter3.new().build(self)
+    if ch<3: _fauna()
 
 func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
 
 func height_at(x: float, z: float) -> float:
+    if chapter == 3:
+        # Keep gateways, village, cemetery and castle traversable; rolling ground only in the woods.
+        if z < -20.0 or z > 136.0: return 0.0
+        var fade:=smoothstep(-20.0,12.0,z)*(1.0-smoothstep(104.0,136.0,z))
+        var h3:=noise.get_noise_2d(x,z)*1.8*fade*smoothstep(7.0,22.0,absf(x))
+        for p in reserved:
+            h3*=smoothstep(3.0,8.0,Vector2(x-p.x,z-p.z).length())
+        return h3
     if chapter == 2:
         var shore := absf(x) - 48.0
         if shore < 0:
@@ -54,7 +67,7 @@ func height_at(x: float, z: float) -> float:
     return h
 
 func place(x: float,z: float) -> Vector3:
-    return Vector3(x,height_at(x,z),z) if chapter == 1 else Vector3(x,5,z)
+    return Vector3(x,height_at(x,z),z) if chapter != 2 else Vector3(x,5,z)
 
 func _environment() -> void:
     var env := WorldEnvironment.new()
@@ -67,6 +80,12 @@ func _environment() -> void:
     sky.ground_bottom_color = Color("#142b22")
     sky.ground_horizon_color = Color("#8ab9a8")
     sky.sun_angle_max = 16.0
+    if chapter==3:
+        sky.sky_top_color=Color("#101b40")
+        sky.sky_horizon_color=Color("#465b80")
+        sky.ground_bottom_color=Color("#16202e")
+        sky.ground_horizon_color=Color("#2b3d58")
+        sky.sun_angle_max=0.0
     e.sky.sky_material = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color("#c1d9e3")
@@ -75,12 +94,22 @@ func _environment() -> void:
     e.fog_light_color = Color("#83acb1") if chapter == 1 else Color("#aacbde")
     e.fog_density = 0.0030 if chapter == 1 else 0.0019
     e.fog_sky_affect = 0.45
+    if chapter==3:
+        e.ambient_light_color=Color("#a1c0ee")
+        e.ambient_light_energy=.82
+        e.fog_light_color=Color("#435775")
+        e.fog_density=.009
+        e.fog_sky_affect=.25
     env.environment = e
     world.add_child(env)
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-42,-32,0)
     sun.light_color = Color("#fff1cc")
     sun.light_energy = 1.25
+    if chapter==3:
+        sun.light_color=Color("#bbd9ff")
+        sun.light_energy=.94
+        sun.rotation_degrees=Vector3(-37,33,0)
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 55.0
     world.add_child(sun)
@@ -171,6 +200,10 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
                     c = dirt.lerp(grass,smoothstep(3.8,7.0,d))
                     if absf(p.x)>100.0:
                         c = c.lerp(Color("#52656c"),smoothstep(100.0,143.0,absf(p.x)))
+                elif chapter==3:
+                    var soil:=Color("#343e49") if p.y>136 or p.y<-160 else (Color("#253b3a") if p.y>-20 else Color("#42444e"))
+                    c=soil.lerp(Color("#727886"),.30*clampf(n+.5,0,1))
+                    c=c.lerp(Color("#727681"),1.0-smoothstep(3.0,8.0,absf(p.x)))
                 else:
                     c = Color("#ad9a6a").lerp(Color("#386b4d"),smoothstep(49.0,67.0,absf(p.x)))
                     c = c.lerp(Color("#61727c"),smoothstep(80.0,110.0,absf(p.x)))
