@@ -325,10 +325,14 @@ func _test():
     assert(fourth!=null and fourth.chapter==4 and fourth.xp==1740 and fourth.rescued.size()==15)
     assert(fourth.npc.name=="Architecte" and fourth.creatures.size()==5 and fourth.mushrooms.size()==3)
     assert(fourth.return_portal.opened and get_nodes_in_group("city_cars").size()==4 and get_nodes_in_group("player_city_vehicle").size()==1)
+    if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
+        assert(ResourceLoader.exists(fourth.RAT_BOSS),"original Rat warrior is mandatory")
     if ResourceLoader.exists(fourth.RAT_BOSS):
         assert(fourth.wolf.get_meta("source_glb","")==fourth.RAT_BOSS and not fourth.wolf.get_meta("provisional_model",false))
         var rat_ap: AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(fourth.wolf)
-        assert(rat_ap!=null and rat_ap.get_animation_list().size()>0)
+        assert(fourth.wolf.name=="Rat guerrier" and fourth.wolf.get_node("ModeleGLB")!=null)
+        assert(rat_ap!=null and rat_ap.get_animation_list().size()>=76)
+        for clip in ["idle","walk","guard","attack_melee","hit","defeat"]: assert(rat_ap.has_animation(clip))
         print("ORIGINAL RAT WARRIOR BOSS / ANIMATIONS PASS")
     var car: Node3D=get_nodes_in_group("city_cars")[0]
     var traffic=car.get_parent()
@@ -370,6 +374,24 @@ func _test():
     for brain in fourth.wildlife:
         assert(brain._clip(["idle","rest"])!="","chapter 4 idle animation")
         assert(brain._clip(["walk","marche","run"])!="","chapter 4 locomotion animation")
+    if ResourceLoader.exists(fourth.RAT_BOSS):
+        var rat_anim: AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(fourth.wolf)
+        fourth.player.position=fourth.wolf.position+Vector3(0,0,5)
+        fourth.boss_awake=true
+        fourth.wolf_cooldown=2.0
+        fourth._enemy_tick(.01)
+        assert(rat_anim.current_animation=="walk")
+        assert(fourth.wolf.basis.z.dot((fourth.player.position-fourth.wolf.position).normalized())>.95)
+        fourth.player.position=fourth.wolf.position+Vector3(0,0,2.85)
+        fourth.wolf_cooldown=0.0
+        fourth._enemy_tick(.01)
+        assert(fourth.boss_windup and rat_anim.current_animation=="guard")
+        fourth.wolf_cooldown=0.0
+        fourth._enemy_tick(.01)
+        assert(not fourth.boss_windup and rat_anim.current_animation=="attack_melee")
+        fourth._enemy_tick(.01)
+        assert(rat_anim.current_animation=="attack_melee","attack must not be interrupted by idle")
+        print("RAT WARRIOR / WALK / FACING / GUARD / MELEE PASS")
     for i in range(20):
         if fourth.boss_defeated: break
         fourth.attack_cooldown=0

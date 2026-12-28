@@ -83,3 +83,8 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 ## Version 1.4.2 — Voiture personnelle
 - Approcher puis CONDUIRE (E sur clavier). Joystick/ZQSD/flèches : accélérer, reculer, tourner ; FREIN (espace/Ctrl), BOOST (Maj), SORTIR (E), après arrêt. Caméra suiveuse, roues animées, collisions, vitesse affichée. Les quatre voitures autonomes cèdent aussi devant la voiture du joueur.
 - Stationnement persistant dans le chapitre 4; retour à pied après rechargement. Portails, combats et interactions de quête à pied. Aucun véhicule ajouté aux autres chapitres. Sauvegardes antérieures et signature Android conservées.
+
+## Version 1.4.3 — Le Rat guerrier
+- GLB original transféré depuis CHK : `assets/glb/rat guerrier boss du CH4 anime-compresse.glb` (13 929 564 octets, 76 clips). Décodage Meshopt sans perte avant import ; taille d'affichage 3,4 m. Remplace le gardien provisoire du château.
+- Le boss regarde le héros, marche vers lui, se met en garde puis attaque au corps à corps sans interruption prématurée du clip. Les cinq sauvetages, les PV, les portes et les sauvegardes restent inchangés.
+- Import du véritable architecte toujours en attente. Versions précédentes et signature permanente conservées. Vérification du modèle et de ses animations obligatoire avant publication.

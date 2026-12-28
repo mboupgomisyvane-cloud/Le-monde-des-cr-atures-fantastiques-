@@ -476,7 +476,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
     n.set_meta("hint",title)
     n.set_meta("model",model)
     n.add_to_group("combat_targets")
-    var label:=_label_3d(n,title.to_upper(),(4.5 if chapter==3 else 3.4) if boss else 2.0,Color("#ff9d9a"))
+    var label:=_label_3d(n,title.to_upper(),(4.5 if chapter==3 else (3.9 if chapter==4 else 3.4)) if boss else 2.0,Color("#ff9d9a"))
     if boss:
         wolf=n
         boss_max=enemy_max_hp(true)
@@ -750,12 +750,22 @@ func _enemy_tick(delta: float) -> void:
                 wolf.position.z=clampf(wolf.position.z,-256.0,-210.0) if chapter==3 else clampf(wolf.position.z,-235.0,-184.0)
                 var ap:=Models.animation_player(wolf.get_meta("model"))
                 if ap!=null and not boss_windup:
-                    Models.play_preferred(ap,["walk","run"] if diff.length()>2.1 and diff.length()<14 else ["idle"])
-            if diff.length()>.1: wolf.look_at(wolf.position+diff,Vector3.UP)
+                    if chapter==4 and wolf.get_meta("source_glb","")==RAT_BOSS:
+                        # Keep the actual melee clip playing instead of cutting it off on the next frame.
+                        if not (ap.current_animation=="attack_melee" and ap.is_playing()):
+                            var locomotion: String = "walk" if diff.length()>2.1 and diff.length()<14 else "idle"
+                            if ap.current_animation!=locomotion: ap.play(locomotion,.18)
+                    else:
+                        Models.play_preferred(ap,["walk","run"] if diff.length()>2.1 and diff.length()<14 else ["idle"])
+            if diff.length()>.1:
+                # The Rat's supplied skeleton faces +Z (eyes and toes), not Godot's camera -Z.
+                wolf.look_at(wolf.position+diff,Vector3.UP,chapter==4 and wolf.get_meta("source_glb","")==RAT_BOSS)
             if diff.length()<3.0 and wolf_cooldown<=0:
                 if not boss_windup:
                     boss_windup=true
-                    if chapter>=3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["roar","attack_melee","attack"])
+                    if chapter==4 and wolf.get_meta("source_glb","")==RAT_BOSS:
+                        Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["guard"])
+                    elif chapter>=3: Models.play_preferred(Models.animation_player(wolf.get_meta("model")),["roar","attack_melee","attack"])
                     wolf_cooldown=.72
                     _say("Le gardien prépare une attaque — recule ou saute !",1.0)
                 else:

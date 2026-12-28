@@ -52,6 +52,9 @@ func _test() -> void:
     for plan in scene.mushrooms:
         targets.append(plan.get_node("ModeleGLB"))
         titles.append("plan-"+str(plan.get_meta("pickup_id")))
+    assert(scene.wolf.get_meta("source_glb","")==scene.RAT_BOSS and scene.wolf.name=="Rat guerrier")
+    targets.append(scene.wolf.get_node("ModeleGLB"))
+    titles.append("rat-guerrier-boss")
     var failures:=0
     for i in range(targets.size()):
         var model:=targets[i]
@@ -100,8 +103,8 @@ func _test() -> void:
     var vehicle_pixels:=_pixels(visible_car,hidden_car)
     print("CH4 PLAYER VEHICLE PIXELS ",vehicle_pixels)
     if vehicle_pixels<100: failures+=1
-    if failures>0 or targets.size()!=8:
+    if failures>0 or targets.size()!=9:
         quit(1)
     else:
-        print("CHAPTER 4 VISUAL RENDER PASS 5 ANIMALS AND 3 PLANS")
+        print("CHAPTER 4 VISUAL RENDER PASS 5 ANIMALS, 3 PLANS AND ORIGINAL RAT BOSS")
         quit()
