@@ -85,6 +85,9 @@ jobs:
           grep -q 'ALL ORIGINAL CHAPTER 3 GLB MODELS AND ANIMATIONS LOADED' /tmp/smoke.log
           grep -q 'CHAPTER 3 / FOUR ZONES / FIVE RESCUES / THREE SOULS / BOSS / SAVE PASS' /tmp/smoke.log
           grep -q 'ALL CHAPTER TESTS PASS' /tmp/smoke.log
+          XDG_DATA_HOME=/tmp/creatures-secret timeout 120 godot --headless --path . --script res://tests/secret_cemetery.gd | tee /tmp/secret.log
+          grep -q 'SECRET CEMETERY TEST OK' /tmp/secret.log
+          test "$(grep -c 'ANIMAL ANIMATION TEST OK' /tmp/secret.log)" -eq 3
       - name: Verify the four original aquatic animals in rendered frames
         shell: bash
         run: |
@@ -182,6 +185,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.3.1 : cimetière hanté facultatif caché près du cimetière du chapitre 3, portail accessible, lanternes et trois nouveaux GLB animés préparés pour le chapitre 4.
             Version 1.3.0 : troisième chapitre avec village abandonné, forêt hantée, cimetière, château, cinq créatures animées, boss fourni et quête des trois âmes. Transition réelle depuis le chapitre 2 et migration des sauvegardes. Dix chapitres prévus exactement.
             Version 1.2.3 : les quatre originaux aquatiques sont présentés sur les belvédères accessibles avant libération, puis reviennent près de la surface. Échelle stable indépendante des animations, rambardes ajourées avec collision intacte, et vérification de pixels rendus pour chacun avant et après sauvetage (huit images jointes).
             Version 1.2.2 : gardiens et sentinelles humains animés, commande d’attaque orange indépendante, orbite tactile multitouch et cinq modèles originaux aquatiques intégrés.

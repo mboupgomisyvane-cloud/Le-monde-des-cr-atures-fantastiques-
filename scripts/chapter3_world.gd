@@ -30,6 +30,7 @@ func build(builder: RefCounted) -> void:
     _forest()
     _side_paths()
     _cemetery()
+    _secret_cemetery()
     _castle()
     _sign("Village abandonné",Vector3(0,0,251))
     _sign("Forêt hantée",Vector3(0,0,125))
@@ -176,6 +177,60 @@ func _cemetery() -> void:
         b.cylinder(_pos(x,-30,4.65),1.35,.8,stone_dark)
         _lantern(x,-53)
         _lantern(x,-125)
+
+# Optional secret, hidden just beyond the eastern end of the original grave field.
+# There is no map marker or progression requirement; the previous cemetery is untouched.
+func _secret_cemetery() -> void:
+    var cemetery_path: String = "res://assets/glb/CH3-Cimetiere-Hante-Secret-Anime.glb"
+    var packed := load(cemetery_path) as PackedScene
+    if packed == null:
+        push_warning("Cimetière secret absent")
+        return
+    var secret := packed.instantiate() as Node3D
+    secret.name = "CimetiereSecret"
+    root.add_child(secret)
+    secret.position = _pos(121.0, -174.0)
+    # The GLB uses real metres and is already ground-aligned. Only solid masonry
+    # and trees have collision: the open gateway and grass remain walkable.
+    for child in secret.find_children("*", "MeshInstance3D", true, false):
+        var mesh := child as MeshInstance3D
+        if String(mesh.name).begins_with("Fixe_"):
+            mesh.create_trimesh_collision()
+        if String(mesh.name).begins_with("Flamme_"):
+            var glow := OmniLight3D.new()
+            glow.name = "LueurSpectrale"
+            glow.light_color = Color("#58bcff")
+            glow.light_energy = 0.8
+            glow.omni_range = 4.0
+            glow.shadow_enabled = false
+            mesh.add_child(glow)
+    var ap := preload("res://scripts/model_assets.gd").animation_player(secret)
+    if ap != null:
+        var clips := ap.get_animation_list()
+        for clip in clips:
+            if String(clip).contains("Cimetiere_Aura_Portail"):
+                ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+                ap.play(clip)
+                break
+    # Around the main cemetery's south-east wall, a small bend is discoverable
+    # by exploration. Dead trees and ruins conceal the entrance from the avenue.
+    for p in [Vector2(92,-144),Vector2(98,-149),Vector2(104,-152),Vector2(111,-153),Vector2(117,-154),Vector2(121,-155)]:
+        _box(p.x,p.y,.035,Vector3(3.2,.07,3.8),ground,false)
+    for p in [Vector2(105,-143),Vector2(110,-145),Vector2(114,-148),Vector2(128,-148),Vector2(134,-148),Vector2(140,-151),Vector2(104,-162),Vector2(102,-180)]:
+        _tree(p.x,p.y,7.5+rng.randf()*3.0)
+    for p in [Vector2(108,-146),Vector2(112,-149),Vector2(130,-150),Vector2(137,-150)]:
+        _box(p.x,p.y,.8,Vector3(2.2,1.6,1.0),stone_dark,true)
+    # The reveal label is only visible once the player reaches the gateway.
+    var title := Label3D.new()
+    title.text = "Cimetière hanté secret"
+    title.font_size = 52
+    title.pixel_size = .012
+    title.outline_size = 9
+    title.modulate = Color("#a1c9ff")
+    title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    title.visibility_range_end = 10.0
+    secret.add_child(title)
+    title.position = Vector3(0, 3.8, 15.6)
 
 func _castle() -> void:
     # Walkable courtyard, towers, a central open gate and open boss hall beyond it.

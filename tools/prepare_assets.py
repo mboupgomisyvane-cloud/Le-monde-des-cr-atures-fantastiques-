@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 PATHS=["requin dementelé boss du CH2.glb","baleine étoilé CH2.glb","serpent des courants CH2.glb","tortue des cascades CH2.glb","crabe à sauver CH2.glb"]
 CHAPTER3=["chat fantôme CH3.glb","Hibou fantôme CH3.glb","corbeau des ombres CH3.glb","l'araignée hante CH 3.glb","licorne sombre CH3.glb","boss du CH 3.glb","Fantome-Mysterieux-CH3-Anime-Optimise.glb","Esprit-de-Flamme-Bleue-Aura.glb"]
+NEW_ASSETS=["CH3-Cimetiere-Hante-Secret-Anime.glb","CH4-Renard-Runique-Anime.glb","CH4-Cerf-de-Cristal-Anime.glb","CH4-Cameleon-Enchante-Anime.glb"]
 def append(buf,data):
     buf.extend(b"\0"*((-len(buf))%4))
     off=len(buf);buf.extend(data);return off
@@ -60,7 +61,7 @@ def main():
             f=getattr(lib,name);f.restype=ctypes.c_int;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
         for name in ("meshopt_decodeFilterOct","meshopt_decodeFilterQuat","meshopt_decodeFilterExp"):
             f=getattr(lib,name);f.restype=None;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t]
-        for name in PATHS+CHAPTER3:
+        for name in PATHS+CHAPTER3+NEW_ASSETS:
             p=ROOT/"assets"/"glb"/name
             if not p.is_file():raise FileNotFoundError(p)
             unpack(p,lib)

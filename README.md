@@ -58,3 +58,8 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Les âmes perdues : fantôme mystérieux, trois âmes à récupérer, retour au PNJ, mission facultative propre au chapitre.
 - Portail du chapitre 2 vers le chapitre 3, sauvegarde 1.2.3 terminée migrée sans perte des créatures ni de l'XP. Le chapitre 4 reste à construire.
 - Dix chapitres au total, chaque chapitre avec son univers, ses défis et son boss ; la machine de téléportation interchapitres est prévue pour une étape suivante.
+
+## Version 1.3.1 — Cimetière secret
+- Nouveau cimetière hanté facultatif, derrière le côté sud-est du cimetière principal (chapitre 3), sans nouveau marqueur ni modification de la quête des trois âmes. Portail ouvert, collisions des murs et tombes, lanternes animées.
+- Trois modèles animés préparés pour le futur chapitre 4 : renard runique, cerf de cristal, caméléon enchanté. Cinq animations chacun. Le chapitre 4 n’est pas encore ouvert.
+- Les quatre GLB Meshopt sont stockés sous 10 Mo et décodés sans perte à l’import. Le test secret_cemetery vérifie les collisions, le chemin et les animations.
