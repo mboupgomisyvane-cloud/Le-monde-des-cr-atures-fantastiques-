@@ -348,6 +348,9 @@ func _test():
     assert(fourth.side_done and fourth.xp==1840)
     for animal in fourth.creatures: _defeat_guard(fourth,animal)
     assert(fourth.rescue_count()==5 and fourth.rescued.size()==20 and fourth.xp==2340)
+    for brain in fourth.wildlife:
+        assert(brain._clip(["idle","rest"])!="","chapter 4 idle animation")
+        assert(brain._clip(["walk","marche","run"])!="","chapter 4 locomotion animation")
     for i in range(20):
         if fourth.boss_defeated: break
         fourth.attack_cooldown=0

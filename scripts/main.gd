@@ -231,7 +231,7 @@ func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float,
             if ap!=null:
                 for clip in ap.get_animation_list():
                     var lower:=String(clip).to_lower()
-                    if lower.contains("loop") or lower in ["idle","walk","run","fly","hover","flap","glide","sleep","repos","marche","course","vol","levitation"]:
+                    if lower.contains("loop") or lower.begins_with("repos") or lower.begins_with("marche") or lower.begins_with("course") or lower in ["idle","walk","run","fly","hover","flap","glide","sleep","repos","marche","course","vol","levitation"]:
                         ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
                 Models.play_preferred(ap,["idle","repos","hover","loop","levitation"])
     return model
@@ -368,7 +368,7 @@ func _make_pickup(p: Vector3,id: int) -> void:
         var plan:=_attach_or_fallback(n,CH3+"CH4-Plans-Disparus-Animes-Sans-Perte.glb","hero",.85,3.8,3.8)
         plan.position.y=.55
         # The supplied rig contains 3 independent bones, one per plan.
-        # Move the two unused bones below the terrain while retaining the selected animation.
+        # Collapse the two unused bones while retaining the selected animated plan.
         var skeletons:=plan.find_children("*","Skeleton3D",true,false)
         if not skeletons.is_empty():
             var sk:=skeletons[0] as Skeleton3D

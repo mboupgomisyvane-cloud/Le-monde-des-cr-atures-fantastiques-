@@ -53,6 +53,11 @@ func configure(actor: Node3D, visual: Node3D, world: RefCounted, kind: String, c
         "hibou","corbeau": speed=2.0; radius=13.0
         "araignee": speed=1.3; radius=12.0
         "licorne": speed=2.5; radius=16.0
+        "chien_angelique": speed=2.2; radius=15.0; caution=2.3
+        "paon_enchante": speed=1.35; radius=11.0; caution=2.6
+        "renard_runique": speed=2.5; radius=15.0; caution=3.0
+        "cerf_cristal": speed=2.8; radius=16.0; caution=3.5
+        "cameleon_enchante": speed=.9; radius=9.0; caution=1.6
     home=body.position
     if aquatic:
         # Remain close to the terrace on the visible surface. A low previous
@@ -123,12 +128,17 @@ func _clip(candidates: Array) -> String:
     for term in candidates:
         for clip in anim.get_animation_list():
             if String(clip).to_lower().contains(String(term)): return String(clip)
+    var alternatives: Dictionary={"walk":["marche"],"run":["course","galop"],"idle":["repos"],"rest":["repos"],"sleep":["repos"],"look":["observation","regard"],"sniff":["observation"],"fly":["vol"],"eat":["langue","observation"]}
+    for term in candidates:
+        for synonym in alternatives.get(String(term),[]):
+            for clip in anim.get_animation_list():
+                if String(clip).to_lower().contains(String(synonym)): return String(clip)
     return ""
 
 func _refresh_animation(moving: bool) -> void:
     var options: Array
     if moving:
-        options=["swim","walk","run"] if aquatic else (["hop","walk","run"] if species=="pingouin" else (["run","walk"] if state==State.FLEE else ["walk","marche","run"]))
+        options=["swim","walk","run"] if aquatic else (["hop","walk","run"] if species=="pingouin" else (["run","course","walk","marche"] if state==State.FLEE else ["walk","marche","run","course"]))
         if species=="crabe": options=["sidestep","walk","crawl","run"]
         if species in ["hibou","corbeau"]: options=["fly","flap","glide","walk"]
     elif state==State.FORAGE:
