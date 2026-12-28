@@ -265,7 +265,54 @@ func _test():
     second._check_portal()
     second.player.position=second.portal.position+Vector3(0,0,-.35)
     second._check_portal()
-    assert(second.chapter_complete)
+    assert(second.transitioning)
+    for i in range(60):
+        await process_frame
+        if current_scene!=null and current_scene!=second: break
+    await process_frame
+    var third=current_scene
+    assert(third!=null and third.chapter==3 and third.rescued.size()==10 and third.xp==1140)
     print("CHAPTER 2 / ORBS / CRAB / FIVE RESCUES / BOSS / CHAPTER 3 GATE / SAVE PASS")
+    assert(third.creatures.size()==5 and third.mushrooms.size()==3 and third.rescue_guards.size()==5)
+    assert(third.npc.name=="Fantôme mystérieux")
+    assert(third.builder.spawn.z-third.builder.exit.z>=550)
+    for z in [274,220,110,30,-75,-160,-196,-237,-283]:
+        third.player.position=Vector3(0,third.builder.height_at(0,z)+.3,z)
+        third.player.velocity=Vector3.ZERO
+        for i in range(20): await physics_frame
+        assert(third.player.is_on_floor(),"chapter 3 walkable route at "+str(z))
+    if OS.get_environment("REQUIRE_CHAPTER_ASSETS")=="1":
+        var models: Array[Node3D]=[]
+        for animal in third.creatures: models.append(animal.get_meta("model"))
+        models.append(third.npc.get_node("ModeleGLB"))
+        models.append(third.wolf.get_node("ModeleGLB"))
+        for alma in third.mushrooms: models.append(alma.get_node("ModeleGLB"))
+        for model in models:
+            assert(model.name=="ModeleGLB","chapter 3 original required")
+            assert(not model.find_children("*","MeshInstance3D",true,false).is_empty())
+            var ap:AnimationPlayer=preload("res://scripts/model_assets.gd").animation_player(model)
+            assert(ap!=null and ap.get_animation_list().size()>0,"chapter 3 animation required")
+        print("ALL ORIGINAL CHAPTER 3 GLB MODELS AND ANIMATIONS LOADED")
+    _near(third,third.mushrooms[0])
+    assert(third.collected.is_empty())
+    _near(third,third.npc)
+    for alma in third.mushrooms: _near(third,alma)
+    assert(third.collected.size()==3 and third._side_objective()==third.npc)
+    _near(third,third.npc)
+    assert(third.side_done and third.xp==1240)
+    for animal in third.creatures: _defeat_guard(third,animal)
+    assert(third.rescue_count()==5 and third.rescued.size()==15 and third.xp==1740)
+    for i in range(20):
+        if third.boss_defeated: break
+        third.attack_cooldown=0
+        _attack_near(third,third.wolf)
+    assert(third.boss_defeated and third.portal_open)
+    third.player.position=third.portal.position+Vector3(0,0,2.0)
+    third._check_portal()
+    third.player.position=third.portal.position+Vector3(0,0,-.35)
+    third._check_portal()
+    assert(third.chapter_complete)
+    assert(cfg.load(third.SAVE_PATH)==OK and cfg.get_value("chapter","index")==3)
+    print("CHAPTER 3 / FOUR ZONES / FIVE RESCUES / THREE SOULS / BOSS / SAVE PASS")
     print("ALL CHAPTER TESTS PASS")
     quit()
