@@ -45,6 +45,8 @@ jobs:
           shopt -s dotglob nullglob
           cp -a -- "$staging"/* "$GITHUB_WORKSPACE/"
           # Only the existing release-tag verification requires an origin remote.
+          # Git in the build container and the mounted runner workspace may use different owners.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git -C "$GITHUB_WORKSPACE" init -q
           git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           echo "SOURCE ARCHIVE READY: $GITHUB_SHA"
