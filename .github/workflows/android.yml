@@ -14,8 +14,35 @@ jobs:
     container:
       image: barichello/godot-ci:4.4.1
     steps:
-      - name: Checkout
+      # Retrieve the exact triggering commit without waiting indefinitely for git checkout.
+      - name: Download exact source archive
+        id: source_archive
+        shell: bash
+        timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          archive="$(mktemp /tmp/creatures-source.XXXXXX.tar.gz)"
+          staging="$(mktemp -d /tmp/creatures-tree.XXXXXX)"
+          trap 'rm -f "$archive"; rm -rf "$staging"' EXIT
+          curl --fail --location --retry 2 --retry-delay 4 --connect-timeout 20 --max-time 180 "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" -o "$archive"
+          tar -xzf "$archive" --strip-components=1 -C "$staging"
+          test -s "$staging/project.godot"
+          test -s "$staging/export_presets.cfg"
+          test -d "$staging/assets"
+          cp -a "$staging/." "$GITHUB_WORKSPACE/"
+          # Only the existing release-tag verification requires an origin remote.
+          git -C "$GITHUB_WORKSPACE" init -q
+          git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          echo "SOURCE ARCHIVE READY: $GITHUB_SHA"
+      - name: Checkout fallback
+        if: steps.source_archive.outcome != 'success'
         uses: actions/checkout@v4
+        timeout-minutes: 8
+        with:
+          fetch-depth: 1
+          lfs: false
+          submodules: false
       - name: Configure Android export
         shell: bash
         run: |
@@ -190,7 +217,7 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-          if git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
+          if timeout 45 git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
             echo "PUBLISH_NEW=false" >> "$GITHUB_ENV"
           else
             echo "PUBLISH_NEW=true" >> "$GITHUB_ENV"
