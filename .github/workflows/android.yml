@@ -19,7 +19,6 @@ jobs:
         id: source_archive
         shell: bash
         timeout-minutes: 10
-        continue-on-error: true
         run: |
           set -euo pipefail
           archive="$(mktemp /tmp/creatures-source.XXXXXX.tar.gz)"
@@ -35,14 +34,6 @@ jobs:
           git -C "$GITHUB_WORKSPACE" init -q
           git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           echo "SOURCE ARCHIVE READY: $GITHUB_SHA"
-      - name: Checkout fallback
-        if: steps.source_archive.outcome != 'success'
-        uses: actions/checkout@v4
-        timeout-minutes: 8
-        with:
-          fetch-depth: 1
-          lfs: false
-          submodules: false
       - name: Configure Android export
         shell: bash
         run: |
