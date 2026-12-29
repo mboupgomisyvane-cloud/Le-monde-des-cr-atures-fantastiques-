@@ -41,7 +41,9 @@ jobs:
           test -s "$staging/project.godot"
           test -s "$staging/export_presets.cfg"
           test -d "$staging/assets"
-          cp -a "$staging/." "$GITHUB_WORKSPACE/"
+          # Copy children only. Preserve the runner's ownership and permissions on its workspace.
+          shopt -s dotglob nullglob
+          cp -a -- "$staging"/* "$GITHUB_WORKSPACE/"
           # Only the existing release-tag verification requires an origin remote.
           git -C "$GITHUB_WORKSPACE" init -q
           git -C "$GITHUB_WORKSPACE" remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
@@ -223,6 +225,8 @@ jobs:
           if timeout 45 git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
             echo "PUBLISH_NEW=false" >> "$GITHUB_ENV"
           else
+            tag_status=$?
+            if [ "$tag_status" -ne 2 ]; then echo "Tag lookup failed, refusing to overwrite a release"; exit "$tag_status"; fi
             echo "PUBLISH_NEW=true" >> "$GITHUB_ENV"
           fi
       - name: Upload signed APK artifact
