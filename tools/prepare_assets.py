@@ -19,7 +19,8 @@ def unpack(path,lib):
     if "EXT_meshopt_compression" not in d.get("extensionsUsed",[]):
         print("GLB_NATIVE",path.name,flush=True);return
     output=bytearray()
-    for v in d["bufferViews"]:
+    webp_views={im["bufferView"] for im in d.get("images",[]) if im.get("mimeType")=="image/webp"}
+    for vi,v in enumerate(d["bufferViews"]):
         e=v.get("extensions",{}).pop("EXT_meshopt_compression",None)
         if e:
             assert e["buffer"]==0 and e["byteOffset"]+e["byteLength"]<=len(raw)
@@ -38,11 +39,26 @@ def unpack(path,lib):
             assert v["buffer"]==0,(path,v)
             start=v.get("byteOffset",0);data=raw[start:start+v["byteLength"]]
             assert len(data)==v["byteLength"]
+        if vi in webp_views:
+            import io
+            from PIL import Image
+            im=Image.open(io.BytesIO(data)).convert("RGBA")
+            stream=io.BytesIO()
+            im.save(stream,format="PNG")
+            data=stream.getvalue()
+            v["byteLength"]=len(data)
         v["buffer"]=0;v["byteOffset"]=append(output,data)
         if not v.get("extensions"): v.pop("extensions",None)
+    if webp_views:
+        for im in d.get("images",[]):
+            if im.get("bufferView") in webp_views: im["mimeType"]="image/png"
+        for tex in d.get("textures",[]):
+            webp=tex.get("extensions",{}).pop("EXT_texture_webp",None)
+            if webp: tex["source"]=webp["source"]
+            if not tex.get("extensions"): tex.pop("extensions",None)
     for k in ("extensionsUsed","extensionsRequired"):
         if k in d:
-            d[k]=[x for x in d[k] if x!="EXT_meshopt_compression"]
+            d[k]=[x for x in d[k] if x not in ("EXT_meshopt_compression","EXT_texture_webp")]
             if not d[k]:d.pop(k)
     output.extend(b"\0"*((-len(output))%4))
     d["buffers"]=[{"byteLength":len(output)}]
@@ -70,5 +86,8 @@ def main():
         if not rat.is_file(): raise FileNotFoundError(rat)
         assert rat.stat().st_size<=25_000_000,rat
         unpack(rat,lib)
+        for p in sorted((ROOT/"assets"/"glb").glob("CH5-*-Anime-Optimise.glb")):
+            assert p.stat().st_size<=25_000_000,p
+            unpack(p,lib)
     print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
 if __name__=="__main__":main()

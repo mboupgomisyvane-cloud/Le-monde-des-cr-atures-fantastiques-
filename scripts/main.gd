@@ -1113,7 +1113,8 @@ func interact() -> void:
         "return_portal":
             _say("Traverse la lumière vers le monde précédent, déjà libéré.")
         "portal":
-            if chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
+            if chapter_complete and chapter==4: _say("Traverse la porte pour découvrir la faune du désert.")
+            elif chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
             elif portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
             else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
     _save_progress()
@@ -1190,7 +1191,7 @@ func _check_portal() -> void:
         if return_portal_armed and prev_z<return_portal.position.z+.08 and player.position.z>=return_portal.position.z+.08 and absf(back_diff.x)<2.65 and back_diff.y>-.6 and back_diff.y<4.6:
             _travel_to(chapter-1)
             return
-    if portal_open and not (chapter_complete and chapter>=PLAYABLE_CHAPTERS):
+    if portal_open and (not (chapter_complete and chapter>=PLAYABLE_CHAPTERS) or chapter==4):
         var diff:=player.position-portal.position
         if absf(diff.x)<2.8 and diff.y>-.6 and diff.y<4.6 and diff.z>0.22 and diff.z<3.6: portal_armed=true
         if absf(diff.x)>3.4 or absf(diff.z)>5.0: portal_armed=false
@@ -1271,6 +1272,16 @@ func _show_completion() -> void:
     var detail:=_hud_label("Chapitre %d terminé • Niveau %d • %d créatures libérées"%[chapter,hero_level(),rescued.size()],Color.WHITE,23)
     v.add_child(detail)
     v.add_child(_hud_label("Tu as atteint la porte du chapitre %d. Ce monde reste à construire."%(chapter+1),Color("#d0e7f2"),19))
+    if chapter==4:
+        var preview:=Button.new()
+        preview.text="Découvrir la faune du chapitre 5"
+        preview.custom_minimum_size.y=54
+        v.add_child(preview)
+        preview.pressed.connect(func():
+            # Save the finished city, not a fictional chapter-5 quest.
+            _save_state(portal.position+Vector3(0,.25,6.0))
+            Updater.resume_game=true
+            get_tree().change_scene_to_file("res://scenes/chapter5_faune.tscn"))
     var explore:=Button.new()
     explore.text="Continuer à explorer"
     explore.custom_minimum_size.y=54

@@ -62,6 +62,10 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends g++ python3
           fi
+          if ! python3 -c 'from PIL import Image'; then
+            apt-get update
+            apt-get install -y --no-install-recommends python3-pil
+          fi
           python3 tools/prepare_assets.py
       - name: Import and test project
         shell: bash
@@ -69,6 +73,8 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --import --quit
           godot --headless --path . --quit-after 20
+          XDG_DATA_HOME=/tmp/creatures-ch5-tests timeout 120 godot --headless --path . --script res://tests/chapter5_faune.gd | tee /tmp/ch5-test.log
+          grep -q "CH5 FIVE ORIGINAL MODELS / CURATED CLIPS / VISIBILITY PASS" /tmp/ch5-test.log
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log

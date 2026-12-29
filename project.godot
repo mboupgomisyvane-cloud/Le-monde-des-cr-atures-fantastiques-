@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Le monde des créatures fantastiques"
-config/version="1.4.3"
+config/version="1.4.4"
 config/icon="res://assets/ui/logo.webp"
 run/main_scene="res://scenes/menu.tscn"
 

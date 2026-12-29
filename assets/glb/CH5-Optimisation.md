@@ -1,0 +1,4 @@
+# Chapitre 5 — cinq créatures originales fournies par le propriétaire
+Les fichiers conservent les positions, normales, UV, indices, matériaux et pixels RGBA des modèles d'origine. Les 104 clips préexistants sont conservés. Les 20 nouveaux clips portent le suffixe _clean ; le lion reçoit un nouveau squelette de 23 articulations et une pondération automatique adaptée au modèle existant.
+
+Le stockage dans Git utilise Meshopt et WebP lossless exact. Le script tools/prepare_assets.py reconstruit les buffers et les textures PNG pour Godot avant import. Aucun fichier ne dépasse 25 Mo. Les animations _clean sont explicitement lues en boucle dans l'aperçu du désert accessible après le chapitre 4. Ce n'est pas le chapitre 5 définitif : aucune quête ni aucun boss n'est ajouté par cette mise à jour. Les sauvegardes du chapitre 4 restent compatibles.
