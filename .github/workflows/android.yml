@@ -107,6 +107,8 @@ jobs:
           godot --headless --path . --quit-after 20
           XDG_DATA_HOME=/tmp/creatures-ch5-tests timeout 120 godot --headless --path . --script res://tests/chapter5_faune.gd | tee /tmp/ch5-test.log
           grep -q "CH5 FIVE ORIGINAL MODELS / CURATED CLIPS / VISIBILITY PASS" /tmp/ch5-test.log
+          grep -q "CH5 ACTUAL PORTAL / FIVE RESCUES / ORIGINAL SCARAB BOSS / SAVE / RETURN PASS" /tmp/ch5-test.log
+          if grep -q "SCRIPT ERROR" /tmp/ch5-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -171,6 +173,13 @@ jobs:
           grep -q 'CHAPTER 4 VISUAL RENDER PASS 5 ANIMALS, 3 PLANS AND ORIGINAL RAT BOSS' /tmp/ch4-qa.log
           test "$(find /tmp/ch4-qa -name '*.png' | wc -l)" -eq 15
           python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.4.3.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch4-qa").glob("*.png")]; z.close()'
+          mkdir -p /tmp/ch5-qa
+          REQUIRE_CHAPTER_ASSETS=1 CH5_QA_DIR=/tmp/ch5-qa XDG_DATA_HOME=/tmp/creatures-render-ch5 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 180 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_chapter5.gd | tee /tmp/ch5-qa.log
+          grep -q 'CHAPTER 5 VISUAL RENDER PASS 5 ORIGINAL ANIMALS AND SCARAB BOSS' /tmp/ch5-qa.log
+          if grep -q 'SCRIPT ERROR' /tmp/ch5-qa.log; then exit 1; fi
+          test "$(find /tmp/ch5-qa -name '*.png' | wc -l)" -eq 6
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.4.5.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch5-qa").glob("*.png")]; z.close()'
+
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -239,6 +248,7 @@ jobs:
             build/Preuves-visuelles-1.2.3.zip
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
+            build/Preuves-visuelles-1.4.5.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -249,7 +259,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
-            Version 1.4.4 : aperçu du désert du chapitre 5 accessible après la cité, avec cinq créatures originales animées (renard à neuf queues, phénix, scorpion, dromadaire et lion). Les missions et le boss du chapitre 5 restent à définir. Les sauvegardes des chapitres précédents sont conservées.
+            Version 1.4.5 : chapitre 5 réellement jouable, cinq créatures originales animées à libérer, Scarabée original animé à affronter, retour aux mondes libérés et sauvegarde. La quête secondaire du chapitre 5 reste à valider.
             Version 1.4.3 : Rat guerrier original de 13,93 Mo, 76 animations, boss du château au chapitre 4 ; gardien provisoire remplacé, conduite et sauvegardes conservées.
             Version 1.4.2 : voiture personnelle pilotable dans la cité, quatre voitures autonomes conservées, frein, boost, marche arrière, collisions, sauvegarde du stationnement et portails à pied. Version 1.4.1 : portails de retour et circulation autonome.
             Version 1.4.0 : La cité magique (chapitre 4 jouable), cinq quartiers, cinq animaux GLB animés validés, trois plans distincts, architecte, marché, château, interactions, boss provisoire en attente de la décision de Yvane. Migration des sauvegardes 1.3.x.
@@ -265,5 +275,6 @@ jobs:
             build/Preuves-visuelles-1.2.3.zip
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
+            build/Preuves-visuelles-1.4.5.zip
           fail_on_unmatched_files: true
           make_latest: true

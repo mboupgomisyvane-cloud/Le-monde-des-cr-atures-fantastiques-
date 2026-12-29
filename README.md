@@ -88,3 +88,11 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - GLB original transféré depuis CHK : `assets/glb/rat guerrier boss du CH4 anime-compresse.glb` (13 929 564 octets, 76 clips). Décodage Meshopt sans perte avant import ; taille d'affichage 3,4 m. Remplace le gardien provisoire du château.
 - Le boss regarde le héros, marche vers lui, se met en garde puis attaque au corps à corps sans interruption prématurée du clip. Les cinq sauvetages, les PV, les portes et les sauvegardes restent inchangés.
 - Import du véritable architecte toujours en attente. Versions précédentes et signature permanente conservées. Vérification du modèle et de ses animations obligatoire avant publication.
+
+### Version 1.4.5 — Chapitre 5 : le désert mystique
+- Cinquième monde jouable depuis le portail de la cité magique, y compris les sauvegardes 1.4.4 déjà terminées.
+- Cinq modèles originaux optimisés : dromadaire mystique, lion des sables, scorpion de braise, renard à neuf queues du désert et phénix solaire. Chaque animal possède son propre gardien humain, puis reprend une vie indépendante après sa libération.
+- Scarabée original animé de 1,66 Mo : deux attaques, défense, déplacement, aura ; accès au combat après cinq libérations et victoire nécessaire pour finir le chapitre.
+- Portail retour vers la cité, conservation de l'XP et des états des mondes. Le chapitre 6 demeure verrouillé.
+- La quête secondaire du chapitre 5 n'est pas activée : le PNJ exact est dans CHK, sa mission et ses conditions restent à confirmer par Yvane. Aucun scénario définitif inventé.
+- Tests : progression réelle depuis une sauvegarde 1.4.4, cinq sauvetages, combat du Scarabée, fin du chapitre, retour et pixels des six GLB sur la scène jouable.

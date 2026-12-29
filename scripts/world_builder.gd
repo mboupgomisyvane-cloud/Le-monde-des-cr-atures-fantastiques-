@@ -4,6 +4,7 @@ const FAUNA := "res://assets/faune/"
 const Models = preload("res://scripts/model_assets.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
 const Chapter4 = preload("res://scripts/chapter4_world.gd")
+const Chapter5 = preload("res://scripts/chapter5_world.gd")
 var world: Node3D
 var chapter := 1
 var rng := RandomNumberGenerator.new()
@@ -38,10 +39,14 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         spawn = Vector3(0,.25,274)
         exit = Vector3(0,0,-286)
         Chapter3.new().build(self)
-    else:
+    elif ch==4:
         spawn=Vector3(0,.25,230)
         exit=Vector3(0,0,-244)
         Chapter4.new().build(self)
+    else:
+        spawn=Vector3(0,.25,140)
+        exit=Vector3(0,0,-155)
+        Chapter5.new().build(self)
     if ch<3: _fauna()
 
 func path_x(z: float) -> float:
@@ -49,6 +54,8 @@ func path_x(z: float) -> float:
 
 func height_at(x: float, z: float) -> float:
     if chapter == 4: return 0.0
+    if chapter == 5:
+        return (1.3+1.6*sin(z*.058+x*.038))*smoothstep(36.0,73.0,absf(x))
     if chapter == 3:
         # Keep gateways, village, cemetery and castle traversable; rolling ground only in the woods.
         if z < -20.0 or z > 136.0: return 0.0
@@ -96,6 +103,11 @@ func _environment() -> void:
         sky.sky_top_color=Color("#294d83")
         sky.sky_horizon_color=Color("#e5bcb1")
         sky.ground_bottom_color=Color("#414a66")
+    if chapter==5:
+        sky.sky_top_color=Color("#4385b2")
+        sky.sky_horizon_color=Color("#f5d6a0")
+        sky.ground_bottom_color=Color("#79512f")
+        sky.ground_horizon_color=Color("#dca96c")
     e.sky.sky_material = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color("#c1d9e3")
@@ -115,6 +127,11 @@ func _environment() -> void:
         e.ambient_light_energy=.90
         e.fog_light_color=Color("#a5a9c5")
         e.fog_density=.0027
+    if chapter==5:
+        e.ambient_light_color=Color("#ffe6ba")
+        e.ambient_light_energy=.85
+        e.fog_light_color=Color("#dfb77e")
+        e.fog_density=.0018
     env.environment = e
     world.add_child(env)
     var sun := DirectionalLight3D.new()
@@ -221,6 +238,9 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
                     c=c.lerp(Color("#727681"),1.0-smoothstep(3.0,8.0,absf(p.x)))
                 elif chapter==4:
                     c=Color("#6f7880").lerp(Color("#b0a7a3"),clampf(n+.5,0,1)*.35)
+                elif chapter==5:
+                    c=Color("#c79553").lerp(Color("#eac18a"),clampf(n+.5,0,1)*.7)
+                    c=c.lerp(Color("#e4c59c"),.28*(1.0-smoothstep(3.0,11.0,absf(p.x))))
                 else:
                     c = Color("#ad9a6a").lerp(Color("#386b4d"),smoothstep(49.0,67.0,absf(p.x)))
                     c = c.lerp(Color("#61727c"),smoothstep(80.0,110.0,absf(p.x)))

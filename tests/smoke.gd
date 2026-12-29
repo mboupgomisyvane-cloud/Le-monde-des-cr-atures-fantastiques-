@@ -397,23 +397,33 @@ func _test():
         fourth.attack_cooldown=0
         _attack_near(fourth,fourth.wolf)
     assert(fourth.boss_defeated and fourth.portal_open)
+    # Chapter 4's portal is now the actual Chapter 5 entrance; prove transition and return.
+    fourth.player_car.position=Vector3(6.5,.1,212)
+    fourth.player_car.rotation.y=.4
     fourth.player.position=fourth.portal.position+Vector3(0,0,2.0)
     fourth._check_portal()
     fourth.player.position=fourth.portal.position+Vector3(0,0,-.35)
     fourth._check_portal()
-    assert(fourth.chapter_complete)
-    assert(cfg.load(fourth.SAVE_PATH)==OK and cfg.get_value("chapter","index")==4)
-    print("CHAPTER 4 / CITY / FIVE RESCUES / THREE PLANS / BOSS / SAVE PASS")
-    # Continue after completion, traverse the actual entrance gate, and revisit the previous city.
-    var explore: Button
-    for button in fourth.completion_panel.find_children("*","Button",true,false):
-        if button.text=="Continuer à explorer": explore=button
-    assert(explore!=null)
-    explore.pressed.emit()
+    assert(fourth.transitioning)
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=fourth: break
     await process_frame
-    assert(not fourth.transitioning and fourth.player.is_physics_processing())
-    fourth.player_car.position=Vector3(6.5,.1,212)
-    fourth.player_car.rotation.y=.4
+    var desert=current_scene
+    assert(desert.chapter==5 and desert.highest_chapter==5 and desert.rescue_count()==0)
+    assert(cfg.load(desert.SAVE_PATH)==OK and cfg.get_value("chapter","index")==5)
+    print("CHAPTER 4 / CITY / FIVE RESCUES / THREE PLANS / BOSS / SAVE PASS")
+    desert.player.position=desert.return_portal.position+Vector3(0,0,-2.0)
+    desert._check_portal()
+    desert.player.position=desert.return_portal.position+Vector3(0,0,.35)
+    desert._check_portal()
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=desert: break
+    await process_frame
+    fourth=current_scene
+    assert(fourth.chapter==4 and fourth.chapter_complete and fourth.portal_open)
+    assert(fourth.player_car.position.distance_to(Vector3(6.5,.1,212))<.02)
     fourth.player.position=fourth.return_portal.position+Vector3(0,0,-2.0)
     fourth._check_portal()
     fourth.player.position=fourth.return_portal.position+Vector3(0,0,.35)
@@ -424,7 +434,7 @@ func _test():
         if current_scene!=null and current_scene!=fourth: break
     await process_frame
     var revisited=current_scene
-    assert(revisited.chapter==3 and revisited.highest_chapter==4 and revisited.xp==2340)
+    assert(revisited.chapter==3 and revisited.highest_chapter==5 and revisited.xp==2340)
     assert(revisited.rescue_count()==5 and revisited.boss_defeated and revisited.portal_open and revisited.side_done)
     assert(revisited.collected.size()==3 and not is_instance_valid(revisited.wolf) and revisited.wildlife.size()==5)
     assert(get_nodes_in_group("city_cars").is_empty() and get_nodes_in_group("player_city_vehicle").is_empty())

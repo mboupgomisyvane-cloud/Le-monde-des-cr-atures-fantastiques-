@@ -58,6 +58,11 @@ func configure(actor: Node3D, visual: Node3D, world: RefCounted, kind: String, c
         "renard_runique": speed=2.5; radius=15.0; caution=3.0
         "cerf_cristal": speed=2.8; radius=16.0; caution=3.5
         "cameleon_enchante": speed=.9; radius=9.0; caution=1.6
+        "dromadaire_mystique": speed=1.4; radius=18.0
+        "lion_sables": speed=2.2; radius=17.0
+        "renard_desert": speed=2.3; radius=14.0
+        "scorpion_braise": speed=1.3; radius=12.0
+        "phenix_solaire": speed=2.9; radius=18.0
     home=body.position
     if aquatic:
         # Remain close to the terrace on the visible surface. A low previous
@@ -92,6 +97,9 @@ func _bounded(p: Vector3) -> Vector3:
     else:
         p.x=clampf(p.x,-138,138)
         p.z=clampf(p.z,-291 if chapter==3 else -241,291 if chapter==3 else 241)
+        if chapter==5:
+            p.x=clampf(p.x,-90,90)
+            p.z=clampf(p.z,-160,160)
         p.y=terrain.height_at(p.x,p.z)
     return p
 
@@ -147,6 +155,8 @@ func _refresh_animation(moving: bool) -> void:
         options=["look","look_around","idle"]
     else:
         options=["swim_idle","idle","rest"] if aquatic else ["sleep","rest","idle"]
+    if chapter==5:
+        options=["fly_clean","glide_clean"] if species=="phenix_solaire" else (["run_clean","walk_clean"] if moving and state==State.FLEE else (["walk_clean"] if moving else ["idle_clean"]))
     var clip:=_clip(options)
     if clip!="":
         if clip!=current_clip or not anim.is_playing():
@@ -228,8 +238,8 @@ func tick(delta: float, hero: CharacterBody3D) -> void:
     if aquatic:
         body.position.y=water_height+sin(clock*.9)*.075
     if changing or moved!=animation_moving or (anim!=null and not anim.is_playing()): _refresh_animation(moved)
-    if species in ["hibou","corbeau"] and model.name!="ModeleProvisoire":
-        var lift:=1.6+sin(clock*1.65)*.25 if moved else 0.0
+    if species in ["hibou","corbeau","phenix_solaire"] and model.name!="ModeleProvisoire":
+        var lift:=2.1+sin(clock*1.65)*.35 if species=="phenix_solaire" else (1.6+sin(clock*1.65)*.25 if moved else 0.0)
         model.position.y=lerpf(model.position.y,visual_origin.y+lift,minf(1.0,delta*2.6))
     if model.name=="ModeleProvisoire" or current_clip=="":
         # Lightweight whole-body fallback for unrigged assets; no invented skeletal clips.
