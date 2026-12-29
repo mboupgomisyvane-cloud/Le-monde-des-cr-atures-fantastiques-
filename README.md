@@ -96,3 +96,11 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Portail retour vers la cité, conservation de l'XP et des états des mondes. Le chapitre 6 demeure verrouillé.
 - La quête secondaire du chapitre 5 n'est pas activée : le PNJ exact est dans CHK, sa mission et ses conditions restent à confirmer par Yvane. Aucun scénario définitif inventé.
 - Tests : progression réelle depuis une sauvegarde 1.4.4, cinq sauvetages, combat du Scarabée, fin du chapitre, retour et pixels des six GLB sur la scène jouable.
+
+
+### Version 1.4.6 — Monture personnelle et quête du désert
+
+- Chapitre 3 : le cheval animé fourni par Yvane est une monture réservée au héros, distincte des cinq créatures à libérer. Monter/descendre, joystick, frein/galop et sauvegarde de la position. Portails uniquement à pied.
+- Chapitre 5 : guide original animé, clé magique originale et mission secondaire facultative complète, flèche dédiée, retour au guide et récompense unique de 100 XP.
+- Version Android 17 ; signature permanente et format de sauvegarde conservés.
+- Publication conditionnée aux tests automatiques de la monture et de la quête, en plus de la suite existante.

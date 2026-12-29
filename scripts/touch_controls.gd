@@ -21,10 +21,12 @@ var attack_ready := false
 var interaction_caption := "ATTRAPER"
 var interaction_ready := false
 var driving := false
+var riding := false
 
-func set_driving(value: bool) -> void:
-    if driving==value: return
+func set_driving(value: bool,horse: bool=false) -> void:
+    if driving==value and riding==horse: return
     driving=value
+    riding=horse
     clear_all()
 
 func _ready() -> void:
@@ -216,6 +218,7 @@ func _draw() -> void:
             draw_polyline(PackedVector2Array([mid + Vector2(2, -6), mid + Vector2(-8, 3), mid + Vector2(10, 7), mid + Vector2(4, 18)]), icon_color, 4.0, true)
         var caption: String = interaction_caption if action == "interact" else CAPTIONS[action]
         if driving and action=="jump": caption="FREIN"
-        if driving and action=="sprint": caption="BOOST"
+        if driving and action=="sprint": caption="GALOP" if riding else "BOOST"
         var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
         draw_string(font, center + Vector2(-width * 0.5, 28), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, icon_color)
+

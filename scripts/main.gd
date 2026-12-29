@@ -16,12 +16,18 @@ const PLAYABLE_CHAPTERS := 5
 const CH3 := "res://assets/glb/"
 const RAT_BOSS := CH3+"rat guerrier boss du CH4 anime-compresse.glb"
 const SCARAB_BOSS := CH3+"CH5-Scarabee-Boss-Anime.glb"
+const HorseScript=preload("res://scripts/player_horse.gd")
+const CH5_GUIDE := CH3+"celui qui dit la quête secondaire CH5 anime-compresse.glb"
+const CH5_KEY := CH3+"CH5-Cle-Magique-Quete-Secondaire-Animee-Compressee.glb"
 var scarab_attack := 0
 var chapter := 1
 var highest_chapter := 1
 var chapter_states: Dictionary = {}
 var legacy_side_reward_unknown := false
 var player_car: CharacterBody3D
+var player_horse: CharacterBody3D
+var saved_horse_position:=Vector3.INF
+var saved_horse_yaw:=0.0
 var saved_car_position := Vector3.INF
 var saved_car_yaw := 0.0
 var return_portal: Node3D
@@ -170,11 +176,11 @@ func _build_world() -> void:
     if chapter==1:
         occupied.append_array([Vector3(0,0,230),Vector3(-4,0,208),Vector3(0,0,-230),Vector3(0,0,-207),Vector3(-48,0,125),Vector3(60,0,-25)])
     elif chapter==3:
-        occupied.append_array([Vector3(0,0,274),Vector3(-7,0,255),Vector3(-33,0,162),Vector3(34,0,28),Vector3(-33,0,-114),Vector3(0,0,-237),Vector3(0,0,-286)])
+        occupied.append_array([Vector3(0,0,274),Vector3(3,0,267),Vector3(-7,0,255),Vector3(-33,0,162),Vector3(34,0,28),Vector3(-33,0,-114),Vector3(0,0,-237),Vector3(0,0,-286)])
     elif chapter==4:
         occupied.append_array([Vector3(0,0,230),Vector3(-18,0,193),Vector3(18,0,172),Vector3(-57,0,72),Vector3(50,0,-87),Vector3(0,0,-210),Vector3(0,0,-244)])
     elif chapter==5:
-        occupied.append_array([Vector3(0,0,140),Vector3(0,0,-125),Vector3(0,0,-155)])
+        occupied.append_array([Vector3(0,0,140),Vector3(-8,0,135),Vector3(24,0,45),Vector3(0,0,-125),Vector3(0,0,-155)])
     if chapter>1: occupied.append(Vector3(0,0,_entry_z(chapter)+6.0))
     builder=WorldBuilder.new()
     builder.build(world_root,chapter,occupied)
@@ -193,7 +199,22 @@ func _build_world() -> void:
     var npc_pos: Vector3=builder.place(-4.0 if chapter==1 else 3.7,208.0 if chapter==1 else 283.0)
     if chapter==3: npc_pos=builder.place(-7,255)
     if chapter==4: npc_pos=builder.place(-18,193)
-    if chapter!=5: _make_npc(npc_pos)
+    if chapter==5: npc_pos=builder.place(-8,135)
+    _make_npc(npc_pos)
+    if chapter==3:
+        player_horse=HorseScript.new()
+        player_horse.name="Cheval personnel"
+        player_horse.home=builder.place(3,267)+Vector3.UP*.10
+        player_horse.position=player_horse.home
+        add_child(player_horse)
+        player_horse.configure()
+        if saved_horse_position.is_finite():
+            player_horse.position=saved_horse_position
+            player_horse.rotation.y=saved_horse_yaw
+        player_horse.set_meta("kind","player_horse")
+        player_horse.set_meta("hint","Ton cheval personnel")
+        player_horse.set_meta("label",_label_3d(player_horse,"TON CHEVAL • MONTER",2.7,Color("#dfadff")))
+        register_interactable(player_horse)
     for data in layout:
         _make_rescue(data)
         var id:=str(chapter)+":"+str(data.id)
@@ -239,6 +260,7 @@ func _build_world() -> void:
         _make_enemy(builder.place(15,-128),"Gardien du château",false)
         boss_origin=builder.place(0,-210)
     else:
+        _make_pickup(builder.place(24,45),1)
         boss_origin=builder.place(0,-125)
     if not boss_defeated: _make_enemy(boss_origin,["Loup des ténèbres","Requin démentelé","Boss du château",("Rat guerrier" if ResourceLoader.exists(RAT_BOSS) else "Gardien du château (provisoire)"),"Scarabée"][chapter-1],true)
     portal=PortalScript.new()
@@ -299,14 +321,17 @@ func _mat(node: MeshInstance3D,color: Color) -> void:
 
 func _make_npc(p: Vector3) -> void:
     npc=Node3D.new()
-    npc.name=["Eldrin","Fée des eaux","Fantôme mystérieux","Architecte"][chapter-1]
+    npc.name=["Eldrin","Fée des eaux","Fantôme mystérieux","Architecte","Guide du désert"][chapter-1]
     npc.position=p
     add_child(npc)
-    var npc_path: String=[Models.QUEST_NPC,RES+"fee.glb",CH3+"Fantome-Mysterieux-CH3-Anime-Optimise.glb",CH3+"CH4-Architecte.glb"][chapter-1]
+    var npc_path: String=[Models.QUEST_NPC,RES+"fee.glb",CH3+"Fantome-Mysterieux-CH3-Anime-Optimise.glb",CH3+"CH4-Architecte.glb",CH5_GUIDE][chapter-1]
     if chapter==4 and not ResourceLoader.exists(npc_path):
         npc_path="res://assets/guards/gardien-forestier.glb"
         npc.set_meta("provisional_model",true)
-    _attach_or_fallback(npc,npc_path,"hero",1.8)
+    var npc_model:=_attach_or_fallback(npc,npc_path,"hero",1.8)
+    if chapter==5:
+        assert(npc_model.name=="ModeleGLB","CH5 requires the original guide")
+        assert(Models.animation_player(npc_model)!=null,"CH5 guide must be animated")
     npc.set_meta("kind","npc")
     npc.set_meta("hint",npc.name+" — quête secondaire")
     register_interactable(npc)
@@ -391,7 +416,7 @@ func _make_rescue(data: Dictionary) -> void:
 
 func _make_pickup(p: Vector3,id: int) -> void:
     var n:=Node3D.new()
-    n.name=["Champignon ","Orbe bleue ","Âme fantomatique ","Plan disparu "][chapter-1]+str(id)
+    n.name=("Clé magique" if chapter==5 else ["Champignon ","Orbe bleue ","Âme fantomatique ","Plan disparu "][chapter-1]+str(id))
     n.position=p
     add_child(n)
     if chapter==1:
@@ -435,6 +460,15 @@ func _make_pickup(p: Vector3,id: int) -> void:
                 if String(clip).to_lower().contains("levitation"):
                     ap.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
             Models.play_preferred(ap,["levitation"])
+    elif chapter==5:
+        var key:=_attach_or_fallback(n,CH5_KEY,"hero",.95)
+        assert(key.name=="ModeleGLB","CH5 requires the original magic key")
+        key.position.y=.35
+        var key_anim:=Models.animation_player(key)
+        assert(key_anim!=null,"CH5 key must be animated")
+        if key_anim!=null:
+            Models.play_preferred(key_anim,["levitation","hover","idle","loop"])
+            if key_anim.current_animation!="": key_anim.get_animation(key_anim.current_animation).loop_mode=Animation.LOOP_LINEAR
     else:
         if ResourceLoader.exists(RES+"orbes.glb"):
             var pack:=load(RES+"orbes.glb") as PackedScene
@@ -913,9 +947,10 @@ func _damage_player(n: int) -> void:
 
 func _respawn() -> void:
     if player.is_driving():
+        var mount:=player.driving_vehicle as CharacterBody3D
         player.leave_vehicle(spawn_position)
-        player_car.position=Vector3(5.5,.10,226)
-        player_car.rotation.y=0.0
+        mount.position=mount.home if mount==player_horse else Vector3(5.5,.10,226)
+        mount.rotation.y=0.0
     player.position=spawn_position
     player.velocity=Vector3.ZERO
     player_hp=max_health()
@@ -944,7 +979,7 @@ func _say(value: String,seconds: float=4.0) -> void:
 func _find_target() -> void:
     interact_target=null
     if player.is_driving():
-        interact_target=player_car
+        interact_target=player.driving_vehicle
         return
     var best:=3.6
     for n in get_tree().get_nodes_in_group("interactables"):
@@ -994,12 +1029,12 @@ func _side_goal() -> String:
     if chapter==5 and not is_instance_valid(npc): return ""
     if side_done: return "✓ Mission secondaire accomplie"
     if not quest_started: return "Secondaire : parler à "+npc.name
-    var needed:=2 if chapter==1 else 3
-    if collected.size()<needed: return ["Champignons","Orbes bleues","Les âmes perdues","Les plans disparus"][chapter-1]+" : %d / %d"%[collected.size(),needed]
-    return ["Retourner voir Eldrin","Libérer le crabe","Retourner voir le fantôme","Retourner voir l’architecte"][chapter-1]
+    var needed:=1 if chapter==5 else (2 if chapter==1 else 3)
+    if collected.size()<needed: return ["Champignons","Orbes bleues","Les âmes perdues","Les plans disparus","Clé magique"][chapter-1]+" : %d / %d"%[collected.size(),needed]
+    return ["Retourner voir Eldrin","Libérer le crabe","Retourner voir le fantôme","Retourner voir l’architecte","Rapporter la clé au guide"][chapter-1]
 
 func _interaction_caption() -> String:
-    if player.is_driving(): return "SORTIR"
+    if player.is_driving(): return "DESCENDRE" if player.is_riding() else "SORTIR"
     if not is_instance_valid(interact_target): return "ATTRAPER"
     match str(interact_target.get_meta("kind","")):
         "npc": return "PARLER"
@@ -1008,6 +1043,7 @@ func _interaction_caption() -> String:
         "portal", "return_portal": return "PORTAIL"
         "city_object": return "EXAMINER"
         "player_car": return "CONDUIRE"
+        "player_horse": return "MONTER"
     return "ATTRAPER"
 
 func _update_ui() -> void:
@@ -1052,13 +1088,13 @@ func _update_ui() -> void:
         quest_marker.hide()
     var caption:=_interaction_caption()
     if is_instance_valid(mobile_controls):
-        mobile_controls.set_driving(player.is_driving())
+        mobile_controls.set_driving(player.is_driving(),player.is_riding())
         mobile_controls.set_interaction(caption,is_instance_valid(interact_target))
         mobile_controls.set_attack_ready(is_instance_valid(_combat_target()) and attack_cooldown<=0)
     var attack_target:=_combat_target()
     interaction_panel.visible=message_time>0 or is_instance_valid(interact_target) or is_instance_valid(attack_target)
     if player.is_driving():
-        interact_label.text="%d km/h • "%roundi(absf(player_car.speed)*3.6)+(message if message_time>0 else "Freine puis SORTIR • Les portails se traversent à pied.")
+        interact_label.text="%d km/h • "%roundi(absf(player.driving_vehicle.speed)*3.6)+(message if message_time>0 else ("Arrête le cheval puis DESCENDRE • Portails à pied." if player.is_riding() else "Freine puis SORTIR • Les portails se traversent à pied."))
     elif message_time>0: interact_label.text=message
     elif is_instance_valid(interact_target):
         interact_label.text=(("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir")))
@@ -1089,15 +1125,17 @@ func _update_gate() -> void:
 func interact() -> void:
     if transitioning: return
     if player.is_driving():
-        if absf(player_car.speed)>1.0:
-            _say("Arrête la voiture avant de descendre.",2.0)
+        var mount:=player.driving_vehicle as CharacterBody3D
+        var horse: bool=player.is_riding()
+        if absf(mount.speed)>1.0:
+            _say("Arrête le cheval avant de descendre." if horse else "Arrête la voiture avant de descendre.",2.0)
             return
-        var ground: Vector3=player_car.safe_exit_position(player)
+        var ground: Vector3=mount.safe_exit_position(player)
         if not ground.is_finite():
-            _say("Pas de sortie sûre ici. Déplace la voiture.",2.5)
+            _say("Pas de sortie sûre ici. Déplace ta monture." if horse else "Pas de sortie sûre ici. Déplace la voiture.",2.5)
             return
         player.leave_vehicle(ground)
-        _say("Voiture garée. Tu peux reprendre ton exploration à pied.",2.5)
+        _say("Tu es descendu du cheval." if horse else "Voiture garée. Tu peux reprendre ton exploration à pied.",2.5)
         _find_target()
         _save_progress()
         _update_ui()
@@ -1108,6 +1146,9 @@ func interact() -> void:
         return
     var n:=interact_target
     match str(n.get_meta("kind","")):
+        "player_horse":
+            player.enter_vehicle(player_horse)
+            _say("Joystick pour diriger • GALOP pour accélérer • FREIN pour arrêter.",4.0)
         "player_car":
             player.enter_vehicle(player_car)
             _say("Joystick : avancer, reculer, tourner • FREIN • BOOST",4.0)
@@ -1140,7 +1181,20 @@ func interact() -> void:
                         var ap: AnimationPlayer=ghost_ref.get_ref() as AnimationPlayer
                         if is_instance_valid(ap): Models.play_preferred(ap,["idle"]))
             quest_started=true
-            if side_done: _say("Merci, les plans de la ville sont réunis." if chapter==4 else ("Merci, aventurier. Les trois âmes sont réunies." if chapter==3 else "Merci, aventurier. La rivière et la forêt se souviennent de toi."))
+            if chapter==5:
+                if side_done: _say("Guide : merci, la clé magique est à l’abri.")
+                elif 1 in collected:
+                    side_done=true
+                    _say("Guide : tu as retrouvé la clé magique ! Mission accomplie."+_award_side_reward(100))
+                else: _say("Guide du désert : retrouve la clé magique perdue dans les dunes et rapporte-la-moi. C’est facultatif.",6.0)
+                var guide_ap:=Models.animation_player(npc)
+                if guide_ap!=null:
+                    Models.play_preferred(guide_ap,["remerciement","thank","bow","wave"] if side_done else ["talk","dialogue","speak","point","wave"],false)
+                    var guide_ref: WeakRef=weakref(guide_ap)
+                    get_tree().create_timer(4.0).timeout.connect(func():
+                        var ap:=guide_ref.get_ref() as AnimationPlayer
+                        if is_instance_valid(ap): Models.play_preferred(ap,["idle","repos"]))
+            elif side_done: _say("Merci, les plans de la ville sont réunis." if chapter==4 else ("Merci, aventurier. Les trois âmes sont réunies." if chapter==3 else "Merci, aventurier. La rivière et la forêt se souviennent de toi."))
             elif chapter==1 and collected.size()==2:
                 side_done=true
                 _say("Eldrin : les deux champignons sont réunis. Mission accomplie !"+_award_side_reward(40))
@@ -1281,6 +1335,9 @@ func _remember_chapter() -> void:
     if chapter==4 and is_instance_valid(player_car):
         saved_car_position=player_car.position
         saved_car_yaw=player_car.rotation.y
+    if chapter==3 and is_instance_valid(player_horse):
+        saved_horse_position=player_horse.position
+        saved_horse_yaw=player_horse.rotation.y
     chapter_states[str(chapter)]={"quest":quest_started,"collected":collected.duplicate(),"side_done":side_done,"defeated":boss_defeated,"boss_hp":boss_hp,"finished":chapter_complete,"legacy_reward_unknown":legacy_side_reward_unknown}
 
 func _restore_chapter(index: int) -> void:
@@ -1383,6 +1440,8 @@ func _save_state(position: Vector3) -> void:
     cfg.set_value("chapter","finished",chapter_complete)
     cfg.set_value("chapter","city_car_position",saved_car_position)
     cfg.set_value("chapter","city_car_yaw",saved_car_yaw)
+    cfg.set_value("chapter","horse_position",saved_horse_position)
+    cfg.set_value("chapter","horse_yaw",saved_horse_yaw)
     cfg.set_value("chapter","cat_captured","1:chat" in rescued)
     cfg.save(SAVE_PATH)
 
@@ -1390,7 +1449,7 @@ func _save_progress() -> void:
     if not is_instance_valid(player): return
     var p:=player.position
     if player.is_driving():
-        var safe: Vector3=player_car.safe_exit_position(player)
+        var safe: Vector3=player.driving_vehicle.safe_exit_position(player)
         p=safe if safe.is_finite() else spawn_position
     _save_state(p)
 
@@ -1402,6 +1461,11 @@ func _load_state() -> void:
     if car_position is Vector3 and car_position.is_finite() and absf(car_position.x)<140 and absf(car_position.z)<254 and car_position.y>=-.2 and car_position.y<4 and is_finite(car_yaw):
         saved_car_position=car_position
         saved_car_yaw=car_yaw
+    var horse_position=cfg.get_value("chapter","horse_position",Vector3.INF)
+    var horse_yaw=float(cfg.get_value("chapter","horse_yaw",0.0))
+    if horse_position is Vector3 and horse_position.is_finite() and absf(horse_position.x)<140 and absf(horse_position.z)<290 and horse_position.y>=-.2 and horse_position.y<30 and is_finite(horse_yaw):
+        saved_horse_position=horse_position
+        saved_horse_yaw=horse_yaw
     var schema:=int(cfg.get_value("chapter","schema",1))
     var old:=schema<2
     chapter=clampi(int(cfg.get_value("chapter","index",1)),1,PLAYABLE_CHAPTERS)
@@ -1440,3 +1504,4 @@ func _load_state() -> void:
             highest_chapter=maxi(highest_chapter,chapter)
             _restore_chapter(chapter)
             saved_position=_arrival(chapter,false)
+

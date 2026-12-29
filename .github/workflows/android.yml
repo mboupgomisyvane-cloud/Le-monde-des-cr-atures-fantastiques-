@@ -111,6 +111,10 @@ jobs:
           grep -q "CH5 FIVE ORIGINAL MODELS / CURATED CLIPS / VISIBILITY PASS" /tmp/ch5-test.log
           grep -q "CH5 ACTUAL PORTAL / FIVE RESCUES / ORIGINAL SCARAB BOSS / SAVE / RETURN PASS" /tmp/ch5-test.log
           if grep -q "SCRIPT ERROR" /tmp/ch5-test.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-horse-quest timeout 180 godot --headless --path . --script res://tests/ch3_horse_ch5_quest.gd 2>&1 | tee /tmp/horse-quest.log
+          grep -q 'CH3 ORIGINAL HORSE / RIDER / MOVEMENT / BRAKE / DISMOUNT / SAVE PASS' /tmp/horse-quest.log
+          grep -q 'CH5 ORIGINAL GUIDE / KEY / QUEST / REWARD ONCE / SAVE PASS' /tmp/horse-quest.log
+          if grep -q 'SCRIPT ERROR' /tmp/horse-quest.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -261,7 +265,8 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
-            Version 1.4.5 : chapitre 5 réellement jouable, cinq créatures originales animées à libérer, Scarabée original animé à affronter, retour aux mondes libérés et sauvegarde. La quête secondaire du chapitre 5 reste à valider.
+            Version 1.4.6 : cheval personnel original animé au chapitre 3 (monter, galoper, freiner, descendre, sauvegarde) ; guide et clé magique originaux au chapitre 5, quête secondaire complète et récompense unique.
+            Version 1.4.5 : chapitre 5 réellement jouable, cinq créatures originales animées à libérer, Scarabée original animé à affronter, retour aux mondes libérés et sauvegarde. La quête secondaire a été ajoutée en 1.4.6.
             Version 1.4.3 : Rat guerrier original de 13,93 Mo, 76 animations, boss du château au chapitre 4 ; gardien provisoire remplacé, conduite et sauvegardes conservées.
             Version 1.4.2 : voiture personnelle pilotable dans la cité, quatre voitures autonomes conservées, frein, boost, marche arrière, collisions, sauvegarde du stationnement et portails à pied. Version 1.4.1 : portails de retour et circulation autonome.
             Version 1.4.0 : La cité magique (chapitre 4 jouable), cinq quartiers, cinq animaux GLB animés validés, trois plans distincts, architecte, marché, château, interactions, boss provisoire en attente de la décision de Yvane. Migration des sauvegardes 1.3.x.
@@ -280,3 +285,4 @@ jobs:
             build/Preuves-visuelles-1.4.5.zip
           fail_on_unmatched_files: true
           make_latest: true
+

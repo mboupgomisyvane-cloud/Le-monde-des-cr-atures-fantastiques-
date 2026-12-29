@@ -77,7 +77,7 @@ def main():
             f=getattr(lib,name);f.restype=ctypes.c_int;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t,ctypes.c_void_p,ctypes.c_size_t]
         for name in ("meshopt_decodeFilterOct","meshopt_decodeFilterQuat","meshopt_decodeFilterExp"):
             f=getattr(lib,name);f.restype=None;f.argtypes=[ctypes.c_void_p,ctypes.c_size_t,ctypes.c_size_t]
-        for name in PATHS+CHAPTER3+NEW_ASSETS:
+        for name in PATHS+CHAPTER3+NEW_ASSETS+["cheval pour se déplacer dans le chapitre3 il est animé.glb","celui qui dit la quête secondaire CH5 anime-compresse.glb","CH5-Cle-Magique-Quete-Secondaire-Animee-Compressee.glb"]:
             p=ROOT/"assets"/"glb"/name
             if not p.is_file():raise FileNotFoundError(p)
             unpack(p,lib)
@@ -91,3 +91,4 @@ def main():
             unpack(p,lib)
     print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
 if __name__=="__main__":main()
+

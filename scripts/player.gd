@@ -40,6 +40,9 @@ var walking_mask := 1
 func is_driving() -> bool:
     return is_instance_valid(driving_vehicle)
 
+func is_riding() -> bool:
+    return is_driving() and driving_vehicle.get_meta("horse_mount",false)
+
 func enter_vehicle(car: CharacterBody3D) -> void:
     if is_driving(): return
     driving_vehicle=car
@@ -48,7 +51,11 @@ func enter_vehicle(car: CharacterBody3D) -> void:
     collision_layer=0
     collision_mask=0
     velocity=Vector3.ZERO
-    if visual!=null: visual.hide()
+    if visual!=null:
+        if is_riding():
+            visual.show()
+            _riding_pose(.2)
+        else: visual.hide()
     if fallback_mesh!=null: fallback_mesh.hide()
     global_position=car.global_position
     yaw=car.rotation.y
@@ -74,7 +81,11 @@ func leave_vehicle(ground: Vector3) -> void:
     crouched=false
     jump_buffer=0.0
     coyote=0.0
-    if visual!=null: visual.show()
+    camera_pivot.position.y=1.63
+    if visual!=null:
+        visual.position=Vector3.ZERO
+        visual.show()
+        if skeleton!=null and procedural: skeleton.reset_bone_poses()
     elif fallback_mesh!=null: fallback_mesh.show()
 
 func _ready() -> void:
@@ -153,6 +164,7 @@ func _physics_process(delta: float) -> void:
         var old_yaw:=driving_vehicle.rotation.y
         driving_vehicle.drive(input_dir,brake,wants_sprint,delta)
         global_position=driving_vehicle.global_position
+        if is_riding(): _riding_pose(delta)
         yaw+=angle_difference(old_yaw,driving_vehicle.rotation.y)
         camera_pivot.rotation.y=lerp_angle(camera_pivot.rotation.y,yaw,1.0-exp(-16.0*delta))
         camera_pivot.rotation.x=lerpf(camera_pivot.rotation.x,pitch,1.0-exp(-16.0*delta))
@@ -253,6 +265,47 @@ func _clip(candidates: Array) -> String:
                 return String(clip)
     return ""
 
+func _riding_pose(delta: float) -> void:
+    if visual==null: return
+    visual.rotation.y=driving_vehicle.rotation.y+PI
+    var riding_clip:=_clip(["horse_riding","riding","ride","mounted"])
+    if riding_clip!="" and anim!=null:
+        if procedural and skeleton!=null: skeleton.reset_bone_poses()
+        procedural=false
+        if anim.current_animation!=riding_clip: anim.play(riding_clip,.12)
+        anim.get_animation(riding_clip).loop_mode=Animation.LOOP_LINEAR
+        anim.speed_scale=1.0
+    elif skeleton!=null:
+        if not procedural:
+            if anim!=null: anim.stop()
+            skeleton.reset_bone_poses()
+            procedural=true
+        _bone("UpperLeg_L",-1.02,delta)
+        _bone("UpperLeg_R",-1.02,delta)
+        _bone("LowerLeg_L",1.2,delta)
+        _bone("LowerLeg_R",1.2,delta)
+        _bone("Spine",.10,delta)
+        _bone("UpperArm_L",-.52,delta)
+        _bone("UpperArm_R",-.52,delta)
+        _bone("ForeArm_L",-1.0,delta)
+        _bone("ForeArm_R",-1.0,delta)
+        for side in ["L","R"]:
+            var name: String="UpperLeg_"+side
+            if rig_bones.has(name):
+                var idx: int=rig_bones[name]
+                var rest: Quaternion=rest_rotations[name]
+                var desired:=rest*Quaternion(Vector3.RIGHT,-1.02)*Quaternion(Vector3.FORWARD,.48 if side=="L" else -.48)
+                skeleton.set_bone_pose_rotation(idx,skeleton.get_bone_pose_rotation(idx).slerp(desired,1.0-exp(-18.0*delta)))
+    phase+=delta*clampf(absf(driving_vehicle.speed)*1.25,0.0,15.0)
+    var saddle:=driving_vehicle.to_global(Vector3(0,driving_vehicle.saddle_height,driving_vehicle.saddle_offset))-global_position
+    var hips:=Vector3(0,.86,0)
+    if skeleton!=null and rig_bones.has("Hips"):
+        var hip_index: int=rig_bones["Hips"]
+        hips=visual.to_local(skeleton.to_global(skeleton.get_bone_global_pose(hip_index).origin))
+    var seat: Vector3=saddle-visual.basis*hips
+    seat.y+=sin(phase)*.025*clampf(absf(driving_vehicle.speed)/4.0,0.0,1.0)
+    visual.position=seat
+
 func _animate(delta: float) -> void:
     if visual == null:
         return
@@ -343,3 +396,4 @@ func _procedural_pose(delta: float, horizontal: float) -> void:
         var origin: Vector3 = rest_positions["Hips"]
         var offset := Vector3(0, -0.165 * crouch_amount + (0.012 * absf(sin(phase)) * mag if not airborne else 0.0), 0)
         skeleton.set_bone_pose_position(hip, skeleton.get_bone_pose_position(hip).lerp(origin + offset, 1.0 - exp(-18.0 * delta)))
+
