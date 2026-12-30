@@ -32,6 +32,9 @@ var actor:Node3D
 var old_camera:Camera3D
 var hidden:Array[Node]=[]
 var pose:=0.0
+var hero_before:=Vector3.ZERO
+var posed_ending:=false
+var seal_mats:Array[StandardMaterial3D]=[]
 var old_mouse:int
 var rows:Array=[]
 var idx:=-1
@@ -197,6 +200,13 @@ func play(event:String,subject:Node3D=null) -> void:
         g.mobile_controls.clear_all()
         g.mobile_controls.set_process_input(false)
     pose=g.player.visual.rotation.y
+    hero_before=g.player.global_position
+    posed_ending=kind=="outro" and is_instance_valid(g.portal)
+    if posed_ending:
+        var exit:Vector3=g.portal.global_position
+        var position:Vector3=g.builder.place(exit.x,exit.z+4.0)
+        g.player.global_position=position+Vector3.UP*.13
+        g.player.visual.rotation.y=.0
     if kind=="rescue":
         var face:Vector3=actor.global_position-g.player.global_position
         if face.length()>.02: g.player.visual.rotation.y=atan2(face.x,face.z)
@@ -316,13 +326,15 @@ func _prepare_shot() -> void:
             if side.length()<.1: side=Vector3.RIGHT
             focus=focus.lerp(other,.46)
             var back:=maxf(maxf(3.5,scale_ref*1.85),dir.length()*1.25)
-            origin=_clear(focus,side*back+Vector3.UP*back*.26)
+            # Use a front three-quarter angle, with an unobstructed view of both actors.
+            var frontal:Vector3=model.global_basis.z.normalized()
+            origin=_clear(focus,(side*.79+frontal*.55).normalized()*back+Vector3.UP*back*.19)
         else:
             origin=_clear(focus,Vector3(.34,.20,1.0)*maxf(2.0,scale_ref*1.90))
     elif kind=="outro" and idx==0:
         var player_pos:Vector3=g.player.global_position
         focus=player_pos+Vector3.UP*1.24
-        origin=_clear(focus,Vector3(2.1,1.15,-3.45))
+        origin=_clear(focus,Vector3(2.25,1.03,4.6))
     else:
         _portrait(g.npc,1.85,-1.0)
 
@@ -371,6 +383,19 @@ func _release_fx() -> void:
     seal=actor.get_node("Sceau").duplicate() as Node3D
     actor.add_child(seal)
     seal.show()
+    seal_mats.clear()
+    # Make the luminous fragments translucent; keep the creature visible behind them.
+    for child in seal.get_children():
+        if child is MeshInstance3D and child.material_override is StandardMaterial3D:
+            var mat:=child.material_override.duplicate() as StandardMaterial3D
+            mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+            var tone:=mat.albedo_color
+            tone.a=.42
+            mat.albedo_color=tone
+            mat.emission_energy_multiplier=.45
+            child.material_override=mat
+            seal_mats.append(mat)
+            if child.mesh is SphereMesh: child.scale*=.53
     flash=Node3D.new()
     actor.add_child(flash)
     var light:=OmniLight3D.new()
@@ -378,7 +403,7 @@ func _release_fx() -> void:
     light.omni_range=5
     light.light_energy=0.0
     flash.add_child(light)
-    var mat:=FX.material(Color("#fff0ab"),2.6)
+    var mat:=FX.material(Color("#ffd889"),.7)
     for i in range(25):
         FX.ball(flash,Vector3.ZERO,Vector3(.036,.105,.036),mat,true)
     _sparkles()
@@ -387,9 +412,13 @@ func _sparkles() -> void:
     var p:=clampf(total/1.65,0,1)
     seal.rotation.y=TAU*p
     seal.scale=Vector3.ONE*maxf(.01,(1.0+.12*sin(p*PI))*(1-smoothstep(.57,.98,p)))
+    for mat in seal_mats:
+        var tone:=mat.albedo_color
+        tone.a=.42*(1.0-smoothstep(.35,.87,p))
+        mat.albedo_color=tone
     if p>=.98: seal.hide()
     var lights:=flash.get_child(0) as OmniLight3D
-    lights.light_energy=2.3*sin(PI*p)
+    lights.light_energy=.75*sin(PI*p)
     for i in range(1,flash.get_child_count()):
         var mote:=flash.get_child(i) as Node3D
         var k:=clampf((total-.6-.045*(i%9))/1.75,0,1)
@@ -419,6 +448,9 @@ func skip() -> void:
     hidden.clear()
     Input.mouse_mode=old_mouse
     g.player.visual.rotation.y=pose
+    if posed_ending:
+        g.player.global_position=hero_before
+        posed_ending=false
     g.player.set_physics_process(true)
     g.player.set_process_unhandled_input(true)
     if is_instance_valid(g.mobile_controls):

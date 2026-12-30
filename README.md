@@ -141,3 +141,7 @@ Les tests de régression historiques isolent les commandes avec CHK_SKIP_FILMS=1
 ### Version 1.6.2 — Voix françaises intégrées
 
 Le jeu incorpore 92 dialogues français enregistrés, au format Ogg Vorbis mono, dont 21 répliques d’ouverture, 28 de bilan (y compris les variantes selon la mission secondaire), 35 remerciements, 5 réponses du héros et 3 répliques du départ en gare. La synthèse vocale reste utilisée pour les rendez-vous de quête. Le pack réparti dans les fichiers `tools/dialogues-fr.part-*` et le registre SHA-256 sont vérifiés et déployés dans `assets/dialogues` par `tools/prepare_assets.py`. Le test `tests/qa_audio.gd` vérifie le décodage de chaque fichier, les 19 transitions du chapitre 7, le mode muet et la reprise.
+
+### Version 1.6.3 — Finition des plans cinématiques
+
+Pose du héros sur le sol devant le portail et caméra depuis le côté accessible pour le bilan. Retour à la position exacte du joueur à la fin de la scène. Fragments du sceau translucides, éclairage réduit et orientation trois-quarts du premier plan de libération. Les 92 voix et leur pack restent inchangés.
