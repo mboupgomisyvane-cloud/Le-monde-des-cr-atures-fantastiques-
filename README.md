@@ -136,3 +136,8 @@ Les sept chapitres ont une ouverture à la première visite, une scène au premi
 Les plans sont calculés dans la scène 3D. Le jeu inclut trois bruitages et appelle la synthèse vocale de Godot en français. Si le téléphone ne propose aucune voix française utilisable, le texte reste visible. Le bouton des voix mémorise le choix du joueur. Pour jouer hors connexion avec la voix, télécharger une voix française hors connexion dans les réglages de synthèse vocale Android.
 
 Les tests de régression historiques isolent les commandes avec CHK_SKIP_FILMS=1. Les tests de cinématiques activent le parcours normal et utilisent une sauvegarde indépendante. Le contrôle visuel du chapitre 7 produit onze images de la gare et trois images de cinématiques.
+
+
+### Version 1.6.2 — Voix françaises intégrées
+
+Le jeu incorpore 92 dialogues français enregistrés, au format Ogg Vorbis mono, dont 21 répliques d’ouverture, 28 de bilan (y compris les variantes selon la mission secondaire), 35 remerciements, 5 réponses du héros et 3 répliques du départ en gare. La synthèse vocale reste utilisée pour les rendez-vous de quête. Le pack réparti dans les fichiers `tools/dialogues-fr.part-*` et le registre SHA-256 sont vérifiés et déployés dans `assets/dialogues` par `tools/prepare_assets.py`. Le test `tests/qa_audio.gd` vérifie le décodage de chaque fichier, les 19 transitions du chapitre 7, le mode muet et la reprise.

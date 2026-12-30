@@ -1,0 +1,646 @@
+{
+  "h1": {
+    "texte": "N’aie pas peur. Je vais briser le sceau.",
+    "seconds": 3.14,
+    "bytes": 20089,
+    "peak_dbfs": -4.7,
+    "sha256": "be735ccb6bcab9292dc4e3e9934fe71d6659840fd8e0d1e7e5af8413b2eead12"
+  },
+  "h2": {
+    "texte": "Tiens bon, tu es presque libre !",
+    "seconds": 2.56,
+    "bytes": 17541,
+    "peak_dbfs": -5.7,
+    "sha256": "2b24944548d884602b2825d989cd42b621cf32de01ae032469f0363e9ad7ce90"
+  },
+  "h3": {
+    "texte": "C’est fini. Tu peux rentrer chez toi.",
+    "seconds": 2.86,
+    "bytes": 18926,
+    "peak_dbfs": -5.8,
+    "sha256": "1b5cd48cb9844b459c75ef93f87d994e8a168a2c2b866028bd1ea0e2675e21dc"
+  },
+  "h4": {
+    "texte": "Regarde, la magie du sceau disparaît !",
+    "seconds": 2.82,
+    "bytes": 19416,
+    "peak_dbfs": -5.2,
+    "sha256": "4ebaa0b07bda0346987632fe6a726a97d4d6310af2541611ac19e3f98a8da7b6"
+  },
+  "h5": {
+    "texte": "Le dernier sceau ! On y est arrivés ensemble.",
+    "seconds": 3.29,
+    "bytes": 21289,
+    "peak_dbfs": -4.5,
+    "sha256": "56689b7bb6fd9a99133e9a472094770762d0b7797579a72f75d9c3f93f0d88b9"
+  },
+  "d0": {
+    "texte": "Le levier est en place !",
+    "seconds": 2.19,
+    "bytes": 15342,
+    "peak_dbfs": -8.9,
+    "sha256": "204f9f026d3ccdbc5815f65aa6cf83e1dc3b69c0886be7a0e1cdf58a767e08ca"
+  },
+  "d1": {
+    "texte": "L’Express démarre !",
+    "seconds": 1.95,
+    "bytes": 14054,
+    "peak_dbfs": -6.5,
+    "sha256": "796f4743fc8eb417c70f0263e5afe3155b0590469c0412481bd0170d796a70d1"
+  },
+  "d2": {
+    "texte": "Et regarde, le train rouge quitte le quai deux !",
+    "seconds": 3.66,
+    "bytes": 23888,
+    "peak_dbfs": -6.6,
+    "sha256": "537d7a8f514737d78fd8e041f3ebb612a5c4f4a9789711f5fbb22477f92cd5b5"
+  },
+  "a_lynx_signaux": {
+    "texte": "Merci ! Mes yeux peuvent à nouveau lire les signaux.",
+    "seconds": 3.55,
+    "bytes": 21771,
+    "peak_dbfs": -3.0,
+    "sha256": "ab57257379f57c74a9e3b2aafb553801cb465724104af0a913ccbf252a363f50"
+  },
+  "a_bison_cuivre": {
+    "texte": "Merci ! Mes sabots de cuivre vont faire trembler le quai.",
+    "seconds": 3.94,
+    "bytes": 23895,
+    "peak_dbfs": -5.8,
+    "sha256": "d7b56f55a137ef8e35bd5c09e2a6ae56ee0e514fdd0f135d2d5e13218b8b6406"
+  },
+  "a_loutre_aiguillages": {
+    "texte": "Merci ! Je file surveiller les aiguillages.",
+    "seconds": 2.97,
+    "bytes": 19282,
+    "peak_dbfs": -5.7,
+    "sha256": "1f7e6da553499b5d093c1b855cccbb89c90a40fba87a5eea3079c8112a56fc4c"
+  },
+  "a_mante_metallique": {
+    "texte": "Merci ! Mes pinces étaient complètement bloquées.",
+    "seconds": 3.09,
+    "bytes": 19579,
+    "peak_dbfs": -4.4,
+    "sha256": "278ebdada30a30fec558e1fbb210659f24c6fd9c3dcda794b0323ff7448d6a59"
+  },
+  "a_blaireau_magnetique": {
+    "texte": "Merci ! Je sens déjà les rails vibrer sous mes pattes.",
+    "seconds": 3.91,
+    "bytes": 23433,
+    "peak_dbfs": -6.1,
+    "sha256": "7a628f784d99358b0c69acc9a901b212412ea2925a14c839754d1003feec7cf4"
+  },
+  "i7_0": {
+    "texte": "Sous l’horloge de la gare gigantesque, plus aucune roue ne tourne.",
+    "seconds": 4.4,
+    "bytes": 25940,
+    "peak_dbfs": -5.6,
+    "sha256": "a43053b39294fd650bbd07aa31f9146f544abbdf423c64b87b77dbee816c5a7e"
+  },
+  "i7_1": {
+    "texte": "Libère les cinq créatures des quais et affronte le gardien de la rotonde.",
+    "seconds": 4.78,
+    "bytes": 27797,
+    "peak_dbfs": -5.7,
+    "sha256": "f59580e4bdd05d818f1c4d8e15ef8fe47e462b6b02111b9a06aef6cd7b23b6f0"
+  },
+  "i7_2": {
+    "texte": "Le conducteur a perdu son levier. Retrouve-le pour faire repartir les trains.",
+    "seconds": 5.14,
+    "bytes": 31288,
+    "peak_dbfs": -7.7,
+    "sha256": "08a76358a9ad24ad864a99440c4b47b0cbb4a52c78e57f59053bec68f327ed4f"
+  },
+  "o7_0": {
+    "texte": "Les cinq créatures sont libres. Le gardien de la rotonde a rendu les armes.",
+    "seconds": 4.97,
+    "bytes": 30007,
+    "peak_dbfs": -3.8,
+    "sha256": "61d18cda0b56bf37c74159545bf046cf5353d2f26bd3080708d4256f959577ee"
+  },
+  "o7_1": {
+    "texte": "Grâce au levier, l’Express et le train rouge du quai deux circulent de nouveau.",
+    "seconds": 5.19,
+    "bytes": 32138,
+    "peak_dbfs": -5.8,
+    "sha256": "15f9471bc5e6d9d0c49516ab01ea917f09856059bf36b051f5a565ac9ff0c913"
+  },
+  "o7_2": {
+    "texte": "Le conducteur attend toujours son levier dans le grand hall.",
+    "seconds": 3.91,
+    "bytes": 24690,
+    "peak_dbfs": -7.2,
+    "sha256": "166bfa38fdf742a61288a29194243388bacf6f474f5b2af5fa1706ea3a2051a0"
+  },
+  "o7_3": {
+    "texte": "La gare est à toi. Tu peux explorer les quais ou revenir sur tes pas.",
+    "seconds": 4.98,
+    "bytes": 29706,
+    "peak_dbfs": -6.2,
+    "sha256": "8dd1c202afc2a5febfb962a78465b4ec467e5a1c2d2a1ef7a44cb786c13dbd2d"
+  },
+  "a_griffon_sacre": {
+    "texte": "Merci ! Je reprends ma garde au-dessus des temples.",
+    "seconds": 3.87,
+    "bytes": 22690,
+    "peak_dbfs": -5.2,
+    "sha256": "a0213d7c32839c196e53f7941ad143ae7e5c39d394371904c980b2b77a243537"
+  },
+  "a_cerbere_nuages": {
+    "texte": "Merci ! Mes trois têtes sont enfin d’accord sur un point.",
+    "seconds": 4.13,
+    "bytes": 23885,
+    "peak_dbfs": -5.0,
+    "sha256": "8c8fbc7156810be5bc2b728fb5f7a58fe6d1179ba0fde68bf80a5e8c92a4be41"
+  },
+  "a_pegase_celeste": {
+    "texte": "Merci ! Les nuages m’attendent. Regarde-moi décoller !",
+    "seconds": 3.88,
+    "bytes": 23370,
+    "peak_dbfs": -4.8,
+    "sha256": "ac3415d215fdb0e0bd1a0cac01ff4abe332482c8d422808f4f16c3576ab9b33a"
+  },
+  "a_phenix_celeste": {
+    "texte": "Merci ! Mes ailes vont rallumer les étoiles.",
+    "seconds": 3.11,
+    "bytes": 19494,
+    "peak_dbfs": -5.2,
+    "sha256": "ce8001681225ef06509613677c284984d3b7999d6a0ba46f915e36f33099de49"
+  },
+  "a_cerf_zeus": {
+    "texte": "Merci ! Que la lumière de mes bois guide tes pas.",
+    "seconds": 3.87,
+    "bytes": 23491,
+    "peak_dbfs": -5.7,
+    "sha256": "bf41506f1749b222918350f37fe72cc7360c82914436c4e4af665e5e34b47ee3"
+  },
+  "i6_0": {
+    "texte": "Au sommet de l’Olympe s’ouvre le domaine des dieux.",
+    "seconds": 3.15,
+    "bytes": 18939,
+    "peak_dbfs": -7.5,
+    "sha256": "dc98fe85c8a1a2e02eda061b02a49d6f15124801daf67f671759811deb55be54"
+  },
+  "i6_1": {
+    "texte": "Libère les cinq créatures et défie le gardien du palais divin.",
+    "seconds": 4.11,
+    "bytes": 25914,
+    "peak_dbfs": -8.2,
+    "sha256": "9bc7d83b06ebcec6bc9f04aef1bb8fcaa96a4da761a3652fb5f518f56c6917db"
+  },
+  "i6_2": {
+    "texte": "Théon, le demi-dieu de la foudre, cherche quatre reliques mythiques.",
+    "seconds": 4.25,
+    "bytes": 26006,
+    "peak_dbfs": -9.0,
+    "sha256": "233d6f2c336ac10a408d34cda3d54bef252df71b084e9899881e0ca2528331f5"
+  },
+  "o6_0": {
+    "texte": "Tu as libéré les cinq créatures de l’Olympe et vaincu le gardien du palais.",
+    "seconds": 4.86,
+    "bytes": 30381,
+    "peak_dbfs": -6.0,
+    "sha256": "ebd84a5038ee34c16f60882276b39b337fe5130fab781a3b21afd6a8b6570665"
+  },
+  "o6_1": {
+    "texte": "Tu as rendu les quatre reliques à Théon. Les temples sont protégés.",
+    "seconds": 4.38,
+    "bytes": 26282,
+    "peak_dbfs": -7.3,
+    "sha256": "354a7d41f34b791e058d03060ee60010b1222ccaa9e4e86bb2010bb3eb93f12c"
+  },
+  "o6_2": {
+    "texte": "Théon veille sur le temple en attendant ton retour avec les reliques.",
+    "seconds": 4.52,
+    "bytes": 26704,
+    "peak_dbfs": -7.6,
+    "sha256": "3d6419acc5af73b81149375eda00e82ce61e1e8d39d4b8f9fcf2e64c8f227f3d"
+  },
+  "o6_3": {
+    "texte": "De l’autre côté du portail, une horloge géante marque l’heure du départ.",
+    "seconds": 4.94,
+    "bytes": 29161,
+    "peak_dbfs": -7.5,
+    "sha256": "46c82240dfa751771df0bc8835e9d1486735e0a6b0e5fcd7feb1c85b0e873678"
+  },
+  "a_dromadaire_mystique": {
+    "texte": "Merci ! Je vais retrouver la caravane avant la nuit.",
+    "seconds": 3.62,
+    "bytes": 22466,
+    "peak_dbfs": -3.6,
+    "sha256": "a0d0ac894a9acc79114e8475f610573da0ffec42c0d8540a205ac40f8329fdd3"
+  },
+  "a_lion_sables": {
+    "texte": "Merci ! Mon rugissement portera jusqu’aux dunes.",
+    "seconds": 3.35,
+    "bytes": 20628,
+    "peak_dbfs": -5.6,
+    "sha256": "efef32f334eba6a48d8b1e71abc7af0b071e20ff0f71f4f5acd355c82e1d3c73"
+  },
+  "a_scorpion_braise": {
+    "texte": "Merci ! La braise de ma queue ne s’éteindra pas.",
+    "seconds": 3.7,
+    "bytes": 22694,
+    "peak_dbfs": -6.0,
+    "sha256": "7cd4ef90f2e79ffa5c0b345a91fa2fae817e5641cb544fd097c0f8ca1ff6c050"
+  },
+  "a_renard_desert": {
+    "texte": "Merci ! Et mes neuf queues te saluent aussi !",
+    "seconds": 3.39,
+    "bytes": 21155,
+    "peak_dbfs": -4.0,
+    "sha256": "ec8a0dce1abfc2a7363a2572c0cec0a9ea870546cadd11e068ff8d9caa507a54"
+  },
+  "a_phenix_solaire": {
+    "texte": "Merci ! Je vais renaître dans la lumière du soleil.",
+    "seconds": 3.81,
+    "bytes": 23920,
+    "peak_dbfs": -4.4,
+    "sha256": "996851fe92f333862906f271d6ca807959f0ae7e426ef54af69b4d9826e4aece"
+  },
+  "i5_0": {
+    "texte": "Au-delà des dunes, le désert mystique cache cinq prisonniers.",
+    "seconds": 3.94,
+    "bytes": 25105,
+    "peak_dbfs": -7.5,
+    "sha256": "9893b1a1e52b41d575e84e9e45d5fdc10bb7ab32ffe15b7312eebec619f1b9aa"
+  },
+  "i5_1": {
+    "texte": "Libère-les avant que le scarabée ne referme la porte des mondes.",
+    "seconds": 4.38,
+    "bytes": 27560,
+    "peak_dbfs": -3.7,
+    "sha256": "ce2e906fc1b2f957e71f691c5ef4291f89b75c58f23e4c652ccb802d9a0b6086"
+  },
+  "i5_2": {
+    "texte": "Le guide a perdu sa clé magique dans le sable. Il a besoin de toi.",
+    "seconds": 4.98,
+    "bytes": 30157,
+    "peak_dbfs": -4.6,
+    "sha256": "fc88576f95ec8adddf7d0d40dc7d2669e3ea63b28f7c276f6d107112f8ee86ab"
+  },
+  "o5_0": {
+    "texte": "Tu as délivré les cinq créatures du désert et terrassé le scarabée.",
+    "seconds": 4.29,
+    "bytes": 26358,
+    "peak_dbfs": -8.0,
+    "sha256": "323c616373d2578ecccbf14c775a20f5cccfc83010515709b78a3ad2ccb5cbb7"
+  },
+  "o5_1": {
+    "texte": "La clé magique est de nouveau entre les mains du guide.",
+    "seconds": 3.92,
+    "bytes": 22808,
+    "peak_dbfs": -7.8,
+    "sha256": "24b0c163f5181e3fdaf789ed6c0ac6d1dd9ae7bbf5ed82d51f76d8b43627325a"
+  },
+  "o5_2": {
+    "texte": "Le guide attend toujours sa clé. Tu pourras revenir l’aider.",
+    "seconds": 4.01,
+    "bytes": 22757,
+    "peak_dbfs": -5.8,
+    "sha256": "1fd4f4cdd0f9db31fca96fd32c8545be117782ff7822a1d3797cc0ad0ec9b270"
+  },
+  "o5_3": {
+    "texte": "Là-haut, au-dessus des nuages, les dieux t’attendent.",
+    "seconds": 3.78,
+    "bytes": 22295,
+    "peak_dbfs": -6.9,
+    "sha256": "6eb6a22a400da97b43f9e109aeed38fc408ed8bd5fca590b8545de7ecc4c4544"
+  },
+  "a_chien_angelique": {
+    "texte": "Merci ! Tu veux bien que je reste un peu près de toi ?",
+    "seconds": 4.28,
+    "bytes": 22367,
+    "peak_dbfs": -5.8,
+    "sha256": "cf07a9bf23660d75ec75a829bad2d2018028b2a61f3f38ad9a35795e2a5f8304"
+  },
+  "a_paon_enchante": {
+    "texte": "Merci ! Regarde, mes plumes retrouvent leurs couleurs !",
+    "seconds": 3.52,
+    "bytes": 20345,
+    "peak_dbfs": -4.4,
+    "sha256": "2a5c7976823824ea9f0af4d2c6b922a4e0e55cac15f50f0a7b2ff1c6959ec977"
+  },
+  "a_renard_runique": {
+    "texte": "Merci ! Les runes de ma fourrure brillent à nouveau.",
+    "seconds": 3.65,
+    "bytes": 22043,
+    "peak_dbfs": -3.8,
+    "sha256": "9e5219c3f5d672f3ebd77d23d03153f1a101c64a3d53b32a001359e4708b284b"
+  },
+  "a_cerf_cristal": {
+    "texte": "Merci ! Tu entends le cristal de mes bois résonner ?",
+    "seconds": 3.82,
+    "bytes": 21716,
+    "peak_dbfs": -2.6,
+    "sha256": "621710605035c42afd232fc1118208ec0b2a43022d4d17686be0b053ef40ae95"
+  },
+  "a_cameleon_enchante": {
+    "texte": "Merci ! Comment as-tu fait pour me voir ?",
+    "seconds": 3.39,
+    "bytes": 20607,
+    "peak_dbfs": -6.0,
+    "sha256": "ef5232dabb6923dfae955c4938d261a1a8a7eea00cdedbc0c595ea10ce3fe6e1"
+  },
+  "i4_0": {
+    "texte": "La cité magique s’éveille, mais ses habitants ont peur de sortir.",
+    "seconds": 4.18,
+    "bytes": 26615,
+    "peak_dbfs": -7.1,
+    "sha256": "ec7cd8389dd446ad99f8fbbaceac47c2cc4a8f044f7619ef57d3be3583e34f98"
+  },
+  "i4_1": {
+    "texte": "Explore ses rues, libère cinq créatures et affronte le rat guerrier.",
+    "seconds": 4.35,
+    "bytes": 25627,
+    "peak_dbfs": -7.7,
+    "sha256": "f17e3133aadb16895df21e3fba8923279c7d78a63c347eb0e395debde18af432"
+  },
+  "i4_2": {
+    "texte": "Si tu retrouves les trois plans disparus, rapporte-les à l’architecte.",
+    "seconds": 4.46,
+    "bytes": 28219,
+    "peak_dbfs": -6.9,
+    "sha256": "f043d9e9e706a2aee7e3f2aef7387a5d2db10b5f58f482d41f78a4f5de34f923"
+  },
+  "o4_0": {
+    "texte": "Le rat guerrier est vaincu. Les cinq créatures peuvent parcourir la ville.",
+    "seconds": 4.67,
+    "bytes": 24931,
+    "peak_dbfs": -6.9,
+    "sha256": "61e8ba185db62979f49f78d14d84b459ad0d7638c4bfc9f402824eb3333a2b6c"
+  },
+  "o4_1": {
+    "texte": "L’architecte a récupéré les trois plans que tu as retrouvés.",
+    "seconds": 3.91,
+    "bytes": 24451,
+    "peak_dbfs": -6.1,
+    "sha256": "ffe49413f25ca37e0f59828a31f87c309416160ec0d7bb513902094a02225107"
+  },
+  "o4_2": {
+    "texte": "L’architecte a encore besoin de ses plans. Tu pourras revenir le voir.",
+    "seconds": 4.61,
+    "bytes": 25934,
+    "peak_dbfs": -7.3,
+    "sha256": "d3832838a40dec4aef3df4553aff5717fed8d8fe99dfaca7c8090d5c1dcc0fac"
+  },
+  "o4_3": {
+    "texte": "Au bout de la route commence le désert mystique.",
+    "seconds": 3.39,
+    "bytes": 20673,
+    "peak_dbfs": -6.9,
+    "sha256": "a12184f48e6a9c2fcafeea20b46f299958b010efc4b202dd6b57478fb08ddae2"
+  },
+  "a_chat_fantome": {
+    "texte": "Merci ! Pour une fois, quelqu’un m’a vraiment vu.",
+    "seconds": 3.74,
+    "bytes": 21602,
+    "peak_dbfs": -8.8,
+    "sha256": "344cf158114e251dc085ffdc67e16b99e05c58393f5e2af0194a2300dad0f6ee"
+  },
+  "a_hibou": {
+    "texte": "Merci ! Je peux enfin déployer mes ailes dans la nuit.",
+    "seconds": 3.9,
+    "bytes": 23935,
+    "peak_dbfs": -5.4,
+    "sha256": "0ddaaca80c6a1b228528156fe7669f08b99361b03944a8cb173d89fb5eae808d"
+  },
+  "a_corbeau": {
+    "texte": "Merci ! Je veillerai sur toi depuis les toits du château.",
+    "seconds": 3.93,
+    "bytes": 24047,
+    "peak_dbfs": -5.1,
+    "sha256": "48704fb47d392d806172bfe61f8395335cd845aade14d426985531113ce33620"
+  },
+  "a_araignee": {
+    "texte": "Merci ! Quelle ironie de me retrouver prise dans un piège !",
+    "seconds": 4.14,
+    "bytes": 24438,
+    "peak_dbfs": -5.1,
+    "sha256": "780640bcfa7e9b2ef76495aaf43c0c3e62c8e61cdf48b9cc48133960e1bc1f36"
+  },
+  "a_licorne": {
+    "texte": "Merci ! La nuit ne me fait plus peur.",
+    "seconds": 3.25,
+    "bytes": 18625,
+    "peak_dbfs": -6.6,
+    "sha256": "dc64abc93bd7c9d50d88c2d87b3fc025276b047c097fcf2367e0e7a195a69081"
+  },
+  "i3_0": {
+    "texte": "Du village au château, les fantômes hantent ces quatre lieux.",
+    "seconds": 3.93,
+    "bytes": 22935,
+    "peak_dbfs": -8.3,
+    "sha256": "ab1cce5c13e4f786d09b61d0d3d082428572a60b722676314eadd75b7f3ba1ed"
+  },
+  "i3_1": {
+    "texte": "En selle ! Retrouve les cinq créatures et affronte le maître du château.",
+    "seconds": 4.77,
+    "bytes": 29029,
+    "peak_dbfs": -5.4,
+    "sha256": "5c29f62fd579587cc50ee9121b7f94d299f316ea3810f813974ac9b5a427f99e"
+  },
+  "i3_2": {
+    "texte": "Un fantôme cherche trois âmes égarées. Écoute son histoire.",
+    "seconds": 3.78,
+    "bytes": 24830,
+    "peak_dbfs": -6.6,
+    "sha256": "1831f51ac19a24a5b925342f6b65411952c23de1ea7e0d14469d74bdbec45524"
+  },
+  "o3_0": {
+    "texte": "Tu as vaincu le maître du château et délivré les cinq créatures hantées.",
+    "seconds": 4.74,
+    "bytes": 28257,
+    "peak_dbfs": -7.4,
+    "sha256": "7da8059779690298ca477022def63733ea80b2ed71bf3f07e0fb3ab3341b74c3"
+  },
+  "o3_1": {
+    "texte": "Grâce à toi, le fantôme a retrouvé les trois âmes perdues.",
+    "seconds": 4.05,
+    "bytes": 23766,
+    "peak_dbfs": -4.6,
+    "sha256": "819488dcfe13935912016e10f7cdcc015ed94dfcecfce571f8425f2efacaab08"
+  },
+  "o3_2": {
+    "texte": "Le fantôme attend encore que tu réunisses les trois âmes.",
+    "seconds": 3.84,
+    "bytes": 23902,
+    "peak_dbfs": -6.9,
+    "sha256": "d923e3869906a9ff3023ea9d2b87f93bfd1f080e2272849b973e9e61c52e6855"
+  },
+  "o3_3": {
+    "texte": "Au loin, les premières lumières de la cité magique apparaissent.",
+    "seconds": 4.1,
+    "bytes": 23557,
+    "peak_dbfs": -6.9,
+    "sha256": "b5a16c441d6c2939d33569e809141404b3f76eb8200e59e6e36cfeb9da8e0917"
+  },
+  "a_pingouin": {
+    "texte": "Merci ! Un dernier saut et je rejoins les copains !",
+    "seconds": 3.89,
+    "bytes": 22363,
+    "peak_dbfs": -6.8,
+    "sha256": "6d8e11a44a8090810fa0f7187c83ab2a46ec8efceaac9e13c746ac0b905b750c"
+  },
+  "a_hippopotame": {
+    "texte": "Merci ! J’ai tellement hâte de plonger dans la rivière.",
+    "seconds": 3.94,
+    "bytes": 22972,
+    "peak_dbfs": -5.6,
+    "sha256": "b85529c62f389ea26f07c80e6b04629c5c1be3e1fa475a53c49f8404336bf61a"
+  },
+  "a_tortue": {
+    "texte": "Merci ! Je retrouverai enfin la fraîcheur des cascades.",
+    "seconds": 3.74,
+    "bytes": 22444,
+    "peak_dbfs": -5.4,
+    "sha256": "1e323765f58e17e4e865c6075934185bb2b50d300a502654b1ace74c7556ade3"
+  },
+  "a_serpent": {
+    "texte": "Merci ! Je sens le courant glisser sous mes écailles.",
+    "seconds": 3.76,
+    "bytes": 21215,
+    "peak_dbfs": -8.7,
+    "sha256": "bb0ff2320b9fa5b28970a044bb5831cda5aba28ef97f469776336cdc11df0787"
+  },
+  "a_baleine": {
+    "texte": "Merci ! Ce soir, je chanterai ton histoire aux étoiles.",
+    "seconds": 3.83,
+    "bytes": 22440,
+    "peak_dbfs": -6.4,
+    "sha256": "7b81a7645b3fc7c960ecb692607f820ae09e53b6ad5bcdbb7ee41a8693539bea"
+  },
+  "i2_0": {
+    "texte": "Le long de la rivière éternelle, cinq créatures appellent à l’aide.",
+    "seconds": 4.17,
+    "bytes": 26567,
+    "peak_dbfs": -7.9,
+    "sha256": "ee3356992a3e4d944f501c996957019dc0759523ef9c15e5d947d27b7021e529"
+  },
+  "i2_1": {
+    "texte": "Suis le pont, libère les prisonniers et défie le requin.",
+    "seconds": 3.75,
+    "bytes": 23166,
+    "peak_dbfs": -8.1,
+    "sha256": "d3394d6755192eca41a852a9476f8a73b441b751cb514b6b426940af4caaa731"
+  },
+  "i2_2": {
+    "texte": "La fée des eaux sait comment délivrer le crabe avec trois orbes bleues.",
+    "seconds": 4.92,
+    "bytes": 30427,
+    "peak_dbfs": -4.3,
+    "sha256": "f84c4490584135b6d22a044e92a10cc8a2d8519011ff4fc6f48b17437d9105bf"
+  },
+  "o2_0": {
+    "texte": "Les cinq créatures ont retrouvé la rivière. Tu as vaincu le requin.",
+    "seconds": 4.48,
+    "bytes": 25142,
+    "peak_dbfs": -7.1,
+    "sha256": "f2d4f9a94f72cd808a0650e5af93ea4e8cc7a3ac2d7dbe5594a4ba14957dab7b"
+  },
+  "o2_1": {
+    "texte": "Les trois orbes ont brisé le sort du crabe. Lui aussi est libre.",
+    "seconds": 4.47,
+    "bytes": 26914,
+    "peak_dbfs": -7.3,
+    "sha256": "b28a6ea583172a2baab5c6724dcfaed7f896569c1c924093dfbf3d0cbaed7fa3"
+  },
+  "o2_2": {
+    "texte": "Tu pourras encore revenir sauver le crabe avec la fée des eaux.",
+    "seconds": 4.28,
+    "bytes": 26500,
+    "peak_dbfs": -4.7,
+    "sha256": "e892e81c1e3245c91c584f813fa762075de3fdf6ec3ae9e561a37b90d320a0a8"
+  },
+  "o2_3": {
+    "texte": "Derrière la brume se dessine un village abandonné.",
+    "seconds": 3.45,
+    "bytes": 21725,
+    "peak_dbfs": -7.1,
+    "sha256": "27c37c997f93f3dfa4ef92a1da1b38c1e5557272bc5b1d94b8e2578342135131"
+  },
+  "a_chat": {
+    "texte": "Merci ! J’ai bien cru que j’allais perdre ma dernière vie.",
+    "seconds": 4.35,
+    "bytes": 27254,
+    "peak_dbfs": -8.9,
+    "sha256": "f3178ff68cc56916e8114450cde0d9886368db20916032199f61b0dd9f2eb0ab"
+  },
+  "a_biche": {
+    "texte": "Merci ! Je sens à nouveau les étincelles courir sur mes bois.",
+    "seconds": 4.24,
+    "bytes": 26364,
+    "peak_dbfs": -5.7,
+    "sha256": "f7adb9fd883660d5fb23f7045d4255b98e4204d048e33bac324da088f30fbb81"
+  },
+  "a_renard": {
+    "texte": "Merci, mon ami. Mon feu va réchauffer les petits cette nuit.",
+    "seconds": 4.05,
+    "bytes": 23143,
+    "peak_dbfs": -2.9,
+    "sha256": "670cf4b653fc3d3a79ab1edb1282981ede492af5024dd2328c4fa421b12dae32"
+  },
+  "a_ours": {
+    "texte": "Merci ! Même mes poings de pierre ne pouvaient briser ce sort.",
+    "seconds": 4.21,
+    "bytes": 26701,
+    "peak_dbfs": -3.5,
+    "sha256": "62e32180db43bcadaa2fcc79831ec1a7b72ffba4af30974fa449392ba4a3c339"
+  },
+  "a_loup": {
+    "texte": "Merci ! Écoute, ma meute m’appelle au loin.",
+    "seconds": 3.35,
+    "bytes": 19319,
+    "peak_dbfs": -5.0,
+    "sha256": "87549fff07fab025127aaa595c5e9748323886e3a90b1d7f06a161ce7d19b687"
+  },
+  "i1_0": {
+    "texte": "Dans la forêt des murmures, le silence a gagné jusqu’aux cimes.",
+    "seconds": 4.26,
+    "bytes": 25402,
+    "peak_dbfs": -6.8,
+    "sha256": "9ce8e48d1f486454d58fe6b525e2f8d852f5bf1d0cae23a0240ad4807c91feaf"
+  },
+  "i1_1": {
+    "texte": "Brise les cinq sceaux, puis affronte le loup des ténèbres.",
+    "seconds": 3.78,
+    "bytes": 22831,
+    "peak_dbfs": -7.4,
+    "sha256": "1d41c3b2179b72584d1edbac5031dd61df9caa7b9e00487af8654c7e75ced092"
+  },
+  "i1_2": {
+    "texte": "Eldrin cherche aussi deux champignons lumineux. Tu le trouveras dans la clairière.",
+    "seconds": 5.04,
+    "bytes": 30680,
+    "peak_dbfs": -6.8,
+    "sha256": "65cf0be8eaa1a64973efa8f74b0a104288c60d107d2e8ba47c28595b4fa9db65"
+  },
+  "o1_0": {
+    "texte": "Les cinq créatures sont libres. Le loup des ténèbres ne rôde plus dans les bois.",
+    "seconds": 5.3,
+    "bytes": 30276,
+    "peak_dbfs": -8.5,
+    "sha256": "208aafc2ee934b40ee797c6f3242db5b3c16d115964eaac3142b08b526557893"
+  },
+  "o1_1": {
+    "texte": "Les deux champignons que tu as rapportés éclairent la clairière d’Eldrin.",
+    "seconds": 4.64,
+    "bytes": 27489,
+    "peak_dbfs": -5.9,
+    "sha256": "ac061e9e32525b2cb532ce365a6bfb44cfa4b6b794b601a69bd6ed4c60685072"
+  },
+  "o1_2": {
+    "texte": "Tu pourras revenir aider Eldrin à retrouver ses champignons.",
+    "seconds": 3.64,
+    "bytes": 23438,
+    "peak_dbfs": -6.4,
+    "sha256": "2b919cf44dd076f20573702d9923895acac3f44a4ec3a818b29f16ef6e31c5dc"
+  },
+  "o1_3": {
+    "texte": "Écoute cette eau qui gronde. La rivière éternelle nous attend.",
+    "seconds": 4.0,
+    "bytes": 24221,
+    "peak_dbfs": -7.3,
+    "sha256": "61c4381940effb19a6c4fe9c456b681ac1fe7bfcbdc478c7ed3855c19587785d"
+  }
+}

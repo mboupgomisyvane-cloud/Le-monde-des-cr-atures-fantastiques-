@@ -134,6 +134,9 @@ jobs:
           grep -q 'CINEMATICS AUTOPLAY PASS INTRO / RESCUE / OUTRO' /tmp/cinema-test.log
           grep -q 'CINEMATICS PASS INTRO / RESCUE / DEPARTURE / OUTRO / SAVE' /tmp/cinema-test.log
           if grep -q 'SCRIPT ERROR' /tmp/cinema-test.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-audio timeout 240 godot --headless --audio-driver Dummy --path . --script res://tests/qa_audio.gd 2>&1 | tee /tmp/audio-test.log
+          grep -q 'QA_AUDIO PASS 92 OGG / 19 CUTS / MUTE / RESUME' /tmp/audio-test.log
+          if grep -q 'SCRIPT ERROR' /tmp/audio-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -214,8 +217,14 @@ jobs:
           grep -q 'CINEMATICS VISUAL PASS 3 FRAMES' /tmp/cinema-qa.log
           if grep -q 'SCRIPT ERROR' /tmp/cinema-qa.log; then exit 1; fi
           test "$(find /tmp/ch7-qa -name '*.png' | wc -l)" -eq 14
-          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.1.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.2.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
 
+      - name: Upload cinematic screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: creatures-cinema-screenshots
+          path: /tmp/ch7-qa/*.png
+          if-no-files-found: error
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -285,7 +294,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
-            build/Preuves-visuelles-1.6.1.zip
+            build/Preuves-visuelles-1.6.2.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -295,9 +304,9 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Version 1.6.1 — Le train rouge et les cinématiques
+            Version 1.6.2 — Voix françaises intégrées, train rouge et cinématiques
             Dans la gare du chapitre 7, rapporte le levier au conducteur. L’Express et le train rouge du quai 2 démarrent en sens opposés. Les quatre autres trains restent garés. La remise du levier est conservée sur les parties existantes.
-            Les sept chapitres proposent une ouverture, des libérations dialoguées avec 35 remerciements différents et un bilan qui tient compte de la mission secondaire. Le moteur de jeu utilise les voix françaises disponibles sur l’appareil. Les sous-titres restent visibles. Quatorze captures de contrôle sont disponibles dans Preuves-visuelles-1.6.1.zip.
+            Les sept chapitres proposent une ouverture, des libérations dialoguées avec 35 remerciements différents et un bilan qui tient compte de la mission secondaire. 92 répliques enregistrées sont intégrées au jeu et fonctionnent hors connexion (narratrice, héros, créatures et trains). Les scènes des donneurs de quête utilisent la voix française de l’appareil si disponible. Les sous-titres restent visibles. Quatorze captures de contrôle sont disponibles dans Preuves-visuelles-1.6.2.zip.
             Version 1.5.0 : Le domaine des dieux, chapitre 6 jouable, cinq créatures fantastiques originales animées, Théon et quatre reliques animées, cinq GLB de décor originaux (temples, palais, statues, îles flottantes et massif), cascades et éclairs dynamiques, gardiens humains et combat divin. Progression et retour vers les chapitres précédents conservés.
             Version 1.4.7 : cinq écosystèmes enrichis avec 45 GLB originaux animés (16 humains, 29 animaux, insectes et créatures d’ambiance), déplacements et activités autonomes, dix espèces de plantes sensibles au vent et au passage du héros. Population proche chargée progressivement, quêtes et sauvegardes conservées.
             Version 1.4.6 : cheval personnel original animé au chapitre 3 (monter, galoper, freiner, descendre, sauvegarde) ; guide et clé magique originaux au chapitre 5, quête secondaire complète et récompense unique.
@@ -318,7 +327,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
-            build/Preuves-visuelles-1.6.1.zip
+            build/Preuves-visuelles-1.6.2.zip
           fail_on_unmatched_files: true
           make_latest: true
 

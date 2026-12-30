@@ -67,7 +67,28 @@ def unpack(path,lib):
     converted=struct.pack("<4sII",b"glTF",2,28+len(js)+len(output))+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(output),b"BIN\0")+output
     tmp=path.with_suffix(".tmp");tmp.write_bytes(converted);tmp.replace(path)
     print("GLB_DECODED",path.name,len(raw),len(output),"clips",len(d.get("animations",[])),flush=True)
+def prepare_dialogues():
+    import hashlib, zipfile, io
+    reg=json.loads((ROOT/"tools"/"dialogues-fr-registre.json").read_text())
+    target=ROOT/"assets"/"dialogues"
+    target.mkdir(parents=True,exist_ok=True)
+    parts=sorted((ROOT/"tools").glob("dialogues-fr.part-*"))
+    assert len(parts)==10
+    packed=b"".join(p.read_bytes() for p in parts)
+    assert hashlib.sha256(packed).hexdigest()=="8e5df817173b5b625de91179c455e8548b8ffd42137db02d04fb793ade6c1a26"
+    with zipfile.ZipFile(io.BytesIO(packed)) as pack:
+        assert len(reg)==92
+        files={key+".ogg" for key in reg}
+        assert set(pack.namelist())==files and len(pack.namelist())==len(files)
+        for key,data in reg.items():
+            assert key.replace("_","").isalnum(),key
+            raw=pack.read(key+".ogg")
+            assert raw[:4]==b"OggS" and len(raw)==data["bytes"] and hashlib.sha256(raw).hexdigest()==data["sha256"],key
+            (target/(key+".ogg")).write_bytes(raw)
+    print("92 FRENCH CINEMATIC VOICES UNPACKED AND VERIFIED",flush=True)
+
 def main():
+    prepare_dialogues()
     src=ROOT/"tools"/"meshoptimizer"
     with tempfile.TemporaryDirectory() as t:
         so=Path(t)/"libmeshopt.so"
