@@ -1,0 +1,658 @@
+{
+  "CH1-Famille-Sylve-Adele-Herboriste-Anime.glb": {
+    "original_bytes": 10314160,
+    "mobile_bytes": 5038108,
+    "sha256": "03017a27f2493d75aa5c3e57d7142aec840f48cec0016e3991996fb5e841ff51",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH1-Famille-Sylve-Gabin-Grand-Pere-Anime.glb": {
+    "original_bytes": 11578260,
+    "mobile_bytes": 6422868,
+    "sha256": "e8cf497c81f570043be054f6d925881f849b2e0c9441546e7e006da6ab688e31",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH1-Famille-Sylve-Lina-Jeune-Apprentie-Anime.glb": {
+    "original_bytes": 10331616,
+    "mobile_bytes": 5063536,
+    "sha256": "0b41aa1952eabb9b04f060270c4da745736a6034d9bcad2224e056ac45af9228",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH1-Faune06-01-Lucane-du-Chene-Anime.glb": {
+    "original_bytes": 76352,
+    "mobile_bytes": 76352,
+    "sha256": "48699d795e1fa462dea313535a5c38a401fc7121a83b8d1ecbdd0c41ffec3ae8",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH1-Faune06-02-Mante-des-Fougeres-Anime.glb": {
+    "original_bytes": 74336,
+    "mobile_bytes": 74336,
+    "sha256": "1d14f13aa04285de586352c7001b8b8f84b2dd5f2b4384112f92771f76d9956e",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH1-Faune06-03-Luciole-Emeraude-Anime.glb": {
+    "original_bytes": 88500,
+    "mobile_bytes": 88500,
+    "sha256": "1d7b79f16302de895c5e48e327913ef61bc9f495fa272fdbaed230bc966e9605",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH1-Faune06-04-Lapin-des-Trefles-Anime.glb": {
+    "original_bytes": 97844,
+    "mobile_bytes": 97844,
+    "sha256": "470a4753086ef934fe9192b1373eff6e9f76de04e057f39ffaed7a33c2b36abf",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH1-Faune06-05-Limace-de-Rosee-Anime.glb": {
+    "original_bytes": 36260,
+    "mobile_bytes": 36260,
+    "sha256": "ef852fe2c8ade1d21d953d32858aae0a864aa90a3493e72af9a6d972cfe1fe2b",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH2-Famille-Rives-Idris-Batelier-Anime.glb": {
+    "original_bytes": 9200856,
+    "mobile_bytes": 5092456,
+    "sha256": "5a3c2b413f71a988c0f25736d2db173cd0fbb1a6c3b05deb67c70094fef2f401",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH2-Famille-Rives-Maya-Artisane-Anime.glb": {
+    "original_bytes": 10359076,
+    "mobile_bytes": 5002432,
+    "sha256": "b1369de898116d1db32ef2aab5bab2f0eb1f9bbf20590c90bd8ab9911ae2377d",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH2-Famille-Rives-Sami-Jeune-Matelot-Anime.glb": {
+    "original_bytes": 9034212,
+    "mobile_bytes": 5058640,
+    "sha256": "205732bd1880af2520cfd8016c9878542dffb7c4c1cdd1256b4c7fd9a02f28cc",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH2-Faune06-01-Hydrometre-Azur-Anime.glb": {
+    "original_bytes": 52732,
+    "mobile_bytes": 52732,
+    "sha256": "7796ad5caae7679f173a38d88bbc3bd8f0aedb536c88eb290dc151474bde9e23",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH2-Faune06-02-Dytique-Turquoise-Anime.glb": {
+    "original_bytes": 66920,
+    "mobile_bytes": 66920,
+    "sha256": "2327f8d50569e4fa90a44f6d30ef998a1b30397f52fee1e7e70a2b245ea16f29",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH2-Faune06-03-Ecrevisse-des-Sources-Anime.glb": {
+    "original_bytes": 92104,
+    "mobile_bytes": 92104,
+    "sha256": "9879aa2400f79c4677820b14e5467f28280de568e5b3dd4d554ebf0b8077280f",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH2-Faune06-04-Canard-des-Roseaux-Anime.glb": {
+    "original_bytes": 72132,
+    "mobile_bytes": 72132,
+    "sha256": "d647eeeb4a636499d8ff46421278fdcf54e2fc77cd45d44ec04110161d8c7877",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH2-Faune06-05-Anguille-Nacree-Anime.glb": {
+    "original_bytes": 85988,
+    "mobile_bytes": 85988,
+    "sha256": "77ada40aa8df7e0a4d502147fc06d86684e0c87e09d255a89ca2c076f1ae04a5",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH3-Famille-Lanterne-Elsa-Jeune-Voyageuse-Anime.glb": {
+    "original_bytes": 10462372,
+    "mobile_bytes": 5110196,
+    "sha256": "b6ac3b3d549a518d887d0a61356d908a45fd32a69745bede9ae370d4255b52d8",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH3-Famille-Lanterne-Luc-Voyageur-Anime.glb": {
+    "original_bytes": 9367500,
+    "mobile_bytes": 4736856,
+    "sha256": "cb4c8e8c47d5b386cbd14586ab13c43538d07924812efb8667ca89421acac862",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH3-Famille-Lanterne-Nora-Botaniste-Anime.glb": {
+    "original_bytes": 10211884,
+    "mobile_bytes": 4835016,
+    "sha256": "549b8f131b4dcc736fc68f538c583dab3ade199a7b83d8d22f02b5ea48696e3d",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH3-Faune06-01-Chauve-Souris-de-Cendre-Anime.glb": {
+    "original_bytes": 80340,
+    "mobile_bytes": 80340,
+    "sha256": "39ab4a01dd4529ea84d7b36bf8d6a4b4a7166a1e9f62c6bd87ea3e11e3d8c081",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH3-Faune06-02-Mouche-Spectrale-Anime.glb": {
+    "original_bytes": 74516,
+    "mobile_bytes": 74516,
+    "sha256": "5bd12692f2956f09a23856688c86980d8298cfe07aebf2c043163c8b16c97a74",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH3-Faune06-03-Hanneton-Funebre-Anime.glb": {
+    "original_bytes": 66824,
+    "mobile_bytes": 66824,
+    "sha256": "c87d98fd464463cece433b686c22323d6a9c0df2d4fff8a0b8193db12bd8f678",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH3-Faune06-04-Rat-des-Ruines-Anime.glb": {
+    "original_bytes": 99580,
+    "mobile_bytes": 99580,
+    "sha256": "904c3b7b45528021996cdd548d5a93da2e04e19bf59c67c491b2f8ba8915b3b1",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH3-Faune06-05-Crapaud-des-Brumes-Anime.glb": {
+    "original_bytes": 83192,
+    "mobile_bytes": 83192,
+    "sha256": "7eec73a2dea40eb15189182ec5d888118ccfe660e22ba6cfd7e74eea4473eb97",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH4-Famille-Arcanes-Elias-Libraire-Anime.glb": {
+    "original_bytes": 9138612,
+    "mobile_bytes": 5048264,
+    "sha256": "524300d67859bb57ed8725043a6bf2bb3735550dd4432e66e0d4365db3445ede",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH4-Famille-Arcanes-Iris-Couturiere-Anime.glb": {
+    "original_bytes": 10402728,
+    "mobile_bytes": 5032296,
+    "sha256": "ab2c1bfa652a5b67732bbd5fb0946a36b1081a3c6d5adc0e22d99a2ab0cf2a91",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH4-Famille-Arcanes-Noe-Jeune-Ecolier-Anime.glb": {
+    "original_bytes": 8974108,
+    "mobile_bytes": 4936132,
+    "sha256": "7ced048479f7a51583b068f1ad059d92f7a8a47172fbcc8c51414ed7a1b3a0a3",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH4-Faune06-01-Fourmi-Runique-Anime.glb": {
+    "original_bytes": 62644,
+    "mobile_bytes": 62644,
+    "sha256": "5c84a057cf2ceab276b197c5f50e8fe1978cebfb47e6337bdfdfe508cc15b4e9",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH4-Faune06-02-Coccinelle-Email-Anime.glb": {
+    "original_bytes": 62932,
+    "mobile_bytes": 62932,
+    "sha256": "474210664fa6f137975e0fdd80c31e387fb6dc9c190948a53846f9c0802f9335",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH4-Faune06-03-Grillon-de-Verre-Anime.glb": {
+    "original_bytes": 60124,
+    "mobile_bytes": 60124,
+    "sha256": "78c5cfc5ab5934fa6e474c8aa259ec3f87195b37e1bef365d0376d377b4c0824",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH4-Faune06-04-Furet-Saphir-Anime.glb": {
+    "original_bytes": 99656,
+    "mobile_bytes": 99656,
+    "sha256": "dffa1a9d961a2e1a7930c462a35045e16895eff74c280c8ce5f4fd1ce09fdbdd",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH4-Faune06-05-Papillon-Prismatique-Anime.glb": {
+    "original_bytes": 95388,
+    "mobile_bytes": 95388,
+    "sha256": "4b6dc762a1f3d9929806bc59928e59c5f0addf65cd0ca0a020be5cacfb80d38a",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH5-Ambiance-Cactus-Nomade-Anime.glb": {
+    "original_bytes": 444424,
+    "mobile_bytes": 444424,
+    "sha256": "5016ba3a58e1ec1cfbd7563ba8c910d16f007fc65133386fc64157b5f0b6cb06",
+    "clips": [
+      "idle",
+      "walk",
+      "hop",
+      "jump",
+      "feed",
+      "look",
+      "rest",
+      "startled",
+      "hit"
+    ]
+  },
+  "CH5-Ambiance-Caravanier-des-Dunes-Anime.glb": {
+    "original_bytes": 10422656,
+    "mobile_bytes": 5004836,
+    "sha256": "eb44994f54e1cc5f19efbce2a003b5decd37dcac13d71544f895ebfa4bfa17a1",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled"
+    ],
+    "bones": 163
+  },
+  "CH5-Ambiance-Fennec-des-Gemmes-Anime.glb": {
+    "original_bytes": 951536,
+    "mobile_bytes": 951536,
+    "sha256": "6c52d3ecf302f5acfc6dd9412c0e21982d957a0b862b7c393cbdd108deb3dcc2",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "sniff",
+      "sit",
+      "dig",
+      "look",
+      "startled",
+      "hit"
+    ]
+  },
+  "CH5-Ambiance-Gerboise-Saphir-Anime.glb": {
+    "original_bytes": 1479176,
+    "mobile_bytes": 1479176,
+    "sha256": "9906285584aaf2984adf1736f820331ba137a7ca6f1bdc3d5cc2dccb877b2769",
+    "clips": [
+      "idle",
+      "walk",
+      "hop",
+      "run_flee",
+      "sniff",
+      "look",
+      "eat",
+      "startled",
+      "hit"
+    ]
+  },
+  "CH5-Ambiance-Sauterelle-des-Dunes-Anime.glb": {
+    "original_bytes": 445388,
+    "mobile_bytes": 445388,
+    "sha256": "9ba61e244da682132ac535a189a58802cdcb423555a7fb0af4fe1f9d7df45d2b",
+    "clips": [
+      "idle",
+      "walk",
+      "hop",
+      "jump",
+      "feed",
+      "look",
+      "rest",
+      "startled",
+      "hit"
+    ]
+  },
+  "CH5-Famille-Dunes-Amir-Jeune-Aide-Anime.glb": {
+    "original_bytes": 8811396,
+    "mobile_bytes": 4853272,
+    "sha256": "73fd15d27cd32dcda91355650b4e11fe6bb50ca8b24b83e3514868e944ce9ab1",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH5-Famille-Dunes-Leila-Tisserande-Anime.glb": {
+    "original_bytes": 10340284,
+    "mobile_bytes": 5029832,
+    "sha256": "7fcfbd245fe2f9c8623e2b155e4416071c0371770a5b3aac840068eeebceb0b0",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH5-Famille-Dunes-Malik-Marchand-Anime.glb": {
+    "original_bytes": 8785288,
+    "mobile_bytes": 4732228,
+    "sha256": "112af91fb23b09ddca34f87850675490cb9b38ce69269dacb931bf6ac0536e70",
+    "clips": [
+      "idle",
+      "walk",
+      "run",
+      "greet",
+      "talk",
+      "look_around",
+      "sit",
+      "work",
+      "startled",
+      "family_chat",
+      "carry",
+      "point"
+    ],
+    "bones": 163
+  },
+  "CH5-Faune06-01-Fourmilion-Ambre-Anime.glb": {
+    "original_bytes": 89196,
+    "mobile_bytes": 89196,
+    "sha256": "91411c6e91e678b7bab599bf9dc74b08b8c5a4a97e0b6e3695add92547ad5f77",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH5-Faune06-02-Tenebrion-de-Basalte-Anime.glb": {
+    "original_bytes": 66832,
+    "mobile_bytes": 66832,
+    "sha256": "16b7de108e66ff0b9bbf289b423c145d518dd4915f19e19c2646d3eb391863c9",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH5-Faune06-03-Fennec-Solaire-Anime.glb": {
+    "original_bytes": 99964,
+    "mobile_bytes": 99964,
+    "sha256": "a4452c55c1d667bc02f93bda1c30b094496fe87f73c66afcb178d42338eafcee",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH5-Faune06-04-Gerboise-Cuivree-Anime.glb": {
+    "original_bytes": 102508,
+    "mobile_bytes": 102508,
+    "sha256": "2c14fb77103852b28e2e0c058762e03ade2ac6e4f0ac5702f342caddda7ab718",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  },
+  "CH5-Faune06-05-Tarentule-des-Sables-Anime.glb": {
+    "original_bytes": 94016,
+    "mobile_bytes": 94016,
+    "sha256": "c2320aad04ccdfca5a2b34a07dfc58b8d98a11f1034a320b3f16ce2381691dba",
+    "clips": [
+      "idle",
+      "move",
+      "react",
+      "special"
+    ]
+  }
+}

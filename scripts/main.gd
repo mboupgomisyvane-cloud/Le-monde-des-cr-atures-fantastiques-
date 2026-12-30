@@ -778,6 +778,7 @@ func _release_crab() -> void:
 
 func _physics_process(delta: float) -> void:
     if transitioning or not is_instance_valid(player): return
+    if builder!=null: builder.tick_life(delta,player.position)
     for brain in wildlife:
         brain.tick(delta,player)
 
@@ -1504,4 +1505,5 @@ func _load_state() -> void:
             highest_chapter=maxi(highest_chapter,chapter)
             _restore_chapter(chapter)
             saved_position=_arrival(chapter,false)
+
 

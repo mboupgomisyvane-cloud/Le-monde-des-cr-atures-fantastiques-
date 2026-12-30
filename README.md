@@ -104,3 +104,12 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Chapitre 5 : guide original animé, clé magique originale et mission secondaire facultative complète, flèche dédiée, retour au guide et récompense unique de 100 XP.
 - Version Android 17 ; signature permanente et format de sauvegarde conservés.
 - Publication conditionnée aux tests automatiques de la monture et de la quête, en plus de la suite existante.
+
+
+### Version 1.4.7 — Des mondes vivants
+
+- 45 GLB d’ambiance originaux : 16 humains, 29 animaux/insectes/créatures, 10 espèces de flore adaptées. Forêt, rivière, village hanté, cité magique, désert ; aucune créature supplémentaire à sauver.
+- Habitants autonomes (promenade, travail, conversation, salutation), petits animaux terrestres, aquatiques et volants avec territoires propres et réaction à proximité du héros. Collisions des humains, végétation souple réactive au passage.
+- Peuplement réparti par zones ; maximum cinq humains et 24 nouveaux animaux actifs près du joueur, chargement échelonné. Les textures des humains sont optimisées pour le mobile ; géométrie, squelettes et animations des GLB originaux préservés.
+- Pas de modification des objectifs, des sauvegardes, de la monture ni du guide ; version Android 18, même signature permanente.
+- Test automatique des cinq biomes, des 45 GLB, de la flore, des animations, des déplacements et du déchargement à distance avant export signé.

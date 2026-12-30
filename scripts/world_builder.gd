@@ -5,6 +5,8 @@ const Models = preload("res://scripts/model_assets.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
 const Chapter4 = preload("res://scripts/chapter4_world.gd")
 const Chapter5 = preload("res://scripts/chapter5_world.gd")
+const AmbientLife=preload("res://scripts/ambient_life.gd")
+var life: RefCounted
 var world: Node3D
 var chapter := 1
 var rng := RandomNumberGenerator.new()
@@ -48,6 +50,11 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         exit=Vector3(0,0,-155)
         Chapter5.new().build(self)
     if ch<3: _fauna()
+    life=AmbientLife.new()
+    life.build(self)
+
+func tick_life(delta: float, hero: Vector3) -> void:
+    if life!=null: life.tick(delta,hero)
 
 func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
@@ -594,3 +601,4 @@ func animate_near(player: Vector3,t: float) -> void:
             n.position.y = height_at(n.position.x,n.position.z) if chapter==1 else 5.0
             if chapter==2: n.position.x = clampf(n.position.x,-4.8,4.8)
         n.rotation.y = -phase
+
