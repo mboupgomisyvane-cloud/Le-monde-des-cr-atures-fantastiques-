@@ -22,6 +22,15 @@ func build(b) -> void:
     root.name="Vie autonome"
     b.world.add_child(root)
     root.tree_exiting.connect(_release)
+    if b.chapter==7:
+        # Keep every traveller on the passenger island. The five rescues are the only fauna.
+        var points:=[Vector2(-7,129),Vector2(7,105),Vector2(-6,73),Vector2(7,48),Vector2(-7,3),Vector2(6,-41),Vector2(-5,-71),Vector2(8,-103)]
+        var roles:=["Guichetier","Voyageuse","Écolier","Porteur","Mécanicienne","Marchand","Cheminot","Voyageuse"]
+        for i in range(points.size()):
+            var row:Array=Catalog.PEOPLE[[3,3,3,4,4,4,1,1][i]][i%3]
+            var point:Vector2=points[i]
+            _record(row[0],roles[i],row[2],"human","ground",.96,2.4,Vector3(point.x,.025,point.y),row[3],i)
+        return
     var index: int=b.chapter-1
     plants=Plants.new()
     plants.build(b,Catalog.PLANTS[index],Catalog.ZONES[index])
@@ -301,7 +310,7 @@ func tick(delta: float, hero: Vector3) -> void:
     refresh-=delta
     if refresh<=0.0:
         refresh=.32
-        plants.tick(hero)
+        if plants!=null: plants.tick(hero)
         _population(hero)
     for r in records:
         if is_instance_valid(r.node) and not r.node.is_queued_for_deletion():

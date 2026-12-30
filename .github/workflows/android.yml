@@ -122,6 +122,10 @@ jobs:
           grep -q "CH6: 5 ORIGINAL DECOR GLB / 24 INSTANCES PASS" /tmp/ch6-test.log
           grep -q "CH6: 5 GLB / 4 relics / Theon / quest / guards / boss / final gate / save PASS" /tmp/ch6-test.log
           if grep -q "SCRIPT ERROR" /tmp/ch6-test.log; then exit 1; fi
+          grep -q 'PHYSICAL PORTAL TO CH7 / RETURN TO SUMMIT / V1.5.0 SAVE PASS' /tmp/ch6-test.log
+          XDG_DATA_HOME=/tmp/creatures-ch7-tests timeout 240 godot --headless --path . --script res://tests/chapter7_gare.gd 2>&1 | tee /tmp/ch7-test.log
+          grep -q 'CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 1 TRAIN / BOSS / SAVE' /tmp/ch7-test.log
+          if grep -q 'SCRIPT ERROR' /tmp/ch7-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -193,6 +197,13 @@ jobs:
           test "$(find /tmp/ch5-qa -name '*.png' | wc -l)" -eq 6
           python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.4.5.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in pathlib.Path("/tmp/ch5-qa").glob("*.png")]; z.close()'
 
+          mkdir -p /tmp/ch7-qa
+          CH7_QA_DIR=/tmp/ch7-qa XDG_DATA_HOME=/tmp/creatures-render-ch7 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 240 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_chapter7.gd 2>&1 | tee /tmp/ch7-qa.log
+          grep -q 'CHAPTER 7 VISUAL RENDER PASS 8 ORIGINAL GLB' /tmp/ch7-qa.log
+          if grep -q 'SCRIPT ERROR' /tmp/ch7-qa.log; then exit 1; fi
+          test "$(find /tmp/ch7-qa -name '*.png' | wc -l)" -eq 10
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.0.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
+
       - name: Export unsigned APK
         shell: bash
         run: |
@@ -262,6 +273,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
+            build/Preuves-visuelles-1.6.0.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -271,7 +283,9 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.6.0 — La gare gigantesque
+            Le septième chapitre est accessible depuis le sommet de l’Olympe. Retrouve les cinq créatures de la gare et affronte le rhinocéros qui garde la rotonde. Dans la quête facultative Le levier perdu, aide le conducteur à remettre son Express en marche. Les cinq autres trains restent à quai.
+            Huit modèles 3D d’origine enrichis de 39 animations. Sauvegardes et retour vers les six premiers chapitres conservés. Les dix captures de contrôle sont disponibles dans Preuves-visuelles-1.6.0.zip.
             Version 1.5.0 : Le domaine des dieux, chapitre 6 jouable, cinq créatures fantastiques originales animées, Théon et quatre reliques animées, cinq GLB de décor originaux (temples, palais, statues, îles flottantes et massif), cascades et éclairs dynamiques, gardiens humains et combat divin. Progression et retour vers les chapitres précédents conservés.
             Version 1.4.7 : cinq écosystèmes enrichis avec 45 GLB originaux animés (16 humains, 29 animaux, insectes et créatures d’ambiance), déplacements et activités autonomes, dix espèces de plantes sensibles au vent et au passage du héros. Population proche chargée progressivement, quêtes et sauvegardes conservées.
             Version 1.4.6 : cheval personnel original animé au chapitre 3 (monter, galoper, freiner, descendre, sauvegarde) ; guide et clé magique originaux au chapitre 5, quête secondaire complète et récompense unique.
@@ -292,6 +306,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
+            build/Preuves-visuelles-1.6.0.zip
           fail_on_unmatched_files: true
           make_latest: true
 

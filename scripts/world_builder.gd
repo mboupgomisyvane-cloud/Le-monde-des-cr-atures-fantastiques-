@@ -5,6 +5,8 @@ const Models = preload("res://scripts/model_assets.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
 const Chapter4 = preload("res://scripts/chapter4_world.gd")
 const Chapter5 = preload("res://scripts/chapter5_world.gd")
+const Chapter7 = preload("res://scripts/chapter7_world.gd")
+var station: RefCounted
 const Chapter6 = preload("res://scripts/chapter6_world.gd")
 const AmbientLife=preload("res://scripts/ambient_life.gd")
 var life: RefCounted
@@ -50,21 +52,28 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         spawn=Vector3(0,.25,140)
         exit=Vector3(0,0,-155)
         Chapter5.new().build(self)
-    else:
+    elif ch==6:
         spawn=place(0,140)+Vector3.UP*.25
         exit=place(0,-155)
         Chapter6.new().build(self)
+    else:
+        spawn=Vector3(0,.25,140)
+        exit=Vector3(0,0,-155)
+        station=Chapter7.new()
+        station.build(self)
     if ch<3: _fauna()
     life=AmbientLife.new()
     life.build(self)
 
 func tick_life(delta: float, hero: Vector3) -> void:
+    if station!=null: station.tick(delta)
     if life!=null: life.tick(delta,hero)
 
 func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
 
 func height_at(x: float, z: float) -> float:
+    if chapter==7: return 0.0
     if chapter==6:
         var h6:=5*(1-smoothstep(75,95,z))+6*(1-smoothstep(30,50,z))+6*(1-smoothstep(-18,2,z))+6*(1-smoothstep(-63,-43,z))+7*(1-smoothstep(-110,-90,z))
         return h6+smoothstep(54,101,absf(x))*(16+14*absf(noise.get_noise_2d(x,z)))
@@ -123,6 +132,11 @@ func _environment() -> void:
         sky.sky_horizon_color=Color("#f5d6a0")
         sky.ground_bottom_color=Color("#79512f")
         sky.ground_horizon_color=Color("#dca96c")
+    if chapter==7:
+        sky.sky_top_color=Color("#102342")
+        sky.sky_horizon_color=Color("#936674")
+        sky.ground_bottom_color=Color("#0b1626")
+        sky.ground_horizon_color=Color("#62495d")
     if chapter==6:
         sky.sky_top_color=Color("#477fb8")
         sky.sky_horizon_color=Color("#e6e9ff")
@@ -156,6 +170,11 @@ func _environment() -> void:
         e.ambient_light_color=Color("#d6e5ff")
         e.fog_light_color=Color("#c7daf1")
         e.fog_density=.0035
+    if chapter==7:
+        e.ambient_light_color=Color("#c5d6ef")
+        e.ambient_light_energy=.93
+        e.fog_light_color=Color("#546484")
+        e.fog_density=.0031
     env.environment = e
     world.add_child(env)
     var sun := DirectionalLight3D.new()

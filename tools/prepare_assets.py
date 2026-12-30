@@ -16,7 +16,7 @@ def unpack(path,lib):
         n,typ=struct.unpack("<I4s",f.read(8))
         assert typ==b"BIN\0",path
         raw=f.read(n)
-    if "EXT_meshopt_compression" not in d.get("extensionsUsed",[]):
+    if not {"EXT_meshopt_compression","EXT_texture_webp"}.intersection(d.get("extensionsUsed",[])):
         print("GLB_NATIVE",path.name,flush=True);return
     output=bytearray()
     webp_views={im["bufferView"] for im in d.get("images",[]) if im.get("mimeType")=="image/webp"}
@@ -91,6 +91,15 @@ def main():
             unpack(p,lib)
         for p in sorted((ROOT/"assets"/"glb").glob("CH6-*.glb")):
             assert p.stat().st_size<=25_000_000,p
+            unpack(p,lib)
+        import hashlib
+        registry=json.loads((ROOT/"tools"/"CH7-registre-optimisation.json").read_text())
+        files=sorted((ROOT/"assets"/"glb").glob("CH7-*.glb"))
+        assert len(files)==len(registry)==8
+        manifest={a["name"]:a for a in registry}
+        for p in files:
+            assert p.stat().st_size<=25_000_000,p
+            assert hashlib.sha256(p.read_bytes()).hexdigest()==manifest[p.name]["sha256"],p
             unpack(p,lib)
     print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
 if __name__=="__main__":main()

@@ -65,6 +65,11 @@ func configure(actor: Node3D, visual: Node3D, world: RefCounted, kind: String, c
         "phenix_solaire": speed=2.9; radius=18.0
         "griffon_sacre","pegase_celeste","phenix_celeste": speed=2.8; radius=15.0
         "cerbere_nuages": speed=1.9; radius=14.0
+        "lynx_signaux": speed=2.6; radius=6.0; caution=2.8
+        "bison_cuivre": speed=1.35; radius=5.0
+        "loutre_aiguillages": speed=2.1; radius=7.0
+        "mante_metallique": speed=1.25; radius=5.0
+        "blaireau_magnetique": speed=1.55; radius=6.0
         "cerf_zeus": speed=2.6; radius=16.0
     home=body.position
     if aquatic:
@@ -106,6 +111,9 @@ func _bounded(p: Vector3) -> Vector3:
         if chapter==6:
             p.x=clampf(p.x,-48,48)
             p.z=clampf(p.z,-158,156)
+        if chapter==7:
+            p.x=clampf(p.x,-19,19)
+            p.z=clampf(p.z,-105,125)
         p.y=terrain.height_at(p.x,p.z)
     return p
 
@@ -167,6 +175,12 @@ func _refresh_animation(moving: bool) -> void:
         if species in ["griffon_sacre","pegase_celeste","phenix_celeste"]: options=["sky_patrol"] if moving else ["ember_hover","wing_celebrate","sky_patrol"]
         else: options=["run","walk"] if moving else ["alert_sniff","cloud_guard","divine_blessing","idle"]
         if anim.current_animation=="rescue_joy" and anim.is_playing(): return
+    if chapter==7:
+        if anim.current_animation=="rescue_joy" and anim.is_playing(): return
+        if moving: options=["run","walk"] if state==State.FLEE else ["walk","run"]
+        elif state==State.WATCH: options=["alert_rail","station_idle"]
+        elif state==State.FORAGE: options=["gentle_bow","station_idle"]
+        else: options=["station_idle"]
     var clip:=_clip(options)
     if clip!="":
         if clip!=current_clip or not anim.is_playing():
@@ -234,7 +248,7 @@ func tick(delta: float, hero: CharacterBody3D) -> void:
             if moved:
                 distance_walked+=actual.length()
                 body.position=q
-                body.rotation.y=lerp_angle(body.rotation.y,atan2(-actual.x,-actual.z),minf(1,delta*5.0))
+                body.rotation.y=lerp_angle(body.rotation.y,(atan2(actual.x,actual.z) if chapter==7 else atan2(-actual.x,-actual.z)),minf(1,delta*5.0))
                 blocked_for=0
             else:
                 blocked_for+=delta
@@ -244,7 +258,7 @@ func tick(delta: float, hero: CharacterBody3D) -> void:
     elif state==State.WATCH and is_instance_valid(hero) and body.position.distance_to(hero.position)<6:
         var look:=hero.position-body.position
         if Vector2(look.x,look.z).length()>.4:
-            body.rotation.y=lerp_angle(body.rotation.y,atan2(-look.x,-look.z),delta*1.9)
+            body.rotation.y=lerp_angle(body.rotation.y,(atan2(look.x,look.z) if chapter==7 else atan2(-look.x,-look.z)),delta*1.9)
     if aquatic:
         body.position.y=water_height+sin(clock*.9)*.075
     if changing or moved!=animation_moving or (anim!=null and not anim.is_playing()): _refresh_animation(moved)

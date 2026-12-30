@@ -86,8 +86,49 @@ func run() -> void:
     g._check_portal()
     g.player.position=g.portal.position+Vector3(0,0,-.35)
     g._check_portal()
-    assert(g.chapter_complete and is_instance_valid(g.completion_panel))
-    assert(cfg.load("user://chapter1.cfg")==OK and cfg.get_value("chapter","finished"))
+    var before_id:int=g.get_instance_id()
+    await _wait_for_scene_change(before_id)
+    var station=current_scene
+    assert(station.chapter==7 and station.highest_chapter==7)
+    assert(station.chapter_states["6"].finished and station.chapter_states["6"].defeated)
+    assert(station.chapter_states["6"].side_done and station.chapter_states["6"].collected.size()==4)
+    assert(station.rescue_count()==0 and station.collected.is_empty() and not station.quest_started)
+    assert(not station.builder.station.train_running and not station.portal_open)
+    assert(cfg.load("user://chapter1.cfg")==OK and cfg.get_value("chapter","index")==7)
+    var saved_xp:int=station.xp
+    before_id=station.get_instance_id()
+    station.player.position=station.return_portal.position+Vector3(0,0,-2)
+    station._check_portal()
+    station.player.position=station.return_portal.position+Vector3(0,0,.35)
+    station._check_portal()
+    await _wait_for_scene_change(before_id)
+    var returned=current_scene
+    assert(returned.chapter==6 and returned.highest_chapter==7 and returned.portal_open)
+    assert(returned.chapter_complete and returned.boss_defeated and returned.rescue_count()==5)
+    assert(returned.side_done and returned.collected.size()==4 and returned.xp==saved_xp)
+    assert(returned.player.position.y>=29.9,"Return to the summit above the terrain")
+    # Simulate the last saved screen of v1.5.0, before chapter seven existed.
+    assert(cfg.load("user://chapter1.cfg")==OK)
+    var previous:Dictionary=cfg.get_value("chapter","world_states")
+    previous.erase("7")
+    cfg.set_value("chapter","world_states",previous)
+    cfg.set_value("chapter","highest",6)
+    assert(cfg.save("user://chapter1.cfg")==OK)
+    root.get_node("Updater").resume_game=true
+    before_id=returned.get_instance_id()
+    assert(reload_current_scene()==OK)
+    await _wait_for_scene_change(before_id)
+    assert(current_scene.chapter==6 and current_scene.highest_chapter==7)
+    assert(current_scene.portal_open and current_scene.xp==saved_xp)
+    print("CH6: PHYSICAL PORTAL TO CH7 / RETURN TO SUMMIT / V1.5.0 SAVE PASS")
     print("CH6: 5 GLB / 4 relics / Theon / quest / guards / boss / final gate / save PASS")
     quit()
 
+func _wait_for_scene_change(old_id:int) -> void:
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.get_instance_id()!=old_id:
+            await process_frame
+            return
+    quit(1)
+    assert(false,"Scene did not change")

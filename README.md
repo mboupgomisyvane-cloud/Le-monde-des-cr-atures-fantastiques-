@@ -118,3 +118,11 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 ### Version 1.5.0 — Le domaine des dieux
 
 Chapitre 6 : cinq créatures originales, Théon, quatre reliques animées, gardiens humains, boss divin, cinq nouveaux GLB de décor instanciés 24 fois. Six cours progressives, temples doriques et palais, statues de marbre, îles flottantes et massifs montagneux. Voir docs/CH6-preversion.md et tools/CH6-decor-registre.json.
+
+### Version 1.6.0 — La gare gigantesque
+
+Le chapitre 7 suit Le domaine des dieux. Le portail du sommet reste accessible aux parties déjà terminées en 1.5.0. Les quais abritent cinq créatures protégées par des gardes humains. Le lynx, le bison, la loutre, la mante et le blaireau doivent être libérés pour affronter le rhinocéros de la rotonde. Un cercle rouge annonce son attaque au sol.
+
+Le levier perdu est une mission facultative. Parler au conducteur près de l'Express, récupérer l'unique levier dans l'atelier ouest et le rapporter pour recevoir 140 XP une seule fois. L'Express démarre après le geste du conducteur. Les cinq autres trains restent garés. La sauvegarde distingue la collecte de la remise et conserve la mise en circulation de l'Express.
+
+Les huit sources animées sont dans `assets/glb/CH7-*`. Le registre dans `tools/CH7-registre-optimisation.json` contient les empreintes des fichiers. Exécuter `python3 tools/prepare_assets.py` dans une copie de travail fraîche avant l'import Godot, comme dans la compilation Android. Le test `tests/chapter7_gare.gd` couvre la progression et les rechargements. Le test `tests/visual_chapter7.gd` produit dix images en jeu.
