@@ -3,7 +3,7 @@
     "name": "CH6-Cerbere-des-Nuages-Anime.glb",
     "source": "Cerbère des nuages animé du CH6.glb",
     "before": 13126224,
-    "after": 10013080,
+    "after": 12573400,
     "original_animations": 23,
     "animations": 28,
     "new_animations": [
@@ -14,13 +14,14 @@
       "gentle_bow"
     ],
     "bones": 53,
-    "sha256": "321ab8fdb2e249cf2d708ec71b2a2f32eb30bc84c00eba14eb8458fbe26e1661",
+    "sha256": "4a6872b78ef3746b130f23237d7a519e67c4d220989f69e9535569f6447808f0",
     "lossless_meshopt": true,
     "lossless_texture_pixels": true,
     "texture_bytes_before": 7687166,
-    "texture_bytes_after": 4621370,
+    "texture_bytes_after": 7206916,
     "after_png": 12866344,
-    "texture_format": "WebP lossless exact RGBA"
+    "texture_format": "PNG lossless; exact RGBA; duplicate bufferView/accessor references compacted",
+    "note": "Version compatible PNG pour le lecteur CHK ; WebP retiré, animation et données géométriques inchangées."
   },
   {
     "name": "CH6-Pegase-Celeste-Anime.glb",
