@@ -89,6 +89,10 @@ def main():
         for p in sorted((ROOT/"assets"/"glb").glob("CH5-*-Anime-Optimise.glb")):
             assert p.stat().st_size<=25_000_000,p
             unpack(p,lib)
+        for p in sorted((ROOT/"assets"/"glb").glob("CH6-*.glb")):
+            assert p.stat().st_size<=25_000_000,p
+            unpack(p,lib)
     print("FIVE ORIGINAL CHAPTER 2 ASSETS DECODED",flush=True)
 if __name__=="__main__":main()
+
 

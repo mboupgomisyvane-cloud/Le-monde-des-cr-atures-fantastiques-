@@ -118,6 +118,9 @@ jobs:
           XDG_DATA_HOME=/tmp/creatures-ambient timeout 180 godot --headless --path . --script res://tests/ambient_life.gd 2>&1 | tee /tmp/ambient.log
           grep -q 'AMBIENT FIVE BIOMES / 45 GLB / AUTONOMOUS LIFE / STREAMING / COLLISIONS PASS' /tmp/ambient.log
           if grep -q 'SCRIPT ERROR' /tmp/ambient.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-ch6-tests timeout 180 godot --headless --path . --script res://tests/chapter6_domaine.gd 2>&1 | tee /tmp/ch6-test.log
+          grep -q "CH6: 5 GLB / 4 relics / Theon / quest / guards / boss / final gate / save PASS" /tmp/ch6-test.log
+          if grep -q "SCRIPT ERROR" /tmp/ch6-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -289,5 +292,6 @@ jobs:
             build/Preuves-visuelles-1.4.5.zip
           fail_on_unmatched_files: true
           make_latest: true
+
 
 

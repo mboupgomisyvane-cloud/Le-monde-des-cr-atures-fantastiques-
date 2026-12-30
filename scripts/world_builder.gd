@@ -5,6 +5,7 @@ const Models = preload("res://scripts/model_assets.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
 const Chapter4 = preload("res://scripts/chapter4_world.gd")
 const Chapter5 = preload("res://scripts/chapter5_world.gd")
+const Chapter6 = preload("res://scripts/chapter6_world.gd")
 const AmbientLife=preload("res://scripts/ambient_life.gd")
 var life: RefCounted
 var world: Node3D
@@ -45,10 +46,14 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
         spawn=Vector3(0,.25,230)
         exit=Vector3(0,0,-244)
         Chapter4.new().build(self)
-    else:
+    elif ch==5:
         spawn=Vector3(0,.25,140)
         exit=Vector3(0,0,-155)
         Chapter5.new().build(self)
+    else:
+        spawn=place(0,140)+Vector3.UP*.25
+        exit=place(0,-155)
+        Chapter6.new().build(self)
     if ch<3: _fauna()
     life=AmbientLife.new()
     life.build(self)
@@ -60,6 +65,9 @@ func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
 
 func height_at(x: float, z: float) -> float:
+    if chapter==6:
+        var h6:=5*(1-smoothstep(75,95,z))+6*(1-smoothstep(30,50,z))+6*(1-smoothstep(-18,2,z))+6*(1-smoothstep(-63,-43,z))+7*(1-smoothstep(-110,-90,z))
+        return h6+smoothstep(54,101,absf(x))*(16+14*absf(noise.get_noise_2d(x,z)))
     if chapter == 4: return 0.0
     if chapter == 5:
         return (1.3+1.6*sin(z*.058+x*.038))*smoothstep(36.0,73.0,absf(x))
@@ -115,6 +123,11 @@ func _environment() -> void:
         sky.sky_horizon_color=Color("#f5d6a0")
         sky.ground_bottom_color=Color("#79512f")
         sky.ground_horizon_color=Color("#dca96c")
+    if chapter==6:
+        sky.sky_top_color=Color("#477fb8")
+        sky.sky_horizon_color=Color("#e6e9ff")
+        sky.ground_bottom_color=Color("#879bbe")
+        sky.ground_horizon_color=Color("#cfd8ed")
     e.sky.sky_material = sky
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color("#c1d9e3")
@@ -139,6 +152,10 @@ func _environment() -> void:
         e.ambient_light_energy=.85
         e.fog_light_color=Color("#dfb77e")
         e.fog_density=.0018
+    if chapter==6:
+        e.ambient_light_color=Color("#d6e5ff")
+        e.fog_light_color=Color("#c7daf1")
+        e.fog_density=.0035
     env.environment = e
     world.add_child(env)
     var sun := DirectionalLight3D.new()
@@ -245,6 +262,9 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
                     c=c.lerp(Color("#727681"),1.0-smoothstep(3.0,8.0,absf(p.x)))
                 elif chapter==4:
                     c=Color("#6f7880").lerp(Color("#b0a7a3"),clampf(n+.5,0,1)*.35)
+                elif chapter==6:
+                    c=Color("#779d71").lerp(Color("#9ba3b5"),smoothstep(48,100,absf(p.x)))
+                    c=c.lerp(Color("#e1dcd0"),1-smoothstep(4,12,absf(p.x)))
                 elif chapter==5:
                     c=Color("#c79553").lerp(Color("#eac18a"),clampf(n+.5,0,1)*.7)
                     c=c.lerp(Color("#e4c59c"),.28*(1.0-smoothstep(3.0,11.0,absf(p.x))))
@@ -601,4 +621,5 @@ func animate_near(player: Vector3,t: float) -> void:
             n.position.y = height_at(n.position.x,n.position.z) if chapter==1 else 5.0
             if chapter==2: n.position.x = clampf(n.position.x,-4.8,4.8)
         n.rotation.y = -phase
+
 

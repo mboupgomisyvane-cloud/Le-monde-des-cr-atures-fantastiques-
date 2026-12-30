@@ -1,0 +1,149 @@
+[
+  {
+    "name": "CH6-Cerbere-des-Nuages-Anime.glb",
+    "source": "Cerbère des nuages animé du CH6.glb",
+    "before": 13126224,
+    "after": 12866344,
+    "original_animations": 23,
+    "animations": 28,
+    "new_animations": [
+      "cloud_guard",
+      "alert_sniff",
+      "cloud_roar",
+      "rescue_joy",
+      "gentle_bow"
+    ],
+    "bones": 53,
+    "sha256": "92bf7622d5e3269028253a76ddac01706cfe0ffdf02f48fececfb43cc18a07b9",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 7687166,
+    "texture_bytes_after": 7473656
+  },
+  {
+    "name": "CH6-Pegase-Celeste-Anime.glb",
+    "source": "Pégase céleste du CH6 animé.glb",
+    "before": 12010180,
+    "after": 11794000,
+    "original_animations": 30,
+    "animations": 35,
+    "new_animations": [
+      "celestial_prance",
+      "wing_celebrate",
+      "sky_patrol",
+      "gentle_bow",
+      "rescue_joy"
+    ],
+    "bones": 67,
+    "sha256": "839208ce532fa86d3725e908a305de943df7046c74c7c609fbaeb1606ccdc0f1",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 5401184,
+    "texture_bytes_after": 5286456
+  },
+  {
+    "name": "CH6-Boss-Divin-Anime.glb",
+    "source": "boss du CH6 animé.glb",
+    "before": 14361048,
+    "after": 13846008,
+    "original_animations": 76,
+    "animations": 81,
+    "new_animations": [
+      "boss_intro",
+      "thunder_charge",
+      "thunder_slam",
+      "phase_rage",
+      "boss_defeat"
+    ],
+    "bones": 65,
+    "sha256": "7dcd09d7feaba5e16148b4aedde0095ab014fff6537457fcf1a1a978a5047820",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 7014128,
+    "texture_bytes_after": 6820560
+  },
+  {
+    "name": "CH6-Theon-Demi-Dieu-Anime.glb",
+    "source": "celui qui dit la quête secondaire du CH6 anime.glb",
+    "before": 12877616,
+    "after": 12369712,
+    "original_animations": 76,
+    "animations": 81,
+    "new_animations": [
+      "quest_greeting",
+      "quest_explain",
+      "quest_wait",
+      "quest_reward",
+      "lightning_cast"
+    ],
+    "bones": 65,
+    "sha256": "3ed0fd726015914a8c336d5230b238d4c6bd26b596d63660dd8e8416c0297d93",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 5737917,
+    "texture_bytes_after": 5547939
+  },
+  {
+    "name": "CH6-Cerf-Lumiere-Zeus-Anime.glb",
+    "source": "cerf de lumière de Zeus anime du chapitre 6.glb",
+    "before": 11910364,
+    "after": 11642980,
+    "original_animations": 23,
+    "animations": 28,
+    "new_animations": [
+      "divine_blessing",
+      "alert_sniff",
+      "light_rear",
+      "rescue_joy",
+      "gentle_bow"
+    ],
+    "bones": 59,
+    "sha256": "242edb02b4a3357e53708408ec684022461f37b25526f091d5e7ba7082da9166",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 6478947,
+    "texture_bytes_after": 6262193
+  },
+  {
+    "name": "CH6-Griffon-Sacre-Anime.glb",
+    "source": "griffon sacré animé du CH6.glb",
+    "before": 12480584,
+    "after": 12256600,
+    "original_animations": 27,
+    "animations": 32,
+    "new_animations": [
+      "celestial_salute",
+      "wing_celebrate",
+      "sky_patrol",
+      "wing_shield",
+      "rescue_joy"
+    ],
+    "bones": 53,
+    "sha256": "b37b65929832ff6394e33b355769f88c8605ea0c3d0daecb42b85a34e5299240",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 6750346,
+    "texture_bytes_after": 6573251
+  },
+  {
+    "name": "CH6-Phenix-Celeste-Anime.glb",
+    "source": "phénix céleste animé du CH6.glb",
+    "before": 10540180,
+    "after": 10327288,
+    "original_animations": 27,
+    "animations": 32,
+    "new_animations": [
+      "solar_bloom",
+      "ember_hover",
+      "wing_celebrate",
+      "sky_patrol",
+      "rescue_joy"
+    ],
+    "bones": 63,
+    "sha256": "08ad135bfff2865d47b92d6947f5421ffb6773d58c5628ebd1022d00580a9fb8",
+    "lossless_meshopt": true,
+    "lossless_texture_pixels": true,
+    "texture_bytes_before": 4826203,
+    "texture_bytes_after": 4687095
+  }
+]

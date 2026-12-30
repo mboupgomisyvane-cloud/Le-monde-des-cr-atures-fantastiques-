@@ -96,26 +96,37 @@ func run() -> void:
     ch5._check_portal()
     ch5.player.position=ch5.portal.position+Vector3(0,0,-.35)
     ch5._check_portal()
-    assert(ch5.chapter_complete and is_instance_valid(ch5.completion_panel))
-    assert(cfg.load("user://chapter1.cfg")==OK and cfg.get_value("chapter","index")==5)
-    assert(cfg.get_value("chapter","finished") and cfg.get_value("chapter","defeated"))
-    assert(cfg.get_value("chapter","rescued").size()==10)
-    var explore:Button
-    for button in ch5.completion_panel.find_children("*","Button",true,false):
-        if button.text=="Continuer à explorer": explore=button
-    assert(explore!=null)
-    explore.pressed.emit()
-    await process_frame
-    ch5.player.position=ch5.return_portal.position+Vector3(0,0,-2)
-    ch5._check_portal()
-    ch5.player.position=ch5.return_portal.position+Vector3(0,0,.35)
-    ch5._check_portal()
     for i in range(120):
         await process_frame
         if current_scene!=null and current_scene!=ch5:break
     await process_frame
-    assert(current_scene.chapter==4 and current_scene.highest_chapter==5 and current_scene.portal_open)
+    var ch6=current_scene
+    assert(ch6.chapter==6 and ch6.highest_chapter==6)
+    assert(cfg.load("user://chapter1.cfg")==OK and cfg.get_value("chapter","index")==6)
+    assert(ch6.chapter_states["5"].finished and ch6.chapter_states["5"].defeated)
+    assert(cfg.get_value("chapter","rescued").size()==10)
+    ch6.player.position=ch6.return_portal.position+Vector3(0,0,-2)
+    ch6._check_portal()
+    ch6.player.position=ch6.return_portal.position+Vector3(0,0,.35)
+    ch6._check_portal()
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=ch6:break
+    await process_frame
+    var returned=current_scene
+    assert(returned.chapter==5 and returned.highest_chapter==6 and returned.portal_open)
+    assert(returned.chapter_complete and returned.boss_defeated and returned.rescue_count()==5)
+    returned.player.position=returned.return_portal.position+Vector3(0,0,-2)
+    returned._check_portal()
+    returned.player.position=returned.return_portal.position+Vector3(0,0,.35)
+    returned._check_portal()
+    for i in range(120):
+        await process_frame
+        if current_scene!=null and current_scene!=returned:break
+    await process_frame
+    assert(current_scene.chapter==4 and current_scene.highest_chapter==6 and current_scene.portal_open)
     assert(current_scene.chapter_states["5"].finished and current_scene.chapter_states["5"].defeated)
     print("CH5 FIVE ORIGINAL MODELS / CURATED CLIPS / VISIBILITY PASS")
     print("CH5 ACTUAL PORTAL / FIVE RESCUES / ORIGINAL SCARAB BOSS / SAVE / RETURN PASS")
     quit()
+
