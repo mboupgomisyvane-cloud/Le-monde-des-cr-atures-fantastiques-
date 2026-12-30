@@ -3,7 +3,7 @@
     "name": "CH6-Cerbere-des-Nuages-Anime.glb",
     "source": "Cerbère des nuages animé du CH6.glb",
     "before": 13126224,
-    "after": 12866344,
+    "after": 10013080,
     "original_animations": 23,
     "animations": 28,
     "new_animations": [
@@ -14,11 +14,13 @@
       "gentle_bow"
     ],
     "bones": 53,
-    "sha256": "92bf7622d5e3269028253a76ddac01706cfe0ffdf02f48fececfb43cc18a07b9",
+    "sha256": "321ab8fdb2e249cf2d708ec71b2a2f32eb30bc84c00eba14eb8458fbe26e1661",
     "lossless_meshopt": true,
     "lossless_texture_pixels": true,
     "texture_bytes_before": 7687166,
-    "texture_bytes_after": 7473656
+    "texture_bytes_after": 4621370,
+    "after_png": 12866344,
+    "texture_format": "WebP lossless exact RGBA"
   },
   {
     "name": "CH6-Pegase-Celeste-Anime.glb",
@@ -45,7 +47,7 @@
     "name": "CH6-Boss-Divin-Anime.glb",
     "source": "boss du CH6 animé.glb",
     "before": 14361048,
-    "after": 13846008,
+    "after": 11444376,
     "original_animations": 76,
     "animations": 81,
     "new_animations": [
@@ -56,11 +58,13 @@
       "boss_defeat"
     ],
     "bones": 65,
-    "sha256": "7dcd09d7feaba5e16148b4aedde0095ab014fff6537457fcf1a1a978a5047820",
+    "sha256": "4423067f126a533bd2edd5057b3c9a13f066a560869481d4c4c7b3cc63efd5e9",
     "lossless_meshopt": true,
     "lossless_texture_pixels": true,
     "texture_bytes_before": 7014128,
-    "texture_bytes_after": 6820560
+    "texture_bytes_after": 4421408,
+    "after_png": 13846008,
+    "texture_format": "WebP lossless exact RGBA"
   },
   {
     "name": "CH6-Theon-Demi-Dieu-Anime.glb",
