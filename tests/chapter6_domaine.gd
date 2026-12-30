@@ -5,6 +5,13 @@ func _initialize() -> void:
 func near(g,node) -> void:
     g.player.position=node.position+Vector3(.65,.12,0)
     g.player.velocity=Vector3.ZERO
+func collect_decor(n: Node, result: Dictionary) -> void:
+    if n.has_meta("decor_glb"):
+        var file:String=n.get_meta("decor_glb")
+        result[file]=int(result.get(file,0))+1
+        assert(n.get_child_count()>0)
+    for child in n.get_children():
+        collect_decor(child,result)
 func run() -> void:
     var cfg:=ConfigFile.new()
     cfg.set_value("chapter","schema",3)
@@ -19,6 +26,13 @@ func run() -> void:
     current_scene=g
     await process_frame
     assert(g.chapter==6 and g.creatures.size()==5 and g.mushrooms.size()==4 and not g.portal_open)
+    var decor:Dictionary={}
+    collect_decor(g,decor)
+    assert(decor.size()==5)
+    assert(decor["CH6-Decor-Temple-Olympe.glb"]==5 and decor["CH6-Decor-Palais-Divin.glb"]==1)
+    assert(decor["CH6-Decor-Statue-Divine.glb"]==7 and decor["CH6-Decor-Ile-Flottante.glb"]==7)
+    assert(decor["CH6-Decor-Massif-Olympe.glb"]==4)
+    print("CH6: 5 ORIGINAL DECOR GLB / 24 INSTANCES PASS")
     assert(g.npc.name=="Théon" and g.npc.get_meta("source_glb")==g.CH6_THEON)
     assert(Models.animation_player(g.npc).has_animation("quest_explain"))
     assert(Models.animation_player(g.wolf).has_animation("thunder_slam"))
@@ -76,3 +90,4 @@ func run() -> void:
     assert(cfg.load("user://chapter1.cfg")==OK and cfg.get_value("chapter","finished"))
     print("CH6: 5 GLB / 4 relics / Theon / quest / guards / boss / final gate / save PASS")
     quit()
+

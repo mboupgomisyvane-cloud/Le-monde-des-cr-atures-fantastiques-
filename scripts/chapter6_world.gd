@@ -7,6 +7,32 @@ var stone: Material
 var green: Material
 var trunk: Material
 var water: Material
+const DECOR_BASE := "res://assets/glb/"
+const DECOR_TEMPLE := "CH6-Decor-Temple-Olympe.glb"
+const DECOR_PALACE := "CH6-Decor-Palais-Divin.glb"
+const DECOR_STATUE := "CH6-Decor-Statue-Divine.glb"
+const DECOR_ISLAND := "CH6-Decor-Ile-Flottante.glb"
+const DECOR_MOUNTAIN := "CH6-Decor-Massif-Olympe.glb"
+
+func _decor(root: Node3D, file: String) -> bool:
+    var scene := load(DECOR_BASE + file) as PackedScene
+    if scene == null:
+        push_error("Missing CH6 original decor: " + file)
+        return false
+    var model := scene.instantiate() as Node3D
+    if model == null: return false
+    root.add_child(model)
+    root.set_meta("decor_glb", file)
+    return true
+
+func _scenery(p: Vector3, file: String, scale_factor: float = 1.0) -> Node3D:
+    var root := Node3D.new()
+    root.name = file.get_basename()
+    b.world.add_child(root)
+    root.position = p
+    root.scale = Vector3.ONE * scale_factor
+    _decor(root,file)
+    return root
 
 func build(builder: RefCounted) -> void:
     b=builder
@@ -46,6 +72,11 @@ void fragment(){float v=sin(UV.y*42.0+TIME*5.0+sin(UV.x*23.0)*2.0); ALBEDO=mix(v
         var z:=130.0-i*43.0
         var p:=Vector3(side*(114.0+float(i%3)*15.0),24.0+float(i%4)*8.0,z)
         _island(p,i)
+    # Four layered alpine horizons beyond the traversal barriers.
+    for i in range(4):
+        var side := -1.0 if i%2==0 else 1.0
+        var massif := _scenery(Vector3(side*(165.0+i*10.0),-6.0,95.0-float(i)*77.0),DECOR_MOUNTAIN,1.42)
+        massif.rotation.y = side*.73
     for i in range(5):
         _lightning(Vector3(89.0 if i%2==0 else -89.0,55.0+i*4.0,112.0-i*51))
     # Continuous high rail at the outer edge, including the elevated terrain.
@@ -62,6 +93,17 @@ func _temple(p: Vector3,palace:bool) -> void:
     var w:=25.0 if palace else 16.0
     var d:=12.0 if palace else 11.0
     var h:=10.0 if palace else 7.0
+    # Original GLB contains the architectural geometry; invisible collision shapes
+    # preserve the central passage and block only actual columns and walls.
+    if _decor(root, DECOR_PALACE if palace else DECOR_TEMPLE):
+        for x in [-1,1]:
+            for z in [-1,1]:
+                for i in range(3 if palace else 2):
+                    var px:float=x*(w*.42-i*2.7)
+                    var pz:float=z*d*.42
+                    b.barrier(p+Vector3(px,h*.5+.5,pz),Vector3(1.34,h,1.34))
+            b.barrier(p+Vector3(x*w*.45,h*.5,-d*.01),Vector3(.60,h,d*.60))
+        return
     # The central palace gateway remains open; its sides are solid.
     b.box(Vector3(0,-.18,d*.1),Vector3(w+4,.3,d+5),marble,false,root)
     for j in range(3):
@@ -100,6 +142,10 @@ func _statue(p:Vector3,i:int) -> void:
     b.world.add_child(root)
     root.position=p
     root.name="Statue monumentale %d"%i
+    if _decor(root,DECOR_STATUE):
+        b.barrier(p+Vector3(0,.45,0),Vector3(3.0,.9,3.0))
+        b.barrier(p+Vector3(0,2.4,0),Vector3(1.6,3.0,1.35))
+        return
     b.box(Vector3(0,.45,0),Vector3(3.0,.9,3.0),stone,true,root)
     b.cylinder(Vector3(0,2.4,0),1.0,3.1,marble,root,.58)
     b.cylinder(Vector3(0,4.55,0),.64,1.35,marble,root,.84)
@@ -131,12 +177,15 @@ func _fountain(p:Vector3) -> void:
     b.crystal(p+Vector3(0,2.8,0),1.4,Color("#7fdaff"))
     
 func _island(p:Vector3,i:int) -> void:
-    b.cylinder(p,10.0,9.0,stone,null,14.0)
-    b.cylinder(p+Vector3(0,-8,0),.2,8.0,stone,null,10.0)
-    b.cylinder(p+Vector3(0,4.7,0),14.0,.7,green)
-    for j in range(3):
-        _olive(p+Vector3(-6+j*5.0,5.0,0))
-    var fall:Node3D=b.box(p+Vector3(0,-8.0,13.7),Vector3(3.1,26,.36),water)
+    var island := _scenery(p,DECOR_ISLAND)
+    island.rotation.y = .17*i
+    if not island.has_meta("decor_glb"):
+        b.cylinder(p,10.0,9.0,stone,null,14.0)
+        b.cylinder(p+Vector3(0,-8,0),.2,8.0,stone,null,10.0)
+        b.cylinder(p+Vector3(0,4.7,0),14.0,.7,green)
+        for j in range(3):
+            _olive(p+Vector3(-6+j*5.0,5.0,0))
+    var fall:Node3D=b.box(p+Vector3(0,-8.0,13.2).rotated(Vector3.UP,.17*i),Vector3(3.1,26,.36),water)
     fall.rotation.y=.17*i
     b.crystal(p+Vector3(4,5,4),2.7,Color("#8cddff"))
 
@@ -144,7 +193,9 @@ func _lightning(p:Vector3) -> void:
     var shader:=Shader.new()
     shader.code="""shader_type spatial;
 render_mode unshaded;
-void fragment(){float pulse=.25+.75*pow(.5+.5*sin(TIME*1.1+MODEL_MATRIX[3].z),8.); ALBEDO=vec3(.39,.73,1.); EMISSION=ALBEDO*pulse*1.7;}
+varying float phase;
+void vertex(){phase=MODEL_MATRIX[3].z;}
+void fragment(){float pulse=.25+.75*pow(.5+.5*sin(TIME*1.1+phase),8.); ALBEDO=vec3(.39,.73,1.); EMISSION=ALBEDO*pulse*1.7;}
 """
     var mat:=ShaderMaterial.new()
     mat.shader=shader
@@ -155,3 +206,4 @@ void fragment(){float pulse=.25+.75*pow(.5+.5*sin(TIME*1.1+MODEL_MATRIX[3].z),8.
         var piece:MeshInstance3D=b.cylinder(a,.065,prev.distance_to(next),mat)
         piece.basis=Basis(Quaternion(Vector3.UP,(next-prev).normalized()))
         prev=next
+

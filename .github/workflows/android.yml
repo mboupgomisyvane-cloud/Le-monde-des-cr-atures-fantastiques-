@@ -119,6 +119,7 @@ jobs:
           grep -q 'AMBIENT FIVE BIOMES / 45 GLB / AUTONOMOUS LIFE / STREAMING / COLLISIONS PASS' /tmp/ambient.log
           if grep -q 'SCRIPT ERROR' /tmp/ambient.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-ch6-tests timeout 180 godot --headless --path . --script res://tests/chapter6_domaine.gd 2>&1 | tee /tmp/ch6-test.log
+          grep -q "CH6: 5 ORIGINAL DECOR GLB / 24 INSTANCES PASS" /tmp/ch6-test.log
           grep -q "CH6: 5 GLB / 4 relics / Theon / quest / guards / boss / final gate / save PASS" /tmp/ch6-test.log
           if grep -q "SCRIPT ERROR" /tmp/ch6-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
@@ -271,6 +272,7 @@ jobs:
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
             Deux chapitres semi-ouverts : forêt étendue et rivière éternelle, pont continu sur 620 m, cinq créatures à libérer par chapitre, expérience et niveau, quêtes secondaires, faune animée, portes lumineuses traversables et sauvegardes migrées. Cinq GLB aquatiques d’origine ont été directement importés de CHK et décodés sans perte pour Godot. Mise à jour native, vérification de signature et secours navigateur conservés.
+            Version 1.5.0 : Le domaine des dieux, chapitre 6 jouable, cinq créatures fantastiques originales animées, Théon et quatre reliques animées, cinq GLB de décor originaux (temples, palais, statues, îles flottantes et massif), cascades et éclairs dynamiques, gardiens humains et combat divin. Progression et retour vers les chapitres précédents conservés.
             Version 1.4.7 : cinq écosystèmes enrichis avec 45 GLB originaux animés (16 humains, 29 animaux, insectes et créatures d’ambiance), déplacements et activités autonomes, dix espèces de plantes sensibles au vent et au passage du héros. Population proche chargée progressivement, quêtes et sauvegardes conservées.
             Version 1.4.6 : cheval personnel original animé au chapitre 3 (monter, galoper, freiner, descendre, sauvegarde) ; guide et clé magique originaux au chapitre 5, quête secondaire complète et récompense unique.
             Version 1.4.5 : chapitre 5 réellement jouable, cinq créatures originales animées à libérer, Scarabée original animé à affronter, retour aux mondes libérés et sauvegarde. La quête secondaire a été ajoutée en 1.4.6.
@@ -292,6 +294,7 @@ jobs:
             build/Preuves-visuelles-1.4.5.zip
           fail_on_unmatched_files: true
           make_latest: true
+
 
 
 

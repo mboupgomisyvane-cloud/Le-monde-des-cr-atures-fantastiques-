@@ -1,0 +1,42 @@
+[
+  {
+    "name": "CH6-Decor-Temple-Olympe.glb",
+    "description": "Temple dorique : colonnes cannelées, frontons, frise, gradins de marbre et couverture bleu-or.",
+    "bytes": 1194044,
+    "triangles": 22884,
+    "materials": 8,
+    "sha256": "8a44ba80a496c69a0228a320485bcb6fec2ef4399ba4c2b22b42c00bb9b9365f"
+  },
+  {
+    "name": "CH6-Decor-Palais-Divin.glb",
+    "description": "Palais monumental à portail central ouvert, douze colonnes, obélisques et emblème de foudre.",
+    "bytes": 1652864,
+    "triangles": 31808,
+    "materials": 8,
+    "sha256": "a9aaf87550a5fee3dea40afbed82a8549ec4013d2fd17db2393d2fd4f9d96844"
+  },
+  {
+    "name": "CH6-Decor-Statue-Divine.glb",
+    "description": "Statue originale en marbre, drapé sculpté, couronne, visage, sceptre et éclair doré.",
+    "bytes": 652812,
+    "triangles": 11560,
+    "materials": 6,
+    "sha256": "b6a45aa66dc9afb52cc2deea51a31cd07fcb89928f7763daea306cf73820a07e"
+  },
+  {
+    "name": "CH6-Decor-Ile-Flottante.glb",
+    "description": "Île rocheuse suspendue, couches irrégulières, oliviers, fleurs et cristaux de lapis.",
+    "bytes": 547232,
+    "triangles": 9560,
+    "materials": 10,
+    "sha256": "11c4aa517a09b746ec829d6ee24e834b1ac7ac137aae8da5b5d48e4560d3fed7"
+  },
+  {
+    "name": "CH6-Decor-Massif-Olympe.glb",
+    "description": "Massif montagneux à cinq pics de roche bleue et sommets enneigés.",
+    "bytes": 119448,
+    "triangles": 2160,
+    "materials": 3,
+    "sha256": "fcc5f138587217ef4ccfb6a05951d02a6afc1aa3f83fd2d8f853e3fa28f5ad37"
+  }
+]

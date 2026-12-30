@@ -113,3 +113,8 @@ Pour toute publication suivante, augmenter **version/code**, **version/name** da
 - Peuplement réparti par zones ; maximum cinq humains et 24 nouveaux animaux actifs près du joueur, chargement échelonné. Les textures des humains sont optimisées pour le mobile ; géométrie, squelettes et animations des GLB originaux préservés.
 - Pas de modification des objectifs, des sauvegardes, de la monture ni du guide ; version Android 18, même signature permanente.
 - Test automatique des cinq biomes, des 45 GLB, de la flore, des animations, des déplacements et du déchargement à distance avant export signé.
+
+
+### Version 1.5.0 — Le domaine des dieux
+
+Chapitre 6 : cinq créatures originales, Théon, quatre reliques animées, gardiens humains, boss divin, cinq nouveaux GLB de décor instanciés 24 fois. Six cours progressives, temples doriques et palais, statues de marbre, îles flottantes et massifs montagneux. Voir docs/CH6-preversion.md et tools/CH6-decor-registre.json.
