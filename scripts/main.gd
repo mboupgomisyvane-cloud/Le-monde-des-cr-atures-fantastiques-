@@ -6,6 +6,11 @@ const WorldBuilder = preload("res://scripts/world_builder.gd")
 const WildlifeBrain = preload("res://scripts/wildlife_brain.gd")
 const PortalScript = preload("res://scripts/portal.gd")
 const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
+const Films=preload("res://scripts/films.gd")
+var film=Films.new()
+var intro_seen:=false
+var red_pulse:AudioStreamPlayer3D
+var last_red_pulse:=0
 const SAVE_PATH := "user://chapter1.cfg"
 const XP_PER_RESCUE := 100
 const XP_PER_LEVEL := 200
@@ -143,7 +148,10 @@ func _ready() -> void:
     _update_gate()
     _update_ui()
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available(): _build_touch_controls()
+    add_child(film)
+    film.setup(self)
     _save_progress()
+    if not intro_seen and not chapter_complete: film.play("intro")
     _say("Bienvenue dans "+NAMES[chapter-1]+(" • Monde libéré, exploration libre." if chapter_complete else " • Libère les cinq créatures."),4.0)
 
 func _layout() -> Array[Dictionary]:
@@ -824,6 +832,10 @@ func register_interactable(n: Node3D) -> void:
 
 func _process(delta: float) -> void:
     if transitioning or not is_instance_valid(player): return
+    if film.active:
+        if chapter==7: _station_departure_tick(delta)
+        film.step(delta)
+        return
     elapsed+=delta
     save_timer+=delta
     ui_timer+=delta
@@ -841,6 +853,7 @@ func _process(delta: float) -> void:
         if mobile_controls.consume_interact(): interact()
         if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_cooldown<=0): attack()
     if chapter==7: _station_departure_tick(delta)
+    if film.active: return
     _animate_rescues(delta)
     _enemy_tick(delta)
     _check_portal()
@@ -878,6 +891,7 @@ func _release_crab() -> void:
 func _physics_process(delta: float) -> void:
     if transitioning or not is_instance_valid(player): return
     if builder!=null: builder.tick_life(delta,player.position)
+    if film.active: return
     for brain in wildlife:
         brain.tick(delta,player)
 
@@ -1012,6 +1026,9 @@ func _mount_station_lever(animate:bool) -> void:
     if conductor: conductor.play("lever_pull",.12)
     _station_sound(lever,"enclenchement",-8,28)
     departure_wait=1.65
+    if film.enabled:
+        film.play("departure")
+        return
     departure_shot=5.0
     return_camera=get_viewport().get_camera_3d()
     departure_camera=Camera3D.new()
@@ -1044,6 +1061,14 @@ func _station_departure_tick(delta: float) -> void:
             last_pulse=pulse
             steam_pulse.pitch_scale=.88+builder.station.speed*.018
             steam_pulse.play()
+        if not is_instance_valid(red_pulse):
+            red_pulse=_station_sound(builder.station.red_train,"piston",-9.5,50)
+            red_pulse.max_polyphony=2
+        var cycle:=int(builder.station.red_distance/2.75)
+        if cycle!=last_red_pulse:
+            last_red_pulse=cycle
+            red_pulse.pitch_scale=.72+builder.station.red_speed*.019
+            red_pulse.play()
     if is_instance_valid(departure_camera):
         departure_shot-=delta
         if departure_shot<=0 or player.position.distance_squared_to(npc.position)>32:
@@ -1311,7 +1336,8 @@ func _interaction_caption() -> String:
         "npc": return "PARLER"
         "pickup": return "RAMASSER"
         "rescue","crab": return "LIBÉRER"
-        "portal", "return_portal": return "PORTAIL"
+        "portal": return "REVOIR" if chapter_complete and film.enabled else "PORTAIL"
+        "return_portal": return "PORTAIL"
         "city_object": return "EXAMINER"
         "player_car": return "CONDUIRE"
         "player_horse": return "MONTER"
@@ -1394,7 +1420,7 @@ func _update_gate() -> void:
             boss_hp=boss_max
 
 func interact() -> void:
-    if transitioning: return
+    if transitioning or film.active: return
     if player.is_driving():
         var mount:=player.driving_vehicle as CharacterBody3D
         var horse: bool=player.is_riding()
@@ -1436,8 +1462,9 @@ func interact() -> void:
             label.text=n.name+" • LIBÉRÉ"
             label.modulate=Color("#79ffb5")
             if n==golden_cat: cat_captured=true
-            _start_wildlife(n)
-            if chapter in [6,7]:
+            if film.enabled: film.play("rescue",n)
+            else: _start_wildlife(n)
+            if chapter in [6,7] and not film.enabled:
                 var ap:=Models.animation_player(n)
                 Models.play_preferred(ap,["rescue_joy"],false)
             _say(n.name+" libéré ! +100 XP",2.4)
@@ -1446,6 +1473,8 @@ func interact() -> void:
             if rescue_count()==5 and not boss_defeated:
                 _say("Les cinq créatures sont libres ! Le gardien est accessible.",4.0)
         "npc":
+            var first_talk:=not quest_started
+            var previous_side:=side_done
             if chapter==3:
                 var ghost_ap:=Models.animation_player(npc)
                 if ghost_ap!=null:
@@ -1457,15 +1486,15 @@ func interact() -> void:
             quest_started=true
             if chapter==7:
                 if side_done:
-                    _say("Conducteur — L’Express est prêt. Merci pour ton aide !")
+                    _say("Conducteur — Les deux trains roulent de nouveau. Merci !")
                 elif 1 in collected:
                     side_done=true
                     _mount_station_lever(true)
-                    _say("Conducteur — Le levier ! En route pour le grand voyage !"+_award_side_reward(140),4.6)
+                    _say("Conducteur — L’Express et le train rouge reprennent du service !"+_award_side_reward(140),4.6)
                 else:
                     var conductor:=Models.animation_player(npc)
                     if conductor: conductor.play("quest_explain",.15)
-                    _say("Conducteur — Mon train est bloqué. Retrouve le levier dans l’atelier ouest et rapporte-le-moi.",6.2)
+                    _say("Conducteur — L’Express et le train rouge sont bloqués. Retrouve le levier dans l’atelier ouest et rapporte-le-moi.",6.2)
             elif chapter==6:
                 if side_done:
                     _say("Théon : l’Olympe te remercie, héros.")
@@ -1508,6 +1537,8 @@ func interact() -> void:
                 _say("Les plans disparus : les trois plans sont réunis ! Mission accomplie."+_award_side_reward(100))
             elif chapter==4: _say("Architecte : retrouve exactement trois plans perdus dans les quartiers, puis rapporte-les-moi.")
             else: _say("Fée : retrouve les trois orbes bleues puis libère le crabe. C'est facultatif.")
+            if film.enabled and not film.active and (first_talk or (side_done and not previous_side)):
+                film.play("quest",npc)
         "pickup":
             if not quest_started:
                 _say("Parle d'abord au donneur de mission.")
@@ -1542,7 +1573,8 @@ func interact() -> void:
         "return_portal":
             _say("Traverse la lumière vers le monde précédent, déjà libéré.")
         "portal":
-            if chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
+            if chapter_complete and film.enabled: film.play("outro")
+            elif chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
             elif portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
             else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
     _save_progress()
@@ -1562,6 +1594,7 @@ func _combat_target() -> Node3D:
     return target
 
 func attack() -> void:
+    if film.active: return
     if transitioning or attack_cooldown>0 or player.is_driving(): return
     var n:=_combat_target()
     if not is_instance_valid(n):
@@ -1612,6 +1645,7 @@ func attack() -> void:
     _update_ui()
 
 func _check_portal() -> void:
+    if film.active: return
     if player.is_driving():
         portal_armed=false
         return_portal_armed=false
@@ -1651,10 +1685,11 @@ func _remember_chapter() -> void:
     if chapter==3 and is_instance_valid(player_horse):
         saved_horse_position=player_horse.position
         saved_horse_yaw=player_horse.rotation.y
-    chapter_states[str(chapter)]={"quest":quest_started,"collected":collected.duplicate(),"side_done":side_done,"defeated":boss_defeated,"boss_hp":boss_hp,"finished":chapter_complete,"legacy_reward_unknown":legacy_side_reward_unknown}
+    chapter_states[str(chapter)]={"intro_seen":intro_seen,"quest":quest_started,"collected":collected.duplicate(),"side_done":side_done,"defeated":boss_defeated,"boss_hp":boss_hp,"finished":chapter_complete,"legacy_reward_unknown":legacy_side_reward_unknown}
 
 func _restore_chapter(index: int) -> void:
     var data: Dictionary=chapter_states.get(str(index),{})
+    intro_seen=bool(data.get("intro_seen",data.get("finished",false)))
     quest_started=bool(data.get("quest",false))
     collected.assign(data.get("collected",[]))
     mushrooms_found=collected.size()
@@ -1678,8 +1713,29 @@ func _travel_to(destination: int) -> void:
     Updater.resume_game=true
     get_tree().call_deferred("reload_current_scene")
 
+func _film_finished(event:String,subject:Node3D) -> void:
+    if event=="intro":
+        intro_seen=true
+        _save_progress()
+    elif event=="rescue" and is_instance_valid(subject):
+        _start_wildlife(subject)
+        _save_progress()
+    elif event=="departure":
+        if departure_wait>0: _station_departure_tick(departure_wait+.01)
+        _save_progress()
+    elif event=="outro" and not chapter_complete:
+        _commit_completion()
+
 func _finish_chapter() -> void:
-    if transitioning or not portal_open: return
+    if transitioning or not portal_open or film.active: return
+    if film.enabled and not chapter_complete:
+        portal_armed=false
+        _save_progress()
+        film.play("outro")
+        return
+    _commit_completion()
+
+func _commit_completion() -> void:
     chapter_complete=true
     if chapter<PLAYABLE_CHAPTERS:
         highest_chapter=maxi(highest_chapter,chapter+1)

@@ -23,9 +23,15 @@ const FERN := Color("#386849")
 const CLOCK_POS := Vector3(0,12,93)
 const TRACK_X := 26.0
 const REST_Z := 112.0
+const RED_REST_Z := 71.0
+const SCARLET := Color("#d1332f")
 const RAIL_Y := -.58
-const END_Z := -165.0
-const ENTRY_Z := 177.0
+# Blind ends at -137 and 191. Both locomotive nose (6.5 m) and tail (35.6 m)
+# must pass fully behind the dark tunnel screen before a train wraps.
+const END_Z := -177.0
+const ENTRY_Z := 205.0
+const RED_END_Z := 231.0
+const RED_ENTRY_Z := -151.0
 const BOX := 0
 const ROD := 1
 const BALL := 2
@@ -38,6 +44,13 @@ const ROOF := 4
 
 var train_running := false
 var special_train: Node3D
+var red_train: Node3D
+var red_speed := 0.0
+var red_distance := 0.0
+var red_signal_light: StandardMaterial3D
+var red_steam: Array[MeshInstance3D] = []
+var red_drive_wheels: Array[Node3D] = []
+var red_piston: Node3D
 var parked_trains: Array[Node3D] = []
 var clock_hands: Array[Node3D] = []
 var steam: Array[MeshInstance3D] = []
@@ -70,7 +83,8 @@ func build(builder: RefCounted) -> void:
     _flush()
     _clock()
     _trains()
-    _signal()
+    signal_light=_signal(Vector3(21.3,0,113.1),"EXPRESS",1.0)
+    red_signal_light=_signal(Vector3(-21.3,0,67.1),"QUAI  2",-1.0)
     # Do not keep a strong reference back to the world builder.
     _builder = null
 
@@ -635,15 +649,22 @@ func _trains() -> void:
     special_train=_node(home,"Express du conducteur",Vector3(TRACK_X,0,REST_Z))
     special_train.set_meta("special",true)
     _engine(special_train,EMERALD,true)
-    var locations:=[Vector3(-26,0,71),Vector3(-42,0,-13),Vector3(42,0,45),Vector3(-26,0,-48),Vector3(42,0,-72)]
+    special_train.set_meta("platform",1)
+    red_train=_node(home,"Train rouge du quai 2",Vector3(-TRACK_X,0,RED_REST_Z))
+    red_train.rotation.y=PI
+    red_train.set_meta("platform",2)
+    _engine(red_train,SCARLET,true)
+    # The inner tracks must be clear end to end. Four parked trains occupy
+    # the outer tracks, with a full carriage length between parked consists.
+    var locations:=[Vector3(-42,0,-13),Vector3(42,0,45),Vector3(-42,0,-88),Vector3(42,0,-72)]
     for i in range(locations.size()):
         var t:=_node(home,"Rame à quai %d"%(i+1),locations[i])
-        if i==0 or i==2: t.rotation.y=PI
-        _engine(t,[RED,STEEL,WOOD,SLATE,RED][i],false)
+        if i==1: t.rotation.y=PI
+        _engine(t,[STEEL,WOOD,SLATE,RED][i],false)
         parked_trains.append(t)
     _steam()
 
-func _engine(t:Node3D,paint:Color,special:bool) -> void:
+func _engine(t:Node3D,paint:Color,powered:bool) -> void:
     # All vehicle parts are modelled in train-local coordinates with the
     # locomotive nose towards -Z. Bodies, wheels and connecting rods are distinct.
     _begin(t)
@@ -672,7 +693,7 @@ func _engine(t:Node3D,paint:Color,special:bool) -> void:
     _box(Vector3(0,3.83,3.9),Vector3(3.56,.23,3.8),BRASS,METAL)
     _box(Vector3(0,4.05,3.9),Vector3(3.73,.27,3.97),INK,METAL)
     for s in [-1.,1.]:
-        _box(Vector3(s*1.608,2.94,3.89),Vector3(.09,1.25,2.76),AMBER if special else DARK_GLASS,GLOW if special else PLAIN)
+        _box(Vector3(s*1.608,2.94,3.89),Vector3(.09,1.25,2.76),AMBER if powered else DARK_GLASS,GLOW if powered else PLAIN)
         for j in range(-1,2):
             _box(Vector3(s*1.67,2.94,3.89+j*1.35),Vector3(.09,1.31,.10),BRASS,METAL)
         _box(Vector3(s*1.69,2.23,3.90),Vector3(.08,.09,3.11),LIGHT_GOLD,METAL)
@@ -682,7 +703,9 @@ func _engine(t:Node3D,paint:Color,special:bool) -> void:
             _bar(Vector3(s*1.42,.78,z),Vector3(s*1.28,2.34,z),.11,COPPER)
         # Emblem on the cab door.
         _cyl(Vector3(s*1.668,1.69,3.87),.39,.10,BRASS,METAL,Vector3.RIGHT)
-        _cyl(Vector3(s*1.76,1.69,3.87),.24,.104,WATER if special else INK,GLOW if special else PLAIN,Vector3.RIGHT)
+        _cyl(Vector3(s*1.76,1.69,3.87),.24,.104,(AMBER if t==red_train else WATER) if powered else INK,GLOW if powered else PLAIN,Vector3.RIGHT)
+        if t==red_train:
+            _box(Vector3(1.295*s,2.24,-1.23),Vector3(.06,.12,7.23),LIGHT_GOLD,METAL)
     for z in [-4.6,3.6,4.98,7.22,9.42]:
         for side in [-1.,1.]:
             _cyl(Vector3(side*1.2,RAIL_Y+.53,z),.53,.39,INK,METAL,Vector3.RIGHT)
@@ -699,6 +722,8 @@ func _engine(t:Node3D,paint:Color,special:bool) -> void:
         _box(p+Vector3.UP*3.83,Vector3(3.11,.16,12.08),SLATE,METAL)
         _box(p+Vector3(0,1.35,-6.1),Vector3(2.2,2.25,.78),INK)
         for side in [-1.,1.]:
+            if t==red_train:
+                _box(p+Vector3(side*1.77,1.12,0),Vector3(.085,.18,11.87),LIGHT_GOLD,METAL)
             for y in [1.71,3.31]:
                 _box(p+Vector3(side*1.79,y,0),Vector3(.073,.092,11.91),LIGHT_GOLD,METAL)
             for k in range(-3,4):
@@ -709,7 +734,7 @@ func _engine(t:Node3D,paint:Color,special:bool) -> void:
                 for k in [-1.,1.]:
                     _cyl(p+Vector3(side*1.18,RAIL_Y+.54,end*4.09+k*.65),.54,.38,INK,METAL,Vector3.RIGHT)
                     _cyl(p+Vector3(side*1.4,RAIL_Y+.54,end*4.09+k*.65),.24,.06,COPPER,METAL,Vector3.RIGHT)
-    if not special:
+    if not powered:
         for i in range(3):
             _wheel_pair(Vector3(0,RAIL_Y+.96,-2.58+i*2.12),false)
         _flush()
@@ -720,15 +745,18 @@ func _engine(t:Node3D,paint:Color,special:bool) -> void:
         _begin(axle)
         _wheel_pair(Vector3.ZERO,true)
         _flush()
-        drive_wheels.append(axle)
-    piston=_node(t,"Bielles motrices")
-    _begin(piston)
+        if t==red_train: red_drive_wheels.append(axle)
+        else: drive_wheels.append(axle)
+    var rod:=_node(t,"Bielles motrices")
+    if t==red_train: red_piston=rod
+    else: piston=rod
+    _begin(rod)
     for side in [-1.,1.]:
         _box(Vector3(1.692*side,0,-.46),Vector3(.122,.15,4.53),LIGHT_GOLD,METAL)
         for i in range(3):
             _cyl(Vector3(1.70*side,0,-2.58+i*2.12),.141,.186,COPPER,METAL,Vector3.RIGHT)
     _flush()
-    piston.position.y=RAIL_Y+.96+.55
+    rod.position.y=RAIL_Y+.96+.55
 
 func _wheel_pair(p:Vector3,detailed:bool) -> void:
     for s in [-1.,1.]:
@@ -739,26 +767,26 @@ func _wheel_pair(p:Vector3,detailed:bool) -> void:
         for i in range(6):
             _box(p+Vector3.RIGHT*s*1.49,Vector3(.08,1.54,.079),BRASS,METAL,Basis(Vector3.RIGHT,PI*i/6.0))
 
-func _signal() -> void:
-    var p:=Vector3(21.3,0,113.1)
-    var n:=_node(home,"Sémaphore de départ",p)
+func _signal(p:Vector3,title:String,side:float) -> StandardMaterial3D:
+    var n:=_node(home,"Sémaphore "+title,p)
     _begin(n)
     _cyl(Vector3(0,1.7,0),.102,3.4,IRON)
     _box(Vector3(0,3.47,0),Vector3(.36,1.54,1.11),INK,METAL)
-    _cyl(Vector3(-.2,3.49,0),.404,.23,BRASS,METAL,Vector3.RIGHT,true)
-    _sign(Vector3(-.24,5.28,0),"EXPRESS",4.92,.70,-PI*.5)
+    _cyl(Vector3(-.2*side,3.49,0),.404,.23,BRASS,METAL,Vector3.RIGHT,true)
+    _sign(Vector3(-.24*side,5.28,0),title,4.92,.70,-PI*.5*side)
     _box(Vector3(0,4.65,0),Vector3(.12,.95,.15),IRON,METAL)
     _flush()
-    signal_light=StandardMaterial3D.new()
-    signal_light.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-    signal_light.albedo_color=Color("#ff5941")
+    var light:=StandardMaterial3D.new()
+    light.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+    light.albedo_color=Color("#ff5941")
     var lens:=MeshInstance3D.new()
     lens.mesh=_shapes[BALL]
-    lens.position=Vector3(-.34,3.49,0)
+    lens.position=Vector3(-.34*side,3.49,0)
     lens.scale=Vector3(.22,.62,.62)
-    lens.material_override=signal_light
+    lens.material_override=light
     n.add_child(lens)
     _builder.barrier(p+Vector3(0,2,0),Vector3(.32,4,.37))
+    return light
 
 func _steam() -> void:
     var shader:=Shader.new()
@@ -781,28 +809,37 @@ void fragment(){
     mat.shader=shader
     var quad:=QuadMesh.new()
     quad.size=Vector2.ONE
-    for i in range(10):
-        var plume:=MeshInstance3D.new()
-        plume.mesh=quad
-        plume.material_override=mat
-        plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-        plume.visible=false
-        special_train.add_child(plume)
-        steam.append(plume)
+    for engine in [special_train,red_train]:
+        for i in range(10):
+            var plume:=MeshInstance3D.new()
+            plume.mesh=quad
+            plume.material_override=mat
+            plume.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            plume.visible=false
+            engine.add_child(plume)
+            if engine==red_train: red_steam.append(plume)
+            else: steam.append(plume)
 
 func start_train() -> void:
     if train_running: return
     train_running=true
-    signal_light.albedo_color=Color("#7affab")
+    for light in [signal_light,red_signal_light]: light.albedo_color=Color("#7affab")
     for puff in steam: puff.visible=true
-    _steam_tick()
+    for puff in red_steam: puff.visible=true
+    _steam_tick(steam,speed,0.0)
+    _steam_tick(red_steam,red_speed,.37)
 
-func _steam_tick() -> void:
-    for i in range(steam.size()):
-        var p:=fposmod(elapsed*.49+float(i)/steam.size(),1.0)
-        var puff:=steam[i]
-        puff.position=Vector3(.29*sin(i*3.3+elapsed)*p,4.82+p*7.1,-3.78+p*p*(2.2+speed*.79))
+func _steam_tick(plumes:Array[MeshInstance3D],velocity:float,phase:float) -> void:
+    for i in range(plumes.size()):
+        var p:=fposmod(elapsed*.49+float(i)/plumes.size()+phase,1.0)
+        var puff:=plumes[i]
+        puff.position=Vector3(.29*sin(i*3.3+elapsed)*p,4.82+p*7.1,-3.78+p*p*(2.2+velocity*.79))
         puff.scale=Vector3.ONE*(.64+p*3.26)
+
+func _roll(wheels:Array[Node3D],rod:Node3D,travel:float) -> void:
+    var angle:float=-travel/.96
+    for axle in wheels: axle.rotation.x=angle
+    rod.position=Vector3(0,RAIL_Y+.96+.55*cos(angle),.55*sin(angle))
 
 func tick(delta:float) -> void:
     clock_time+=delta
@@ -811,10 +848,12 @@ func tick(delta:float) -> void:
     elapsed+=delta
     speed=minf(13.0,speed+delta*2.4)
     distance+=speed*delta
-    # The express leaves through the north bore. Its return wraps only while
-    # both the cab and the last carriage are screened inside the two tunnels.
+    red_speed=minf(10.5,red_speed+delta*1.85)
+    red_distance+=red_speed*delta
+    # The two engines face each other across the concourse on dedicated lines.
     special_train.position.z=ENTRY_Z-fposmod(ENTRY_Z-REST_Z+distance,ENTRY_Z-END_Z)
-    var angle:float=-distance/.96
-    for axle in drive_wheels: axle.rotation.x=angle
-    piston.position=Vector3(0,RAIL_Y+.96+.55*cos(angle),.55*sin(angle))
-    _steam_tick()
+    red_train.position.z=RED_ENTRY_Z+fposmod(RED_REST_Z-RED_ENTRY_Z+red_distance,RED_END_Z-RED_ENTRY_Z)
+    _roll(drive_wheels,piston,distance)
+    _roll(red_drive_wheels,red_piston,red_distance)
+    _steam_tick(steam,speed,0.0)
+    _steam_tick(red_steam,red_speed,.37)

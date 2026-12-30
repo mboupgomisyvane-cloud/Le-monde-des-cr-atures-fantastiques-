@@ -126,3 +126,13 @@ Le chapitre 7 suit Le domaine des dieux. Le portail du sommet reste accessible a
 Le levier perdu est une mission facultative. Parler au conducteur près de l'Express, récupérer l'unique levier dans l'atelier ouest et le rapporter pour recevoir 140 XP une seule fois. L'Express démarre après le geste du conducteur. Les cinq autres trains restent garés. La sauvegarde distingue la collecte de la remise et conserve la mise en circulation de l'Express.
 
 Les huit sources animées sont dans `assets/glb/CH7-*`. Le registre dans `tools/CH7-registre-optimisation.json` contient les empreintes des fichiers. Exécuter `python3 tools/prepare_assets.py` dans une copie de travail fraîche avant l'import Godot, comme dans la compilation Android. Le test `tests/chapter7_gare.gd` couvre la progression et les rechargements. Le test `tests/visual_chapter7.gd` produit dix images en jeu.
+
+### Version 1.6.1 — Cinématiques et train du quai 2
+
+Après la remise du levier au conducteur, le train rouge du quai 2 circule en sens inverse de l’Express. Les quatre autres trains restent garés. Une partie qui avait déjà validé la mission en 1.6.0 active les deux trains dès son chargement.
+
+Les sept chapitres ont une ouverture à la première visite, une scène au premier dialogue de mission, des échanges entre le héros et chaque animal libéré et un bilan au portail. Ce bilan distingue la quête facultative accomplie de la quête laissée en attente. L’action Revoir sur un portail de sortie déjà terminé permet de revoir ce bilan. Passer rend les commandes sans perdre la progression.
+
+Les plans sont calculés dans la scène 3D. Le jeu inclut trois bruitages et appelle la synthèse vocale de Godot en français. Si le téléphone ne propose aucune voix française utilisable, le texte reste visible. Le bouton des voix mémorise le choix du joueur. Pour jouer hors connexion avec la voix, télécharger une voix française hors connexion dans les réglages de synthèse vocale Android.
+
+Les tests de régression historiques isolent les commandes avec CHK_SKIP_FILMS=1. Les tests de cinématiques activent le parcours normal et utilisent une sauvegarde indépendante. Le contrôle visuel du chapitre 7 produit onze images de la gare et trois images de cinématiques.

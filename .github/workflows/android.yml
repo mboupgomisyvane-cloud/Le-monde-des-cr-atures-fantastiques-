@@ -11,6 +11,8 @@ concurrency:
 jobs:
   export-android:
     runs-on: ubuntu-latest
+    env:
+      CHK_SKIP_FILMS: "1"
     container:
       image: barichello/godot-ci:4.4.1
     steps:
@@ -124,8 +126,14 @@ jobs:
           if grep -q "SCRIPT ERROR" /tmp/ch6-test.log; then exit 1; fi
           grep -q 'PHYSICAL PORTAL TO CH7 / RETURN TO SUMMIT / V1.5.0 SAVE PASS' /tmp/ch6-test.log
           XDG_DATA_HOME=/tmp/creatures-ch7-tests timeout 240 godot --headless --path . --script res://tests/chapter7_gare.gd 2>&1 | tee /tmp/ch7-test.log
-          grep -q 'CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 1 TRAIN / BOSS / SAVE' /tmp/ch7-test.log
+          grep -q 'CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 2 TRAINS / BOSS / SAVE' /tmp/ch7-test.log
           if grep -q 'SCRIPT ERROR' /tmp/ch7-test.log; then exit 1; fi
+          grep -q 'CH7 TWO MOVING TRAINS / SEPARATE TRACKS / TUNNEL LOOPS / FOUR PARKED PASS' /tmp/ch7-test.log
+          XDG_DATA_HOME=/tmp/creatures-films timeout 240 godot --headless --path . --script res://tests/cinematics.gd 2>&1 | tee /tmp/cinema-test.log
+          grep -q 'CINEMATICS CATALOGUE PASS 7 CHAPTERS / 35 UNIQUE REPLIES' /tmp/cinema-test.log
+          grep -q 'CINEMATICS AUTOPLAY PASS INTRO / RESCUE / OUTRO' /tmp/cinema-test.log
+          grep -q 'CINEMATICS PASS INTRO / RESCUE / DEPARTURE / OUTRO / SAVE' /tmp/cinema-test.log
+          if grep -q 'SCRIPT ERROR' /tmp/cinema-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log
           grep -q 'ORIGINAL CHAPTER 1 GLB MODELS LOADED' /tmp/smoke.log
@@ -201,8 +209,12 @@ jobs:
           CH7_QA_DIR=/tmp/ch7-qa XDG_DATA_HOME=/tmp/creatures-render-ch7 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 240 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_chapter7.gd 2>&1 | tee /tmp/ch7-qa.log
           grep -q 'CHAPTER 7 VISUAL RENDER PASS 8 ORIGINAL GLB' /tmp/ch7-qa.log
           if grep -q 'SCRIPT ERROR' /tmp/ch7-qa.log; then exit 1; fi
-          test "$(find /tmp/ch7-qa -name '*.png' | wc -l)" -eq 10
-          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.0.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
+          test "$(find /tmp/ch7-qa -name '*.png' | wc -l)" -eq 11
+          FILM_QA_DIR=/tmp/ch7-qa XDG_DATA_HOME=/tmp/creatures-films-render LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 240 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_cinematics.gd 2>&1 | tee /tmp/cinema-qa.log
+          grep -q 'CINEMATICS VISUAL PASS 3 FRAMES' /tmp/cinema-qa.log
+          if grep -q 'SCRIPT ERROR' /tmp/cinema-qa.log; then exit 1; fi
+          test "$(find /tmp/ch7-qa -name '*.png' | wc -l)" -eq 14
+          python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.1.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
 
       - name: Export unsigned APK
         shell: bash
@@ -273,7 +285,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
-            build/Preuves-visuelles-1.6.0.zip
+            build/Preuves-visuelles-1.6.1.zip
           if-no-files-found: error
       - name: Publish stable GitHub Release
         if: env.PUBLISH_NEW == 'true'
@@ -283,9 +295,9 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
-            Version 1.6.0 — La gare gigantesque
-            Le septième chapitre est accessible depuis le sommet de l’Olympe. Retrouve les cinq créatures de la gare et affronte le rhinocéros qui garde la rotonde. Dans la quête facultative Le levier perdu, aide le conducteur à remettre son Express en marche. Les cinq autres trains restent à quai.
-            Huit modèles 3D d’origine enrichis de 39 animations. Sauvegardes et retour vers les six premiers chapitres conservés. Les dix captures de contrôle sont disponibles dans Preuves-visuelles-1.6.0.zip.
+            Version 1.6.1 — Le train rouge et les cinématiques
+            Dans la gare du chapitre 7, rapporte le levier au conducteur. L’Express et le train rouge du quai 2 démarrent en sens opposés. Les quatre autres trains restent garés. La remise du levier est conservée sur les parties existantes.
+            Les sept chapitres proposent une ouverture, des libérations dialoguées avec 35 remerciements différents et un bilan qui tient compte de la mission secondaire. Le moteur de jeu utilise les voix françaises disponibles sur l’appareil. Les sous-titres restent visibles. Quatorze captures de contrôle sont disponibles dans Preuves-visuelles-1.6.1.zip.
             Version 1.5.0 : Le domaine des dieux, chapitre 6 jouable, cinq créatures fantastiques originales animées, Théon et quatre reliques animées, cinq GLB de décor originaux (temples, palais, statues, îles flottantes et massif), cascades et éclairs dynamiques, gardiens humains et combat divin. Progression et retour vers les chapitres précédents conservés.
             Version 1.4.7 : cinq écosystèmes enrichis avec 45 GLB originaux animés (16 humains, 29 animaux, insectes et créatures d’ambiance), déplacements et activités autonomes, dix espèces de plantes sensibles au vent et au passage du héros. Population proche chargée progressivement, quêtes et sauvegardes conservées.
             Version 1.4.6 : cheval personnel original animé au chapitre 3 (monter, galoper, freiner, descendre, sauvegarde) ; guide et clé magique originaux au chapitre 5, quête secondaire complète et récompense unique.
@@ -306,7 +318,7 @@ jobs:
             build/Preuves-visuelles-1.3.0.zip
             build/Preuves-visuelles-1.4.3.zip
             build/Preuves-visuelles-1.4.5.zip
-            build/Preuves-visuelles-1.6.0.zip
+            build/Preuves-visuelles-1.6.1.zip
           fail_on_unmatched_files: true
           make_latest: true
 

@@ -2,9 +2,12 @@ config_version=5
 
 [application]
 config/name="Le monde des créatures fantastiques"
-config/version="1.6.0"
+config/version="1.6.1"
 config/icon="res://assets/ui/logo.webp"
 run/main_scene="res://scenes/menu.tscn"
+
+[audio]
+general/text_to_speech=true
 
 [display]
 window/size/viewport_width=1280

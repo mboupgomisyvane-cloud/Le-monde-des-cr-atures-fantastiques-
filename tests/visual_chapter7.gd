@@ -113,6 +113,7 @@ func _run() -> void:
             assert(scene._side_objective()==scene.npc and not lever.is_in_group("interactables"))
     assert(scene.side_done)
     assert(is_instance_valid(scene.departure_camera) and scene.departure_camera.is_current())
+    var red_before:Vector3=station.red_train.global_position
     var before:Vector3=station.special_train.global_position
     for i in range(100):
         scene._station_departure_tick(.02)
@@ -132,5 +133,19 @@ func _run() -> void:
     print("CH7 TRAIN PIXELS ",train_pixels)
     assert(train_pixels>1500,"Special train not rendered at departure")
     _record(departure,"CH7-Depart-Train-Special")
+    var red_after:Vector3=station.red_train.global_position
+    assert(red_after.x==-26.0 and red_after.z>red_before.z+.2)
+    cam.global_position=red_after+Vector3(5.1,3.8,12.0)
+    cam.look_at(red_after+Vector3.UP*2.0)
+    for label in station.home.find_children("*","Label3D",true,false):
+        if label.text=="QUAI  2": label.show()
+    var red_departure:Image=await _capture()
+    station.red_train.hide()
+    var empty_west:Image=await _capture()
+    station.red_train.show()
+    var red_pixels:=_changed(red_departure,empty_west)
+    print("CH7 QUAI 2 TRAIN PIXELS ",red_pixels)
+    assert(red_pixels>1500,"Red train not rendered at platform 2")
+    _record(red_departure,"CH7-Quai-2-Train-Rouge")
     print("CHAPTER 7 VISUAL RENDER PASS 8 ORIGINAL GLB")
     quit()

@@ -52,10 +52,15 @@ func _check_model(owner:Node3D,model:Node3D,file:String,clips:Array) -> void:
 
 func _snapshot(station) -> Dictionary:
     var positions:Dictionary={}
+    assert(station.red_train!=station.special_train and station.red_train.get_meta("platform")==2)
+    assert(station.special_train.position.x==26 and station.red_train.position.x==-26)
     for train in station.parked_trains:
-        assert(train!=station.special_train and not positions.has(train.get_instance_id()))
+        assert(train!=station.special_train and train!=station.red_train and not positions.has(train.get_instance_id()))
+        assert(absf(train.position.x)==42.0,"Both inner tracks must be clear")
+        for prior in positions.values():
+            if prior.origin.x==train.position.x: assert(absf(prior.origin.z-train.position.z)>72.0)
         positions[train.get_instance_id()]=train.global_transform
-    assert(positions.size()>=2,"Station needs multiple parked trains")
+    assert(positions.size()==4,"Only four trains must remain parked")
     return positions
 
 func _parked(station,positions:Dictionary) -> void:
@@ -65,16 +70,47 @@ func _parked(station,positions:Dictionary) -> void:
 
 func _stationary(station,start:Transform3D,positions:Dictionary) -> void:
     assert(not station.train_running)
+    assert(station.red_distance==0.0 and station.red_train.position==Vector3(-26,0,71))
+    assert(station.red_signal_light.albedo_color.r>station.red_signal_light.albedo_color.g)
+    for puff in station.red_steam: assert(not puff.visible)
     for i in range(60): station.tick(1.0/30.0)
+    assert(station.red_distance==0.0 and station.red_train.position==Vector3(-26,0,71))
     assert(station.special_train.global_transform.is_equal_approx(start),"Special train moved before handover")
     _parked(station,positions)
 
 func _running(station,positions:Dictionary) -> void:
     assert(station.train_running)
     var from:Vector3=station.special_train.global_position
+    var red_from:Vector3=station.red_train.global_position
+    assert(station.red_drive_wheels.size()==3 and station.red_steam.size()==10)
+    var wheel:Transform3D=station.red_drive_wheels[0].transform
+    var rod:Vector3=station.red_piston.position
+    assert(station.red_signal_light.albedo_color.g>station.red_signal_light.albedo_color.r)
+    for puff in station.red_steam: assert(puff.visible)
     for i in range(90): station.tick(1.0/30.0)
-    assert(station.special_train.global_position.distance_to(from)>.5,"Special train did not move")
+    assert(station.special_train.global_position.z<from.z-.5,"Express did not leave towards the north")
+    assert(station.red_train.global_position.z>red_from.z+.5,"Red train did not leave towards the south")
+    assert(not station.red_drive_wheels[0].transform.is_equal_approx(wheel))
+    assert(not station.red_piston.position.is_equal_approx(rod))
     _parked(station,positions)
+
+func _full_loop(station,positions:Dictionary) -> void:
+    var north_wrap:=false
+    var south_wrap:=false
+    for i in range(500):
+        var express:float=station.special_train.position.z
+        var red:float=station.red_train.position.z
+        station.tick(.1)
+        assert(station.special_train.position.x==26 and station.red_train.position.x==-26)
+        if station.special_train.position.z>express:
+            assert(express < -173 and station.special_train.position.z>198)
+            north_wrap=true
+        if station.red_train.position.z<red:
+            assert(red>227 and station.red_train.position.z < -144)
+            south_wrap=true
+    _parked(station,positions)
+    assert(north_wrap and south_wrap)
+    print("CH7 TWO MOVING TRAINS / SEPARATE TRACKS / TUNNEL LOOPS / FOUR PARKED PASS")
 
 # The gameplay checks teleport to interactions. Independently test there is a
 # walkable path on the flat concourse, with clearance for the player's capsule.
@@ -197,10 +233,13 @@ func _run() -> void:
     var play_camera:Camera3D=g.return_camera
     g._station_departure_tick(3.3)
     assert(root.get_camera_3d()==play_camera and not is_instance_valid(g.departure_camera))
+    var red_moved:Vector3=station.red_train.global_position
     var moved:Vector3=station.special_train.global_position
     _use(g,g.npc)
     assert(g.xp==5140 and g.side_done and g.collected==[1])
     assert(station.special_train.global_position.is_equal_approx(moved),"Repeated dialogue restarted the train")
+    assert(station.red_train.global_position.is_equal_approx(red_moved),"Repeated dialogue restarted the red train")
+    _full_loop(station,still)
     assert(cfg.load(SAVE)==OK and cfg.get_value("chapter","side_done"))
     await _reload()
     g=current_scene
@@ -209,7 +248,7 @@ func _run() -> void:
     assert(g.xp==5140 and g.side_done and g.mushrooms.size()==1 and g.collected==[1])
     _use(g,g.npc)
     assert(g.xp==5140 and g._side_objective()==null)
-    print("CH7 LEVER FOUND / STATIONARY UNTIL DELIVERED / SINGLE DEPARTURE / RELOAD PASS")
+    print("CH7 LEVER FOUND / STATIONARY UNTIL DELIVERED / SYNCHRONIZED DEPARTURES / RELOAD PASS")
     _near(g,g.wolf)
     var hp:int=g.boss_hp
     g.attack()
@@ -259,5 +298,5 @@ func _run() -> void:
     assert(g.xp==5640 and g.side_done and g.collected==[1] and g.wildlife.size()==5)
     assert(not is_instance_valid(g.wolf) and g._objective()==g.return_portal)
     _running(g.builder.station,_snapshot(g.builder.station))
-    print("CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 1 TRAIN / BOSS / SAVE")
+    print("CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 2 TRAINS / BOSS / SAVE")
     quit()
