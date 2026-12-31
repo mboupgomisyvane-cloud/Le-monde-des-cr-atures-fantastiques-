@@ -131,6 +131,12 @@ func play(event:String,subject:Node3D=null,done:Callable=Callable(),words:String
             cue.pitch_scale=1.0+.03*c
             cue.play()
     if kind=="finale":
+        # The world lights and sky in the sanctuary deliberately differ from dawn.
+        for light in g.world.find_children("*","DirectionalLight3D",true,false):
+            if light.visible:
+                hidden.append(light)
+                light.hide()
+        key_light.light_energy=.17
         glen=load("res://scripts/story_glen.gd").new()
         g.add_child(glen)
         glen.position=Vector3(0,320,0)
@@ -164,8 +170,8 @@ func _prepare_shot() -> void:
         lead.global_position=portal_start
         lead.global_rotation=Vector3(0,PI,0)
         Models.play_preferred(g.player.anim,["walk"])
-        focus=gate+Vector3.UP*2.35
-        origin=_clear(focus,Vector3(-2.2,1.1,10.5))
+        focus=gate+Vector3.UP*2.18
+        origin=_clear(focus,Vector3(-2.2,.82,11.4))
         _swarm(focus,36)
     elif kind=="rescue":
         if idx==0:
@@ -224,8 +230,10 @@ func _swarm(at:Vector3,count:int) -> void:
     dust=Node3D.new()
     g.add_child(dust)
     dust.global_position=at
-    var mat:=FX.material(Color(COLORS[chapter_no-1]),.65)
-    for k in count:FX.ball(dust,Vector3.ZERO,Vector3(.035,.095,.035),mat,true)
+    var mat:=FX.material(Color(COLORS[chapter_no-1]),.32)
+    for k in count:
+        var mote:=FX.ball(dust,Vector3.ZERO,Vector3(.035,.095,.035),mat,true)
+        mote.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _shot(t:float) -> void:
     var e:=smoothstep(0,1,t)
@@ -243,7 +251,7 @@ func _shot(t:float) -> void:
             lead.global_position=portal_start+Vector3.FORWARD*(4.15*t)
             eye=aim+(eye-aim).rotated(Vector3.UP,e*.29)*(1.0-e*.51)
             eye.y-=e*.75
-            camera.fov=59-13*e
+            camera.fov=61-12*e
             _gate_fade(t)
         _:
             eye=aim+(eye-aim).rotated(Vector3.UP,(e-.5)*.32)*(1-.13*e)
@@ -253,10 +261,14 @@ func _shot(t:float) -> void:
         for k in dust.get_child_count():
             var mote:=dust.get_child(k) as Node3D
             var f:=fposmod(k*.381+total*.36,1.0)
-            var a:=k*2.4+total*1.25
-            var r:=(2.65 if kind=="outro" else 1.1)*(.35+f*.65)
-            mote.position=Vector3(sin(a)*r,-1.2+f*3.1,cos(a)*r)
-            mote.scale=Vector3.ONE*maxf(.01,sin(PI*f))
+            var a:=k*2.399963+total*.89
+            var fade:=maxf(.02,sin(PI*f))
+            if kind=="outro":
+                var radius:=2.66-f*.82
+                mote.position=Vector3(sin(a)*radius,.83+cos(a)*radius,.46+.54*f)
+            else:
+                mote.position=Vector3(sin(a)*.78,-1.2+f*3.1,cos(a)*.78)
+            mote.scale=Vector3(.038,.112,.038)*fade
             mote.rotation.z=a
     _frame(eye,aim)
 

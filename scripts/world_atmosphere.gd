@@ -242,6 +242,7 @@ func _workshop(world:Node3D,relief:Texture2D)->void:
                 if mesh is MeshInstance3D and mesh.mesh is BoxMesh:
                     if mesh.mesh.size.x>70. and n.position.y<0.:mesh.material_override=wood
                     elif is_equal_approx(n.position.y,12.7):mesh.material_override=panel
+    _joinery(panel)
     var brass:=StandardMaterial3D.new()
     brass.albedo_color=Color("#f8b13f")
     brass.metallic=.23
@@ -269,6 +270,47 @@ func _workshop(world:Node3D,relief:Texture2D)->void:
                 if j<3:tr.append(Transform3D(b*Basis.IDENTITY.scaled(Vector3(.17,2.52,.23)),Vector3.ZERO))
             var teeth:=_batch(BoxMesh.new(),brass,tr,[Color.WHITE],"Pignons")
             teeth.reparent(bearing,false)
+
+func _joinery(panel:Material)->void:
+    # Painted mouldings, brass panels and inset lights on the factory walls.
+    var wood:=StandardMaterial3D.new()
+    wood.vertex_color_use_as_albedo=true
+    wood.roughness=.68
+    var rails:=[]
+    var colors:=[]
+    var panes:=[]
+    for z in [-74.24,74.24]:
+        for x in range(-32,33,8):
+            panes.append(Transform3D(Basis.from_scale(Vector3(5.2,4.8,.14)),Vector3(x,7.,z)))
+            for dx in [-2.84,0.,2.84]:
+                rails.append(Transform3D(Basis.from_scale(Vector3(.29,6.,.32)),Vector3(x+dx,7.,z)))
+                colors.append(Color("#3a5151"))
+            for h in [4.43,7.,9.57]:
+                rails.append(Transform3D(Basis.from_scale(Vector3(6.,.26,.34)),Vector3(x,h,z)))
+                colors.append(Color("#a07742"))
+    for z in [-35.,0.,38.]:
+        for side in [-1,1]:
+            for face in [-1,1]:
+                for j in range(6):
+                    var x:float=side*(16.45+3.34*j)
+                    for dx in [-1.57,1.57]:
+                        rails.append(Transform3D(Basis.from_scale(Vector3(.13,7.36,.15)),Vector3(x+dx,3.7,z+.37*face)))
+                        colors.append(Color("#b58c52"))
+                    for h in [.42,3.2,7.3]:
+                        rails.append(Transform3D(Basis.from_scale(Vector3(3.21,.13,.16)),Vector3(x,h,z+.39*face)))
+                        colors.append(Color("#b58c52"))
+                    panes.append(Transform3D(Basis.from_scale(Vector3(2.84,1.99,.09)),Vector3(x,5.62,z+.37*face)))
+                    for h in [4.52,5.6,6.7]:
+                        rails.append(Transform3D(Basis.from_scale(Vector3(2.93,.11,.14)),Vector3(x,h,z+.45*face)))
+                        colors.append(Color("#704531"))
+                    rails.append(Transform3D(Basis.from_scale(Vector3(.11,2.23,.13)),Vector3(x,5.62,z+.45*face)))
+                    colors.append(Color("#704531"))
+    _batch(BoxMesh.new(),wood,rails,colors,"Boiseries")
+    var windows:=panel.duplicate() as StandardMaterial3D
+    windows.albedo_color=Color("#d59765")
+    windows.emission=Color("#ffac5c")
+    windows.emission_energy_multiplier=.42
+    _batch(BoxMesh.new(),windows,panes,[Color.WHITE],"Verrières")
 
 func _courts()->void:
     # Tall cypresses establish scale along the outer edges of the five terraces.

@@ -268,7 +268,21 @@ func _departure():
     if OS.get_environment("CHK_SKIP_FILMS")=="1":return
     departure_active=true
     player.set_physics_process(false);player.set_process_unhandled_input(false)
-    var camera:=Camera3D.new();add_child(camera);camera.position=Vector3(10,5,-54);camera.look_at(sleigh.global_position+Vector3.UP);camera.current=true
+    var screen:Array=[]
+    for layer in get_children():
+        if layer is CanvasLayer and layer.visible:
+            screen.append(layer)
+            layer.hide()
+    for badge in find_children("*","Label3D",true,false):
+        if badge.visible:
+            badge.hide()
+            screen.append(badge)
+    var camera:=Camera3D.new()
+    add_child(camera)
+    camera.current=true
+    _sleigh_shot(0.,camera)
+    var camera_move:=create_tween()
+    camera_move.tween_method(_sleigh_shot.bind(camera),0.,1.,6.7)
     _say("Les cadeaux sont retrouvés ! Le traîneau se prépare au départ.")
     var boarding:=create_tween().set_parallel(true)
     for i in range(elves.size()):
@@ -278,10 +292,20 @@ func _departure():
     for elf in elves:elf.reparent(sleigh,true)
     var tween:=create_tween();tween.tween_property(sleigh,"position",Vector3(17,7,-71),5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
     await tween.finished
+    if camera_move.is_valid():camera_move.kill()
     camera.queue_free()
+    for item in screen:
+        if is_instance_valid(item):item.show()
+    if is_instance_valid(mobile_controls):mobile_controls.clear_all()
     var player_camera:=player.find_children("*","Camera3D",true,false)[0] as Camera3D;player_camera.current=true
     player.set_physics_process(true);player.set_process_unhandled_input(true);departure_active=false
     _say("Merci John ! Les cadeaux peuvent être distribués.")
+
+func _sleigh_shot(t:float,camera:Camera3D):
+    var lift:=smoothstep(.26,1.,t)
+    camera.position=Vector3(11.+t*7.,2.2+lift*5.5,-55.-lift*6.)
+    camera.fov=54.+lift*6.
+    camera.look_at(sleigh.global_position+Vector3.UP*1.37+Vector3.BACK*(1.-lift)*.7)
 
 func _make_player() -> void:
     player=CharacterBody3D.new()

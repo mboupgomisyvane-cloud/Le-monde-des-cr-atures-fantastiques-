@@ -274,7 +274,7 @@ func update_frame() -> void:
             elif t<.62:
                 var u:=smoothstep(.36,.62,t)
                 eye=Vector3(-1.6+u*.65,1.65,2.4)
-                aim=Vector3(-.07,1.51,.91)
+                aim=Vector3(-.07,1.40,.91)
             else:
                 var u:=smoothstep(.62,1,t)
                 eye=Vector3(.66+u*1.3,1.66+u*.5,2.64+u*.61)
@@ -336,7 +336,8 @@ func update_frame() -> void:
         _:
             var number:=shot-4
             var sign_dir:float=1.0 if number%2==0 else -1.0
-            eye=Vector3(sign_dir*(-2.15+3.75*e),1.14+.79*e,.37-1.11*e)
+            eye=Vector3(sign_dir*(-2.02+3.55*e),1.26+.73*e,1.32-.46*e)
+            cam.fov=52.-3.*e
             aim=Vector3(0,1.61,-4)
             if is_instance_valid(vision):
                 vision.rotation.y=-.23*sign_dir+.32*sign_dir*e
@@ -387,8 +388,11 @@ func _cut() -> void:
         heading.add_theme_color_override("font_color",Color(TINTS[n]))
         var path:String=VISIONS[n]
         if ResourceLoader.exists(path):
-            vision=Models.attach(glen,path,2.28,3.92,4.16)
-            Models.play_preferred(Models.animation_player(vision),["fly","hover","flap"] if n in [2,4,5,7,8,9] else ["walk","idle"])
+            # A broad wingspan must not cause the aquatic auto-rotation in Models.attach.
+            vision=Models.attach(glen,path,1.85 if n in [2,4,5,7,8,9] else 2.12)
+            var bounds:AABB=vision.get_meta("display_bounds")
+            vision.scale=Vector3.ONE*minf(1.,3.55/maxf(.1,maxf(bounds.size.x,bounds.size.z)))
+            Models.play_preferred(Models.animation_player(vision),["idle","hover"] if n==7 else (["fly","hover","flap"] if n in [2,4,5,8,9] else ["walk","idle"]))
         else:
             # Development builds without the optional early asset pack still
             # show John in each chapter's outfit instead of an empty stage.

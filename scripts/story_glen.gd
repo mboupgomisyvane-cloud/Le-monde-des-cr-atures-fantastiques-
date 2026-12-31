@@ -27,13 +27,21 @@ func build(ending:bool) -> void:
     atmosphere.sky.sky_material=sky
     atmosphere.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
     atmosphere.ambient_light_color=Color("#ffe9c9" if ending else "#b1d6fe")
-    atmosphere.ambient_light_energy=.57
+    atmosphere.ambient_light_energy=.46 if ending else .57
     atmosphere.fog_enabled=true
     atmosphere.fog_density=.028
     atmosphere.fog_sky_affect=.22
     atmosphere.fog_light_color=Color("#deb480" if ending else "#4b6786")
     atmosphere.fog_light_energy=.65
-    if not ending:
+    if ending:
+        var dawn:=DirectionalLight3D.new()
+        dawn.rotation_degrees=Vector3(-25,-118,0)
+        dawn.light_energy=.87
+        dawn.light_color=Color("#ffd7aa")
+        dawn.shadow_enabled=true
+        dawn.directional_shadow_max_distance=36
+        add_child(dawn)
+    else:
         var sun:=DirectionalLight3D.new()
         sun.rotation_degrees=Vector3(-19,-135,0)
         sun.light_energy=1.3
@@ -58,11 +66,11 @@ func build(ending:bool) -> void:
     wisp=OmniLight3D.new()
     wisp.light_color=Color("#ffc850")
     wisp.omni_range=3.0
-    wisp.light_energy=.78
+    wisp.light_energy=.28 if ending else .56
     add_child(wisp)
     var dot:=SphereMesh.new()
-    dot.radius=.041
-    dot.height=.082
+    dot.radius=.024
+    dot.height=.048
     dot.radial_segments=7
     dot.rings=4
     var silk:=StandardMaterial3D.new()
@@ -118,8 +126,16 @@ ROUGHNESS=.88;
         for k in 6:
             var y:=.34+float(k)*.13
             var width:=h*(1.12-y)*.47
-            var color:=Color("#106659").lerp(Color("#9aca66"),rng.randf()*.34+y*.09)
+            var color:=Color("#0c453c").lerp(Color("#709856"),rng.randf()*.34+y*.12)
             _piece("fir",p+Vector3.UP*h*y,Vector3(width,h*.34,width),color,Vector3(0,k*2.35,0))
+            # Overlapping tufts soften the regular outline of the firs.
+            if d<21 and k<5:
+                for m in 7:
+                    var az:=m*TAU/7.+k*1.47
+                    var u:=Vector3(cos(az),0,sin(az))
+                    var bud:=p+Vector3.UP*h*(y-.03+.016*sin(az*5.))+u*width*.39
+                    var len_twig:=h*(.075+.05*(.5+.5*cos(az*11.)))
+                    _piece("fir",bud,Vector3(width*.28,len_twig,width*.31),color.lightened(.018+.028*sin(az*8.)),Vector3(sin(az)*.6,0,-cos(az)*.6))
             if k<3:
                 for s in 4:
                     var b:=s*PI*.5+float(k)*2.35
@@ -157,7 +173,25 @@ ROUGHNESS=.88;
         pigment.vertex_color_use_as_albedo=true
         pigment.roughness=.92
         if key=="flower":pigment.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-        mesh.material=pigment
+        if key=="fir" or key=="leaf":
+            var leaves:=Shader.new()
+            leaves.code="""shader_type spatial;
+void vertex(){
+    float h=VERTEX.y+.5;
+    float n=dot(MODEL_MATRIX[3].xz,vec2(.45,.24))+TIME*.92;
+    VERTEX.x+=.057*h*sin(n);
+    VERTEX.z+=.039*h*cos(n*.74);
+    COLOR.rgb*=.53+.47*h;
+}
+void fragment(){
+    ALBEDO=COLOR.rgb;
+    ROUGHNESS=.89;
+    SPECULAR=.15;
+}"""
+            var leafmat:=ShaderMaterial.new()
+            leafmat.shader=leaves
+            mesh.material=leafmat
+        if not mesh.material:mesh.material=pigment
         var mm:=MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.use_colors=true
@@ -191,13 +225,13 @@ func fireflies(time:float,count:float,magnet:Vector3,spiral:float=0.0) -> void:
         node.position=pos.lerp(Vector3(cos(twist)*b,2.95+sin(twist)*b,-5.7+b*.2),spiral)
         node.scale=Vector3.ONE*(.53+.25*sin(2.7*time+i))
     lights[0].position=magnet
-    lights[0].scale=Vector3.ONE*(1.55+.33*sin(time*4))
+    lights[0].scale=Vector3.ONE*(1.26+.19*sin(time*4))
     wisp.position=magnet
 
 func home(cam:Camera3D,beat:int,t:float,time:float) -> void:
     var eye:=Vector3.ZERO
     var aim:=Vector3(0,1.25,0)
-    var point:=Vector3(-.84+sin(time*.8)*.15,1.41+sin(time*2.4)*.1,.79)
+    var point:=Vector3(-1.07+sin(time*.8)*.15,1.45+sin(time*2.4)*.1,.34)
     var count:=50.0
     cam.fov=49.0
     people.position=Vector3.ZERO
@@ -212,7 +246,7 @@ func home(cam:Camera3D,beat:int,t:float,time:float) -> void:
         1:
             act("talk",-.62)
             eye=Vector3(-1.92+t*.61,1.52,2.46)
-            aim=Vector3(-.31,1.35,.2)
+            aim=Vector3(-.37,1.25,.1)
             count=1
         2:
             act("look_around",-.14)

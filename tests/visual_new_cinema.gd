@@ -113,5 +113,29 @@ func _run():
         game.queue_free()
         await process_frame
         await process_frame
+    if not out.is_empty():
+        # Reproduce the user's CH6 ending with its actual camera and marble shader.
+        var dome=load("res://scenes/main.tscn").instantiate()
+        dome.chapter=6
+        dome.highest_chapter=6
+        dome.xp=4740
+        dome.side_done=true
+        dome.chapter_complete=true
+        dome.boss_defeated=true
+        root.get_node("Updater").resume_game=false
+        root.add_child(dome)
+        current_scene=dome
+        await process_frame
+        var scene6=dome.film
+        if scene6.active:scene6.skip()
+        scene6.play("outro")
+        scene6.set_process(false)
+        scene6.next_line()
+        scene6.step(.95)
+        await process_frame
+        await _still("theon-6")
+        scene6.skip()
+        dome.queue_free()
+        await process_frame
     print("NEW CINEMA PASS / ",captured," STILLS")
     quit()

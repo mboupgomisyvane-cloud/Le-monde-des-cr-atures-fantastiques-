@@ -232,7 +232,7 @@ jobs:
           python3 -c 'import zipfile,pathlib; z=zipfile.ZipFile("build/Preuves-visuelles-1.6.5.zip","w",zipfile.ZIP_DEFLATED); [z.write(p,p.name) for p in sorted(pathlib.Path("/tmp/ch7-qa").glob("*.png"))]; z.close()'
 
           FILM_QA_DIR=/tmp/ch7-qa XDG_DATA_HOME=/tmp/creatures-new-films LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 360 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_new_cinema.gd 2>&1 | tee /tmp/new-cinema.log
-          grep -q 'NEW CINEMA PASS / 12 STILLS' /tmp/new-cinema.log
+          grep -q 'NEW CINEMA PASS / 13 STILLS' /tmp/new-cinema.log
           if grep -q 'SCRIPT ERROR' /tmp/new-cinema.log; then exit 1; fi
       - name: Upload cinematic screenshots
         uses: actions/upload-artifact@v4
@@ -298,7 +298,8 @@ jobs:
           "$tools/aapt" dump permissions "$apk" | grep 'android.permission.INTERNET'
           unzip -tq "$apk"
           unzip -l "$apk" | grep 'lib/arm64-v8a/'
-          sha256sum "$apk" > "$apk.sha256"
+          sha256sum "$apk" | tee "$apk.sha256"
+          stat -c 'APK_SIZE=%s' "$apk"
           echo "APK=$apk" >> "$GITHUB_ENV"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           if timeout 45 git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null 2>&1; then
@@ -312,16 +313,520 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: creatures-android-apk
+          compression-level: 0
           path: |
             build/Le-Monde-des-Creatures-Fantastiques-*.apk
             build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
-            build/Preuves-visuelles-1.2.3.zip
-            build/Preuves-visuelles-1.3.0.zip
-            build/Preuves-visuelles-1.4.3.zip
-            build/Preuves-visuelles-1.4.5.zip
-            build/Preuves-visuelles-1.6.5.zip
-            build/Preuves-chapitre8-1.6.5.zip
           if-no-files-found: error
+      - name: Include three kingdom views
+        uses: actions/upload-artifact@v4
+        with:
+          name: royaume-170
+          path: /tmp/ch8-qa/*.png
+      - name: Prepare temporary small downloads for Android test build
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/test-parts
+          split --bytes=24M --numeric-suffixes=0 --suffix-length=2 "$APK" /tmp/test-parts/part-
+          cat /tmp/test-parts/part-* | cmp - "$APK"
+          test "$(ls /tmp/test-parts/part-* | wc -l)" -le 55
+      - name: Small download 00
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-00
+          path: /tmp/test-parts/part-00
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 01
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-01
+          path: /tmp/test-parts/part-01
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 02
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-02
+          path: /tmp/test-parts/part-02
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 03
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-03
+          path: /tmp/test-parts/part-03
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 04
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-04
+          path: /tmp/test-parts/part-04
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 05
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-05
+          path: /tmp/test-parts/part-05
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 06
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-06
+          path: /tmp/test-parts/part-06
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 07
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-07
+          path: /tmp/test-parts/part-07
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 08
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-08
+          path: /tmp/test-parts/part-08
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 09
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-09
+          path: /tmp/test-parts/part-09
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 10
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-10
+          path: /tmp/test-parts/part-10
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 11
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-11
+          path: /tmp/test-parts/part-11
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 12
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-12
+          path: /tmp/test-parts/part-12
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 13
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-13
+          path: /tmp/test-parts/part-13
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 14
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-14
+          path: /tmp/test-parts/part-14
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 15
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-15
+          path: /tmp/test-parts/part-15
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 16
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-16
+          path: /tmp/test-parts/part-16
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 17
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-17
+          path: /tmp/test-parts/part-17
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 18
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-18
+          path: /tmp/test-parts/part-18
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 19
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-19
+          path: /tmp/test-parts/part-19
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 20
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-20
+          path: /tmp/test-parts/part-20
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 21
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-21
+          path: /tmp/test-parts/part-21
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 22
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-22
+          path: /tmp/test-parts/part-22
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 23
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-23
+          path: /tmp/test-parts/part-23
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 24
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-24
+          path: /tmp/test-parts/part-24
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 25
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-25
+          path: /tmp/test-parts/part-25
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 26
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-26
+          path: /tmp/test-parts/part-26
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 27
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-27
+          path: /tmp/test-parts/part-27
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 28
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-28
+          path: /tmp/test-parts/part-28
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 29
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-29
+          path: /tmp/test-parts/part-29
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 30
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-30
+          path: /tmp/test-parts/part-30
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 31
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-31
+          path: /tmp/test-parts/part-31
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 32
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-32
+          path: /tmp/test-parts/part-32
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 33
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-33
+          path: /tmp/test-parts/part-33
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 34
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-34
+          path: /tmp/test-parts/part-34
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 35
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-35
+          path: /tmp/test-parts/part-35
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 36
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-36
+          path: /tmp/test-parts/part-36
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 37
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-37
+          path: /tmp/test-parts/part-37
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 38
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-38
+          path: /tmp/test-parts/part-38
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 39
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-39
+          path: /tmp/test-parts/part-39
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 40
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-40
+          path: /tmp/test-parts/part-40
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 41
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-41
+          path: /tmp/test-parts/part-41
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 42
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-42
+          path: /tmp/test-parts/part-42
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 43
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-43
+          path: /tmp/test-parts/part-43
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 44
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-44
+          path: /tmp/test-parts/part-44
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 45
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-45
+          path: /tmp/test-parts/part-45
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 46
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-46
+          path: /tmp/test-parts/part-46
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 47
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-47
+          path: /tmp/test-parts/part-47
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 48
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-48
+          path: /tmp/test-parts/part-48
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 49
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-49
+          path: /tmp/test-parts/part-49
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 50
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-50
+          path: /tmp/test-parts/part-50
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 51
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-51
+          path: /tmp/test-parts/part-51
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 52
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-52
+          path: /tmp/test-parts/part-52
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 53
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-53
+          path: /tmp/test-parts/part-53
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
+      - name: Small download 54
+        if: github.ref == 'refs/heads/test/aventure-1.7.0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-part-54
+          path: /tmp/test-parts/part-54
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 1
       - name: Publish stable GitHub Release
         if: github.ref == 'refs/heads/main' && env.PUBLISH_NEW == 'true'
         uses: softprops/action-gh-release@v2
