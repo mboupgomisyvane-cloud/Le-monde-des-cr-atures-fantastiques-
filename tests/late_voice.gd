@@ -1,6 +1,6 @@
 extends "res://tests/qa_audio.gd"
 # Run in a fresh XDG_DATA_HOME. Reuse the original Vorbis decoder while
-# keeping the initial 92-clip inventory independent from these 90 additions.
+# keeping the initial 93-clip inventory independent from these 90 additions.
 const Story=preload("res://scripts/story_intro.gd")
 const Films=preload("res://scripts/films.gd")
 const SCENES=["res://scenes/chapter8_preview.tscn","res://scenes/chapter9.tscn","res://scenes/chapter10.tscn"]
@@ -57,7 +57,7 @@ func _all_lines(f) -> void:
 
 func _run() -> void:
     _manifest()
-    assert(expected.size()==92)
+    assert(expected.size()==COUNT)
     var prologue:=Story.new()
     root.add_child(prologue)
     prologue.set_process(false)

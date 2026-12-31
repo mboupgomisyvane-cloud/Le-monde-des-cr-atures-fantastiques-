@@ -37,7 +37,7 @@ func run() -> void:
     g.interact()
     assert(hero.is_riding(),"Cannot dismount at speed")
     assert(controls.control_count()==5)
-    var base_y:=horse.position.y
+    var base_y:float=horse.position.y
     controls.on_touch(11,controls.button_centers.jump,true)
     await frames(14)
     assert(horse.jumping and horse.position.y>base_y+.65,"Mounted jump must raise the real collision body")
