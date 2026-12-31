@@ -1490,7 +1490,9 @@ func _update_gate() -> void:
 
 func interact() -> void:
     if transitioning or film.active or not replay.is_empty(): return
+    if player.dismount_remaining>0.0:return
     if player.is_driving():
+        if player.is_riding() and player.mount_remaining>0.0:return
         var mount:=player.driving_vehicle as CharacterBody3D
         var horse: bool=player.is_riding()
         if absf(mount.speed)>1.0 or (horse and not mount.is_on_floor()):

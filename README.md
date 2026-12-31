@@ -1,5 +1,12 @@
 # Le monde des créatures fantastiques
 
+## Version 2.0.0 · Android 32 · 31 décembre 2026
+
+- Chapitre 3 : montée à cheval sur le côté en 0,94 s et descente sécurisée en 0,78 s ; selle asservie au dos animé, appuis mains/pieds par IK, genoux orientés, posture au pas, au trot, au galop et au saut. Si le GLB d'origine ne possède pas de harnachement nommé, selle, étriers et rênes (si os tête détecté) sont ajoutés sans modifier son fichier.
+- Chapitre 9 : suppression de l'ancien traîneau en cubes ; `assets/ch9/CHK-Traineau-Noel-v1.0.glb` original (1 389 580 octets, cinq animations), présent dans l'exploration, le plan initial et le départ après la quête des cadeaux. Les lutins montent sur le châssis animé, le traîneau décolle et freine ; le contrôle de John revient ensuite.
+- Recette : `tests/rider_pose.gd`, `tests/ch3_horse_ch5_quest.gd`, `tests/sleigh_glb.gd`, plus les tests existants de progression, sauvegardes, cinématiques et signature. Le test du cavalier exige le cheval original en CI ; la version locale utilisant un proxy est uniquement réservée aux contrôles de pose.
+- Identifiant Android et certificat permanent inchangés ; versionCode 32.
+
 ## Version de test 1.7.0 · Android 29 · 31 décembre 2026
 
 Depuis la cour du château, marche dans le portail ouvert ou touche **Portail**. Le jeu accepte les sauvegardes 1.6.8 déjà marquées comme terminées. Le passage est conditionné par la victoire sur le boss, les trois bonbons sont facultatifs. Les retours entre mondes restent possibles.

@@ -159,7 +159,13 @@ func _prepare_shot() -> void:
         framing="home"
         if idx==4:title.text="LE MONDE DES CRÉATURES FANTASTIQUES    /    FIN"
         return
-    if kind=="intro" and idx==0:
+    if chapter_no==9 and kind=="intro" and idx==0 and is_instance_valid(g.sleigh):
+        # The opening dialogue is about the waiting sleigh: film the exact
+        # gameplay GLB at the dock, not a second decorative stand-in.
+        framing="sleigh_intro"
+        focus=g.sleigh.global_position+Vector3.UP*1.28
+        origin=focus+Vector3(-5.4,2.1,-6.5)
+    elif kind=="intro" and idx==0:
         framing="vista"
         origin=[Vector3(-8,10,26),Vector3(-6,8,50),Vector3(-8,10,58)][c]
         focus=[Vector3(0,2.4,-35),Vector3(4,2.5,13),Vector3(4,2.8,25)][c]
@@ -252,6 +258,10 @@ func _shot(t:float) -> void:
         "home":
             glen.home(camera,idx,e,total)
             return
+        "sleigh_intro":
+            eye=aim+(origin-aim).rotated(Vector3.UP,.48*e)*(1.0-.17*e)
+            camera.fov=56.0-6.0*e
+            aim.y+=.10*e
         "vista":
             eye=origin+Vector3(10*e,-5*e,-14*e)
             camera.fov=66-12*e

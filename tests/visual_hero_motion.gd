@@ -3,6 +3,7 @@ const Models=preload("res://scripts/model_assets.gd")
 const Player=preload("res://scripts/player.gd")
 const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
 const Traffic=preload("res://scripts/city_traffic.gd")
+const Horse=preload("res://scripts/player_horse.gd")
 
 func _initialize() -> void:
     call_deferred("_capture")
@@ -79,5 +80,39 @@ func _capture() -> void:
     cam.size=5.1
     await RenderingServer.frame_post_draw
     assert(root.get_texture().get_image().save_png(folder+"/driver.png")==OK)
-    print("HERO MOTION VISUAL CAPTURE PASS 9 FRAMES")
+    hero.leave_vehicle(Vector3(-2.0,.03,0))
+    traffic.queue_free()
+    await process_frame
+    var horse=Horse.new()
+    scene.add_child(horse)
+    horse.configure()
+    hero.position=Vector3(-1.65,.03,0)
+    Wardrobe.apply(visual,3)
+    hero.enter_vehicle(horse)
+    hero._vehicle_pose(.51,Vector2.ZERO)
+    hero.anim.seek(.51,true)
+    cam.position=Vector3(-5.4,2.4,-3.6)
+    cam.look_at(Vector3(0,1.55,0))
+    cam.size=5.1
+    await process_frame
+    await RenderingServer.frame_post_draw
+    assert(root.get_texture().get_image().save_png(folder+"/horse-mount.png")==OK)
+    hero._vehicle_pose(.5,Vector2.ZERO)
+    for i in 12:
+        hero._vehicle_pose(.016,Vector2.ZERO)
+        await process_frame
+    cam.position=Vector3(-5.3,2.25,1.8)
+    cam.look_at(Vector3(0,1.60,0))
+    await RenderingServer.frame_post_draw
+    assert(root.get_texture().get_image().save_png(folder+"/horse-side.png")==OK)
+    horse.gait="gallop"
+    horse.speed=9.0
+    hero._vehicle_pose(.10,Vector2.ZERO)
+    hero.anim.seek(.20,true)
+    for i in 4:await process_frame
+    cam.position=Vector3(3.8,2.65,-4.8)
+    cam.look_at(Vector3(0,1.50,0))
+    await RenderingServer.frame_post_draw
+    assert(root.get_texture().get_image().save_png(folder+"/horse-gallop.png")==OK)
+    print("HERO MOTION VISUAL CAPTURE PASS 12 FRAMES")
     quit()

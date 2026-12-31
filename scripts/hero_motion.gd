@@ -174,7 +174,7 @@ func _clip(name: String, length: float, keys: Array, loop: bool=false) -> void:
         var track:=a.add_track(Animation.TYPE_POSITION_3D)
         a.track_set_path(track,NodePath(track_prefix+"Hips"))
         var origin:Vector3=base_pos["Hips"]
-        var seated:=name.begins_with("drive_") or name.begins_with("ride_") or name.begins_with("mount_") or name.begins_with("board_")
+        var seated:=name.begins_with("drive_") or name.begins_with("ride_") or name.begins_with("mount_") or name.begins_with("board_") or name.begins_with("dismount_")
         for key in keys:
             var pos:Vector3=key[2] if key.size()>2 else Vector3.ZERO
             if not seated:
@@ -252,8 +252,8 @@ func _make_idle() -> void:
 func _seat_pose(steer: float, horse: bool) -> Dictionary:
     return {"Hips":Vector3(0,0,-steer*.035),"Spine":Vector3(.12 if horse else .04,steer*.095,-steer*.08),"Chest":Vector3(.05,steer*.16,-steer*.07),
         "Head":Vector3(-.04,steer*.18,0),"Neck":Vector3(0,steer*.08,0),
-        "UpperLeg_L":Vector3(-1.0 if horse else -1.35,0,.38 if horse else .06),"UpperLeg_R":Vector3(-1.0 if horse else -1.35,0,-.38 if horse else -.06),
-        "LowerLeg_L":Vector3(1.18 if horse else 1.38,0,0),"LowerLeg_R":Vector3(1.18 if horse else 1.38,0,0),"Foot_L":Vector3(-.11,0,0),"Foot_R":Vector3(-.11,0,0),
+        "UpperLeg_L":Vector3(-.64 if horse else -1.35,0,-.40 if horse else .06),"UpperLeg_R":Vector3(-.64 if horse else -1.35,0,.40 if horse else -.06),
+        "LowerLeg_L":Vector3(.78 if horse else 1.38,0,0),"LowerLeg_R":Vector3(.78 if horse else 1.38,0,0),"Foot_L":Vector3(-.11,0,0),"Foot_R":Vector3(-.11,0,0),
         "UpperArm_L":Vector3(-.67-steer*.17,0,.18),"UpperArm_R":Vector3(-.67+steer*.17,0,-.18),
         "ForeArm_L":Vector3(-.80+steer*.18,0,0),"ForeArm_R":Vector3(-.80-steer*.18,0,0),"Hand_L":Vector3(.08,0,-steer*.18),"Hand_R":Vector3(.08,0,-steer*.18)}
 
@@ -277,29 +277,62 @@ func _make_seated() -> void:
         _clip("ride_left" if turn<0 else ("ride_right" if turn>0 else "ride_center"),.68,[[0.0,p],[.34,rise,Vector3(0,.025,0)],[.68,p]],true)
 
     var seated:=_seat_pose(0.0,true)
+    _finger_pose(seated,"L",.65)
+    _finger_pose(seated,"R",.65)
+    # One gait cycle maps to the horse's actual animation phase. The hips are
+    # supported by the moving saddle, not by walking/root-motion clips.
+    for gait_data in [["idle",1.9,.018,.02],["walk",1.12,.04,.055],["trot",.72,.085,.12],["gallop",.58,.15,.23]]:
+        var gait_name:String=gait_data[0]
+        var period:float=gait_data[1]
+        var sway:float=gait_data[2]
+        var lean:float=gait_data[3]
+        var keys:Array=[]
+        for i in range(5):
+            var a:float=TAU*float(i)/4.0
+            var pose:=seated.duplicate()
+            pose["Hips"]=Vector3(.025*sin(a),0,.05*sway*sin(a))
+            pose["Spine"]=Vector3(lean+.04*cos(a*2.0),.035*sin(a),sway*sin(a))
+            pose["Chest"]=Vector3(lean*.5+.03*cos(a*2.0),-.025*sin(a),-sway*.55*sin(a))
+            pose["Head"]=Vector3(-lean*.70-.03*cos(a*2.0),0,-sway*.30*sin(a))
+            for side in ["L","R"]:
+                var d:float=-1.0 if side=="L" else 1.0
+                pose["UpperLeg_"+side]=seated["UpperLeg_"+side]+Vector3(sway*.27*sin(a)*d,0,0)
+                pose["LowerLeg_"+side]=seated["LowerLeg_"+side]+Vector3(sway*.40*cos(a),0,0)
+                pose["ForeArm_"+side]=seated["ForeArm_"+side]+Vector3(sway*.44*cos(a),0,0)
+            keys.append([period*float(i)/4.0,pose])
+        _clip("ride_"+gait_name,period,keys,true)
     var rise:=seated.duplicate()
-    rise["Spine"]=Vector3(-.25,0,0)
-    rise["Chest"]=Vector3(-.15,0,0)
-    rise["Head"]=Vector3(.09,0,0)
+    rise["Spine"]=Vector3(.40,0,0)
+    rise["Chest"]=Vector3(.18,0,0)
+    rise["Head"]=Vector3(-.20,0,0)
     for side in ["L","R"]:
-        rise["UpperLeg_"+side]=seated["UpperLeg_"+side]+Vector3(.27,0,0)
-        rise["LowerLeg_"+side]=seated["LowerLeg_"+side]+Vector3(-.20,0,0)
-        rise["ForeArm_"+side]=seated["ForeArm_"+side]+Vector3(.23,0,0)
+        rise["UpperLeg_"+side]=seated["UpperLeg_"+side]+Vector3(-.17,0,0)
+        rise["LowerLeg_"+side]=seated["LowerLeg_"+side]+Vector3(.19,0,0)
+        rise["ForeArm_"+side]=seated["ForeArm_"+side]+Vector3(.18,0,0)
     var land:=seated.duplicate()
-    land["Spine"]=Vector3(.27,0,0)
+    land["Spine"]=Vector3(.22,0,0)
     land["Chest"]=Vector3(.13,0,0)
-    _clip("ride_jump",1.12,[[0.0,seated],[.19,rise,Vector3(0,.08,0)],[.64,rise,Vector3(0,.07,0)],[.96,land],[1.12,seated]])
+    _clip("ride_jump",1.12,[[0.0,seated],[.19,rise],[.64,rise],[.96,land],[1.12,seated]])
 
 func _make_mount(side: String) -> void:
     var s:="L" if side=="left" else "R"
     var o:="R" if s=="L" else "L"
     var d:=-1.0 if s=="L" else 1.0
     var lift:Dictionary={"Spine":Vector3(.22,0,.10*d),"Head":Vector3(.16,.18*d,0),"UpperArm_L":Vector3(-.9,0,.18),"UpperArm_R":Vector3(-.9,0,-.18),"ForeArm_L":Vector3(-.65,0,0),"ForeArm_R":Vector3(-.65,0,0),"UpperLeg_"+s:Vector3(-1.05,0,.52*d),"LowerLeg_"+s:Vector3(1.45,0,0),"UpperLeg_"+o:Vector3(-.22,0,0),"LowerLeg_"+o:Vector3(.36,0,0)}
-    _clip("mount_"+side,.54,[[0.0,{}],[.19,lift],[.36,lift],[.54,_seat_pose(0,true)]])
+    var swing:=lift.duplicate()
+    # Near foot finds the stirrup, then the opposite leg swings over the back.
+    swing["UpperLeg_"+o]=Vector3(-1.22,0,-.90*d)
+    swing["LowerLeg_"+o]=Vector3(.91,0,0)
+    swing["UpperLeg_"+s]=Vector3(-.45,0,.24*d)
+    swing["LowerLeg_"+s]=Vector3(.64,0,0)
+    swing["Spine"]=Vector3(.32,.08*d,.12*d)
+    var seated:=_seat_pose(0,true)
+    _clip("mount_"+side,.94,[[0.0,{}],[.22,lift],[.55,swing],[.78,seated],[.94,seated]])
     var board:Dictionary={"Hips":Vector3(.07,.10*d,0),"Spine":Vector3(.27,.12*d,0),"Head":Vector3(.20,0,0),"UpperLeg_"+s:Vector3(-.95,0,.13*d),"LowerLeg_"+s:Vector3(1.30,0,0),"UpperLeg_"+o:Vector3(-.42,0,0),"LowerLeg_"+o:Vector3(.58,0,0),"UpperArm_"+s:Vector3(-.8,0,.10*d),"ForeArm_"+s:Vector3(-.65,0,0),"UpperArm_"+o:Vector3(-.42,0,0),"ForeArm_"+o:Vector3(-.40,0,0)}
     _clip("board_"+side,.54,[[0.0,{}],[.21,board],[.38,board],[.54,_seat_pose(0,false)]])
     _clip("exit_car_"+side,.42,[[0.0,board],[.19,{"Spine":Vector3(.22,0,0),"UpperLeg_L":Vector3(-.40,0,0),"UpperLeg_R":Vector3(-.42,0,0),"LowerLeg_L":Vector3(.65,0,0),"LowerLeg_R":Vector3(.65,0,0)}],[.42,{}]])
-    _clip("dismount_"+side,.42,[[0.0,lift],[.17,{"UpperLeg_L":Vector3(-.39,0,0),"UpperLeg_R":Vector3(-.35,0,0),"LowerLeg_L":Vector3(.68,0,0),"LowerLeg_R":Vector3(.64,0,0),"Spine":Vector3(.16,0,0),"UpperArm_L":Vector3(-.3,0,0),"UpperArm_R":Vector3(-.3,0,0)},Vector3(0,-.10,0)],[.42,{}]])
+    var landed:Dictionary={"UpperLeg_L":Vector3(-.30,0,0),"UpperLeg_R":Vector3(-.30,0,0),"LowerLeg_L":Vector3(.56,0,0),"LowerLeg_R":Vector3(.56,0,0),"Spine":Vector3(.19,0,0),"UpperArm_L":Vector3(-.26,0,0),"UpperArm_R":Vector3(-.26,0,0)}
+    _clip("dismount_"+side,.78,[[0.0,seated],[.27,swing],[.52,lift],[.67,landed],[.78,{}]])
 
 func _make_landing() -> void:
     var land:Dictionary={"Spine":Vector3(.24,0,0),"Head":Vector3(-.08,0,0),"UpperLeg_L":Vector3(-.38,0,0),"UpperLeg_R":Vector3(-.36,0,0),"LowerLeg_L":Vector3(.72,0,0),"LowerLeg_R":Vector3(.69,0,0),"Foot_L":Vector3(-.30,0,0),"Foot_R":Vector3(-.30,0,0),"UpperArm_L":Vector3(-.28,0,.15),"UpperArm_R":Vector3(-.28,0,-.15)}

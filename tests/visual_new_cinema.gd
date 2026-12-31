@@ -73,7 +73,7 @@ func _run():
             f.step(.25)
             assert(not f.camera.global_transform.is_equal_approx(previous))
             await process_frame
-            if (ch==8 and k==0) or (ch==9 and k==1) or (ch==10 and k==2):await _still("intro-"+str(ch))
+            if (ch==8 and k==0) or (ch==9 and k==0) or (ch==10 and k==2):await _still("intro-"+str(ch))
             f.next_line()
         assert(not f.active and game.intro_seen)
         var guide=game.actors.back()

@@ -19,6 +19,7 @@ const Quest=preload("res://scripts/ch9_quest.gd")
 const Boss=preload("res://scripts/ch9_boss.gd")
 const Profiles=preload("res://scripts/ch9_profiles.gd")
 const ASSETS="res://assets/ch9/"
+const SLEIGH_GLB=ASSETS+"CHK-Traineau-Noel-v1.0.glb"
 const SAVE="user://chapter9.cfg"
 const CANDIES=["cadeau_perdu.glb","cadeau_perdu.glb","cadeau_perdu.glb"]
 const CANDY_NAMES=["Cadeau perdu 1","Cadeau perdu 2","Cadeau perdu 3"]
@@ -66,6 +67,11 @@ var saved_position:=Vector3.INF
 var packages:Array[Node3D]=[]
 var conveyor_clock:=0.0
 var sleigh:Node3D
+var sleigh_model:Node3D
+var sleigh_chassis:Node3D
+var sleigh_seat:Node3D
+var sleigh_anim:AnimationPlayer
+var sleigh_collision:StaticBody3D
 var departure_active:=false
 var elves:Array[Node3D]=[]
 
@@ -270,13 +276,7 @@ func _make_world() -> void:
     _sign("ENTREPÔT DE CADEAUX",Vector3(-20,5,-4))
     _sign("MACHINES MAGIQUES",Vector3(0,6,-36))
     _sign("QUAI DU TRAÎNEAU",Vector3(0,7,-61))
-    sleigh=Node3D.new();world.add_child(sleigh);sleigh.position=Vector3(17,.2,-60)
-    for x in [-1.25,1.25]:
-        _box_local(sleigh,Vector3(x,.15,0),Vector3(.17,.18,4.8),Color("#cba15a"))
-        _box_local(sleigh,Vector3(x,.78,0),Vector3(.22,1.15,3.6),Color("#8d2237"))
-    _box_local(sleigh,Vector3(0,.40,0),Vector3(2.7,.32,3.7),Color("#a9303d"))
-    _box_local(sleigh,Vector3(0,1.1,-.8),Vector3(2.4,.65,1.2),Color("#c19a5e"))
-    for i in range(4):_parcel(sleigh,Vector3(-.75+(i%2)*1.5,1.0,.4+int(i/2)*.75),.66,Color("#426958"))
+    _make_sleigh()
     for i in range(2):
         var elf:=Node3D.new();world.add_child(elf);elf.position=Vector3(14+i*1.6,.1,-57);elves.append(elf)
         _elf_part(elf,Vector3(0,.66,0),.24,.62,Color("#285e47"))
@@ -289,6 +289,48 @@ func _make_world() -> void:
         var hat:=CylinderMesh.new();hat.top_radius=0.0;hat.bottom_radius=.25;hat.height=.42
         var cap:=MeshInstance3D.new();cap.mesh=hat;cap.material_override=_material(Color("#b13d4a"));elf.add_child(cap);cap.position.y=1.48
         _elf_part(elf,Vector3(0,1.71,0),.075,.15,Color("#eee0ca"))
+
+
+func _make_sleigh()->void:
+    sleigh=Node3D.new()
+    sleigh.name="Traîneau de Noël CHK"
+    world.add_child(sleigh)
+    sleigh.position=Vector3(17,.06,-60)
+    # The original supplied GLB, including all 19 materials and five clips.
+    # The same instance is used for exploration, the intro and the departure.
+    sleigh_model=Models.attach(sleigh,SLEIGH_GLB,2.55,3.8,4.8)
+    assert(sleigh_model!=null,"Missing original CHK Christmas sleigh")
+    if sleigh_model==null:return
+    sleigh.set_meta("source_glb",SLEIGH_GLB)
+    sleigh_anim=Models.animation_player(sleigh_model)
+    sleigh_chassis=sleigh_model.find_child("Chassis_Pivot",true,false) as Node3D
+    if sleigh_chassis==null:sleigh_chassis=sleigh_model
+    sleigh_seat=sleigh_model.find_child("Caisse__VAR_Velours_Siege",true,false) as Node3D
+    if sleigh_seat==null:sleigh_seat=sleigh_chassis
+    var bounds:=Models.mesh_bounds(sleigh_model)
+    sleigh_collision=StaticBody3D.new()
+    sleigh_collision.name="CollisionTraîneau"
+    sleigh.add_child(sleigh_collision)
+    var box:=BoxShape3D.new()
+    box.size=Vector3(bounds.size.x*.85,bounds.size.y*.61,bounds.size.z*.85)
+    var col:=CollisionShape3D.new()
+    col.shape=box
+    col.position.y=box.size.y*.5
+    sleigh_collision.add_child(col)
+    for name in ["Lanterne_Gauche","Lanterne_Droite"]:
+        var lamp:=sleigh_model.find_child(name,true,false) as Node3D
+        if lamp!=null:
+            var glow:=OmniLight3D.new()
+            glow.light_color=Color(1.0,.73,.35)
+            glow.light_energy=.45
+            glow.omni_range=2.2
+            lamp.add_child(glow)
+    _sleigh_clip("Repos",true)
+
+func _sleigh_clip(clip:String,loop:bool=false)->void:
+    if not is_instance_valid(sleigh_anim) or not sleigh_anim.has_animation(clip):return
+    sleigh_anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+    sleigh_anim.play(clip,.14)
 
 
 func _elf_part(parent:Node3D,p:Vector3,radius:float,height:float,color:Color):
@@ -323,14 +365,28 @@ func _departure():
     var camera_move:=create_tween()
     camera_move.tween_method(_sleigh_shot.bind(camera),0.,1.,6.7)
     _say("Les cadeaux sont retrouvés ! Le traîneau se prépare au départ.")
+    _sleigh_clip("Embarquement")
     var boarding:=create_tween().set_parallel(true)
     for i in range(elves.size()):
         var elf:Node3D=elves[i]
-        boarding.tween_property(elf,"position",sleigh.position+Vector3(-.65+1.3*i,.9,-1.15),1.7)
+        var seat_local:=sleigh.to_local(sleigh_seat.global_position)+Vector3(-.48+.96*i,.17,-.10)
+        var goal:=sleigh.to_global(seat_local)
+        var hop:=elf.global_position.lerp(goal,.64)+Vector3.UP*.35
+        boarding.tween_property(elf,"global_position",hop,.85).set_trans(Tween.TRANS_SINE)
+        boarding.tween_property(elf,"global_position",goal,.85).set_delay(.85).set_trans(Tween.TRANS_SINE)
     await boarding.finished
-    for elf in elves:elf.reparent(sleigh,true)
-    var tween:=create_tween();tween.tween_property(sleigh,"position",Vector3(17,7,-71),5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    for elf in elves:elf.reparent(sleigh_chassis,true)
+    # Parked collision is genuine; the scripted takeoff must not drag a
+    # static obstacle through the dock, so disable it during the flight.
+    sleigh_collision.collision_layer=0
+    sleigh_collision.collision_mask=0
+    _sleigh_clip("Trajet",true)
+    var tween:=create_tween()
+    tween.tween_property(sleigh,"position",Vector3(17,5.9,-69.3),4.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    tween.tween_callback(_sleigh_clip.bind("Freinage",false))
+    tween.tween_property(sleigh,"position",Vector3(17,7,-71),.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
     await tween.finished
+    _sleigh_clip("Arrivee")
     if camera_move.is_valid():camera_move.kill()
     camera.queue_free()
     for item in screen:
@@ -342,9 +398,11 @@ func _departure():
 
 func _sleigh_shot(t:float,camera:Camera3D):
     var lift:=smoothstep(.26,1.,t)
-    camera.position=Vector3(11.+t*7.,2.2+lift*5.5,-55.-lift*6.)
-    camera.fov=54.+lift*6.
-    camera.look_at(sleigh.global_position+Vector3.UP*1.37+Vector3.BACK*(1.-lift)*.7)
+    # Front three-quarter shot keeps the new sculpted front, runners and
+    # lanterns in view as it lifts off. Camera follows the real chassis.
+    camera.position=sleigh.global_position+Vector3(-6.0+lift*1.8,2.65+lift*1.55,-6.4+lift*10.0)
+    camera.fov=53.+lift*7.
+    camera.look_at(sleigh.global_position+Vector3.UP*1.30)
 
 func _make_player() -> void:
     player=CharacterBody3D.new()

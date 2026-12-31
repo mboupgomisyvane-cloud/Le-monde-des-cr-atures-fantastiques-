@@ -28,6 +28,11 @@ func run() -> void:
     g.interact()
     assert(hero.is_riding() and horse.occupied and hero.visual.visible and hero.collision_layer==0)
     assert(controls.riding and g._interaction_caption()=="DESCENDRE")
+    assert(hero.mount_remaining>0.0)
+    var parked:Vector3=horse.position
+    await frames(60)
+    assert(hero.mount_remaining<=0.0 and horse.position.distance_to(parked)<.30)
+    assert(hero.leg_ik.size()==2 and hero.grip_ik.size()==2)
     var start:Vector3=horse.position
     controls.on_touch(10,controls.joystick_center+Vector2(0,-85),true)
     await frames(72)
@@ -51,7 +56,9 @@ func run() -> void:
     assert(absf(horse.speed)<.5)
     g.interact()
     assert(not hero.is_driving() and hero.collision_layer==1 and not horse.occupied)
-    assert(hero.visual.visible and hero.visual.position.length()<.05)
+    assert(hero.dismount_remaining>0.0 and hero.visual.visible)
+    await frames(50)
+    assert(hero.dismount_remaining<=0.0 and hero.visual.position.length()<.05)
     g._save_progress()
     var cfg:=ConfigFile.new()
     assert(cfg.load(g.SAVE_PATH)==OK)

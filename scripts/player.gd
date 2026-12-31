@@ -44,6 +44,14 @@ var interaction_clip := ""
 var interaction_yaw := 0.0
 var interaction_side := false
 var mount_remaining := 0.0
+var mount_duration := .42
+var mount_side := 1.0
+var dismount_remaining := 0.0
+var dismount_from := Vector3.ZERO
+var dismount_yaw_from := 0.0
+var dismount_yaw_to := 0.0
+var leg_ik: Array[SkeletonIK3D]=[]
+var leg_sides: Array[String]=[]
 var mount_from := Vector3.ZERO
 var mount_clip := ""
 var mount_yaw_from := 0.0
@@ -69,7 +77,7 @@ func is_riding() -> bool:
     return is_driving() and driving_vehicle.get_meta("horse_mount",false)
 
 func enter_vehicle(car: CharacterBody3D) -> void:
-    if is_driving(): return
+    if is_driving() or dismount_remaining>0.0: return
     var starting_pos:=visual.global_position if visual!=null else global_position
     var starting_yaw:=visual.rotation.y if visual!=null else 0.0
     var local_side:=car.to_local(global_position).x
@@ -78,7 +86,9 @@ func enter_vehicle(car: CharacterBody3D) -> void:
     interaction_motion=0.0
     landing_motion=0.0
     crouched=false
-    mount_remaining=.42
+    mount_duration=.94 if is_riding() else .42
+    mount_remaining=mount_duration
+    mount_side=-1.0 if local_side<0 else 1.0
     mount_yaw_from=starting_yaw
     mount_clip=motion.path(("mount_" if is_riding() else "board_")+("left" if local_side<0 else "right")) if motion_ready else ""
     walking_layer=collision_layer
@@ -111,6 +121,9 @@ func leave_vehicle(ground: Vector3) -> void:
     var was_riding:=is_riding()
     var exit_side:=driving_vehicle.to_local(ground).x
     var exit_yaw:=driving_vehicle.rotation.y+PI
+    var animate_exit:=was_riding and visual!=null and ground.distance_to(driving_vehicle.global_position)<3.8
+    var old_visual_position:=visual.global_position if visual!=null else global_position
+    var old_visual_yaw:=visual.rotation.y if visual!=null else exit_yaw
     _release_grips()
     driving_vehicle.set_occupied(false)
     driving_vehicle=null
@@ -125,13 +138,22 @@ func leave_vehicle(ground: Vector3) -> void:
     camera_pivot.position.y=1.63
     if visual!=null:
         visual.position=Vector3.ZERO
-        visual.rotation.y=exit_yaw
+        visual.rotation=Vector3(0,exit_yaw,0)
+        if animate_exit:
+            dismount_remaining=.78
+            dismount_from=to_local(old_visual_position)
+            dismount_yaw_from=old_visual_yaw
+            # Face the safe landing side as the rider puts both feet down.
+            var out:=ground-old_visual_position
+            dismount_yaw_to=atan2(out.x,out.z)
+            visual.position=dismount_from
+            visual.rotation.y=old_visual_yaw
         visual.show()
         if skeleton!=null and procedural: skeleton.reset_bone_poses()
         if motion_ready:
             interaction_clip=motion.path(("dismount_" if was_riding else "exit_car_")+("left" if exit_side<0 else "right"))
-            interaction_motion=.42
-            interaction_yaw=exit_yaw
+            interaction_motion=.78 if animate_exit else .42
+            interaction_yaw=dismount_yaw_to if animate_exit else exit_yaw
             _play_clip(interaction_clip,.08,1.0,true)
     elif fallback_mesh!=null: fallback_mesh.show()
 
@@ -204,6 +226,9 @@ func _physics_process(delta: float) -> void:
     attack_motion=maxf(0,attack_motion-delta)
     interaction_motion=maxf(0,interaction_motion-delta)
     landing_motion=maxf(0,landing_motion-delta)
+    if dismount_remaining>0.0:
+        _dismount_pose(delta)
+        return
     var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
     if is_instance_valid(mobile):
         var analog: Vector2 = mobile.movement_vector()
@@ -216,11 +241,15 @@ func _physics_process(delta: float) -> void:
         if is_instance_valid(mobile) and mobile.consume_jump():jump_press=true
         var brake:bool=wants_crouch
         if is_riding():
-            if jump_press:driving_vehicle.request_jump()
+            if jump_press and mount_remaining<=0.0:driving_vehicle.request_jump()
         else:
             brake=brake or Input.is_action_pressed("jump") or (is_instance_valid(mobile) and mobile.held("jump"))
         var old_yaw:=driving_vehicle.rotation.y
-        driving_vehicle.drive(input_dir,brake,wants_sprint,delta)
+        if is_riding() and mount_remaining>0.0:
+            # A horse waits for the rider to settle; do not jump halfway aboard.
+            driving_vehicle.drive(Vector2.ZERO,true,false,delta)
+        else:
+            driving_vehicle.drive(input_dir,brake,wants_sprint,delta)
         global_position=driving_vehicle.global_position
         _vehicle_pose(delta,input_dir)
         yaw+=angle_difference(old_yaw,driving_vehicle.rotation.y)
@@ -370,6 +399,9 @@ func _clip(candidates: Array) -> String:
 func _vehicle_pose(delta: float, input_dir: Vector2) -> void:
     if visual==null or not is_driving(): return
     var riding:=is_riding()
+    if riding:
+        _horse_pose(delta,input_dir)
+        return
     var vehicle_speed:=absf(float(driving_vehicle.speed))
     var target_yaw:=driving_vehicle.rotation.y+PI
     var steer:=input_dir.x
@@ -377,24 +409,13 @@ func _vehicle_pose(delta: float, input_dir: Vector2) -> void:
     var turn:="left" if steer<-.22 else ("right" if steer>.22 else "center")
     mount_remaining=maxf(0,mount_remaining-delta)
     var mounting:=mount_remaining>0.0
-    var blend:=smoothstep(0.0,1.0,1.0-mount_remaining/.42)
+    var blend:=smoothstep(0.0,1.0,1.0-mount_remaining/mount_duration)
     visual.rotation.y=lerp_angle(mount_yaw_from,target_yaw,blend) if mounting else target_yaw
     var clip:=""
     var rate:=1.0
     if mounting and not mount_clip.is_empty():
         clip=mount_clip
         rate=1.28
-    elif riding:
-        # Rise off the saddle and follow the leap without losing grip alignment.
-        if motion_ready and bool(driving_vehicle.jumping):
-            clip=motion.path("ride_jump")
-            rate=1.0
-        elif motion_ready and turn!="center":
-            clip=motion.path("ride_"+turn)
-            rate=clampf(vehicle_speed/4.0,.55,1.8)
-        else:
-            clip=_clip(["ride_gallop","ride_trot","ride"] if vehicle_speed>7.0 else (["ride_trot","ride"] if vehicle_speed>1.0 else ["ride","horse_riding","riding","mounted"]))
-            rate=clampf(vehicle_speed/5.0,.7,1.55) if vehicle_speed>1.0 else .7
     elif motion_ready:
         clip=motion.path("drive_"+turn)
     if not clip.is_empty():
@@ -426,6 +447,73 @@ func _vehicle_pose(delta: float, input_dir: Vector2) -> void:
     visual.position=mount_from.lerp(seat,blend) if mounting else seat
     if not mounting and not grip_attempted: _connect_grips()
 
+func _horse_pose(delta:float,input_dir:Vector2)->void:
+    var horse=driving_vehicle
+    var speed:float=absf(horse.speed)
+    mount_remaining=maxf(0.0,mount_remaining-delta)
+    var mounting:=mount_remaining>0.0
+    var t:=clampf(1.0-mount_remaining/mount_duration,0.0,1.0)
+    var target_yaw:float=horse.rotation.y+PI
+    var blend:=smoothstep(.20,.84,t)
+    var tilt:float=horse.rider_pitch() if horse.has_method("rider_pitch") else 0.0
+    visual.rotation=Vector3(tilt*.55*blend,lerp_angle(mount_yaw_from,target_yaw,blend) if mounting else target_yaw,clampf(input_dir.x,-1,1)*.075*blend if not mounting else .08*mount_side*sin(PI*t))
+    var clip:=""
+    var rate:=1.0
+    var gait:String=horse.gait if "gait" in horse else "idle"
+    if mounting:
+        clip=mount_clip
+    elif motion_ready:
+        clip=motion.path("ride_jump" if horse.jumping else "ride_"+gait)
+    if not clip.is_empty():
+        if not mounting and not horse.jumping and horse.anim!=null and horse.anim.is_playing() and horse.anim.current_animation_length>.001:
+            rate=clampf(anim.get_animation(clip).length*horse.anim.speed_scale/horse.anim.current_animation_length,.30,2.4)
+        _play_clip(clip,.10,rate)
+        # Keep the jog of the pelvis and arms on the same beat as the horse.
+        # Avoid repeatedly seeking the non-looped boarding/jump clips.
+        if not mounting and not horse.jumping and gait!="idle" and "gait_phase" in horse and horse.anim!=null:
+            var length:=anim.get_animation(clip).length
+            var ph:float=horse.gait_phase
+            var drift:=absf(wrapf(anim.current_animation_position/length-ph,-.5,.5))
+            if drift>.09:anim.seek(ph*length,true)
+    var saddle:=to_local(horse.rider_seat()) if horse.has_method("rider_seat") else to_local(horse.to_global(Vector3(0,horse.saddle_height,horse.saddle_offset)))
+    var hips:=Vector3(0,.90,0)
+    if skeleton!=null and rig_bones.has("Hips"):
+        skeleton.force_update_all_bone_transforms()
+        hips=visual.to_local(skeleton.to_global(skeleton.get_bone_global_pose(rig_bones["Hips"]).origin))
+    var seat:=saddle-visual.basis*hips
+    # A true rise in the stirrups at trot/gallop, and a forward two-point
+    # posture during takeoff, instead of an independent floating body.
+    var phase_now:float=horse.gait_phase if "gait_phase" in horse else 0.0
+    var rise:float=0.0
+    if not mounting:
+        if horse.jumping:rise=.10*sin(PI*clampf(horse.jump_time/1.10,0.0,1.0))
+        elif gait=="trot":rise=.075*(.5-.5*cos(TAU*phase_now*2.0))
+        elif gait=="gallop":rise=.065*(.5-.5*cos(TAU*phase_now))
+    seat.y+=rise
+    if mounting:
+        # Keep the body on the approach side until the near leg is lifted,
+        # then arc up and over the saddle before settling.
+        var f:=smoothstep(.10,.92,t)
+        visual.position=mount_from.lerp(seat,f)
+        visual.position.y+=.23*sin(PI*t)
+    else:
+        visual.position=seat
+        if not grip_attempted:_connect_grips()
+        _update_leg_poles()
+
+func _dismount_pose(delta:float)->void:
+    dismount_remaining=maxf(0.0,dismount_remaining-delta)
+    var t:=1.0-dismount_remaining/.78
+    velocity=Vector3(0,-gravity*delta,0)
+    move_and_slide()
+    if visual!=null:
+        var f:=smoothstep(.12,1.0,t)
+        visual.position=dismount_from.lerp(Vector3.ZERO,f)+Vector3.UP*(.12*sin(PI*t))
+        visual.rotation=Vector3(0,lerp_angle(dismount_yaw_from,dismount_yaw_to,smoothstep(.35,1.0,t)),0)
+        if dismount_remaining<=0.0:visual.position=Vector3.ZERO
+    if camera_pivot!=null:
+        camera_pivot.rotation.y=lerp_angle(camera_pivot.rotation.y,yaw,1.0-exp(-16.0*delta))
+
 func _connect_grips() -> void:
     grip_attempted=true
     if skeleton==null or not is_instance_valid(driving_vehicle): return
@@ -452,6 +540,37 @@ func _connect_grips() -> void:
         ik.target_node=ik.get_path_to(target)
         ik.start()
         grip_ik.append(ik)
+    if is_riding():
+        for side in ["L","R"]:
+            var marker:String="foot_target_"+side
+            if not driving_vehicle.has_meta(marker):continue
+            var foot:Node3D=driving_vehicle.get_meta(marker)
+            if not is_instance_valid(foot):continue
+            var upper:=skeleton.find_bone("UpperLeg_"+side)
+            var tip:=skeleton.find_bone("Foot_"+side)
+            if upper<0 or tip<0:continue
+            var ik:=SkeletonIK3D.new()
+            ik.name="StirrupIK_"+side
+            ik.root_bone=skeleton.get_bone_name(upper)
+            ik.tip_bone=skeleton.get_bone_name(tip)
+            ik.override_tip_basis=false
+            ik.use_magnet=true
+            ik.max_iterations=16
+            ik.min_distance=.012
+            skeleton.add_child(ik)
+            ik.target_node=ik.get_path_to(foot)
+            leg_ik.append(ik)
+            leg_sides.append(side)
+            ik.start()
+        _update_leg_poles()
+
+func _update_leg_poles()->void:
+    if skeleton==null or not is_instance_valid(driving_vehicle):return
+    for i in leg_ik.size():
+        var key:String="knee_target_"+leg_sides[i]
+        if driving_vehicle.has_meta(key):
+            var knee:Node3D=driving_vehicle.get_meta(key)
+            if is_instance_valid(knee):leg_ik[i].magnet=skeleton.to_local(knee.global_position)
 
 func _release_grips() -> void:
     for ik in grip_ik:
@@ -459,6 +578,12 @@ func _release_grips() -> void:
             ik.stop()
             ik.queue_free()
     grip_ik.clear()
+    for ik in leg_ik:
+        if is_instance_valid(ik):
+            ik.stop()
+            ik.queue_free()
+    leg_ik.clear()
+    leg_sides.clear()
     grip_attempted=false
 
 func _animate(delta: float) -> void:

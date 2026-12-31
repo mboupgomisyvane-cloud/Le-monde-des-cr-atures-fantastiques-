@@ -104,6 +104,7 @@ jobs:
           fi
           python3 tools/prepare_assets.py
           python3 tools/prepare_ch8_assets.py
+          echo '27e41c20d07b3170bd024237d9d8fe66a34c0e41000699d97edd5efdc94ba9af  assets/ch9/CHK-Traineau-Noel-v1.0.glb' | sha256sum --check
       - name: Import and test project
         shell: bash
         run: |
@@ -124,6 +125,12 @@ jobs:
           grep -q 'CH3 ORIGINAL HORSE / RIDER / MOVEMENT / BRAKE / DISMOUNT / SAVE PASS' /tmp/horse-quest.log
           grep -q 'CH5 ORIGINAL GUIDE / KEY / QUEST / REWARD ONCE / SAVE PASS' /tmp/horse-quest.log
           if grep -q 'SCRIPT ERROR' /tmp/horse-quest.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-rider-pose timeout 120 godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tests/rider_pose.gd 2>&1 | tee /tmp/rider-pose.log
+          grep -q 'RIDER POSE PASS / MOUNT ARC / FOUR CONTACTS' /tmp/rider-pose.log
+          if grep -q 'SCRIPT ERROR' /tmp/rider-pose.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-sleigh-glb timeout 180 godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tests/sleigh_glb.gd 2>&1 | tee /tmp/sleigh-glb.log
+          grep -q 'SLEIGH GLB PASS / ORIGINAL FIVE CLIPS / INTRO CAMERA' /tmp/sleigh-glb.log
+          if grep -q 'SCRIPT ERROR' /tmp/sleigh-glb.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-ambient timeout 180 godot --headless --path . --script res://tests/ambient_life.gd 2>&1 | tee /tmp/ambient.log
           grep -q 'AMBIENT FIVE BIOMES / 45 GLB / AUTONOMOUS LIFE / STREAMING / COLLISIONS PASS' /tmp/ambient.log
           if grep -q 'SCRIPT ERROR' /tmp/ambient.log; then exit 1; fi
@@ -334,13 +341,13 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/hero-motion-qa
           HERO_MOTION_CAPTURE=/tmp/hero-motion-qa XDG_DATA_HOME=/tmp/creatures-render-hero-motion LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 120 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_hero_motion.gd 2>&1 | tee /tmp/hero-motion-visual.log
-          grep -q 'HERO MOTION VISUAL CAPTURE PASS 9 FRAMES' /tmp/hero-motion-visual.log
+          grep -q 'HERO MOTION VISUAL CAPTURE PASS 12 FRAMES' /tmp/hero-motion-visual.log
           if grep -q 'SCRIPT ERROR' /tmp/hero-motion-visual.log; then exit 1; fi
-          test "$(find /tmp/hero-motion-qa -name '*.png' | wc -l)" -eq 9
+          test "$(find /tmp/hero-motion-qa -name '*.png' | wc -l)" -eq 12
       - name: Upload hero-motion visual proof
         uses: actions/upload-artifact@v4
         with:
-          name: hero-motion-180
+          name: hero-motion-200
           path: /tmp/hero-motion-qa/*.png
           if-no-files-found: error
       - name: Include three kingdom views
@@ -860,6 +867,8 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
+            Version 2.0.0 — Cavalier : montée et descente progressives, suivi du dos animé du cheval, mains et jambes en appui, animations distinctes au pas, au trot, au galop et au saut. Traîneau CHK original au chapitre 9 (cinq animations), dans l’introduction, l’embarquement des lutins et le départ. Sauvegardes et signature conservées.
+            Version 1.9.0 — Galerie des cinématiques, libérations doublées et saut à cheval.
             Version 1.8.0 — Gameplay du héros : six attaques alternées des bras et jambes, poings articulés, locomotion et transitions adaptées à la vitesse réelle, six gestes de repos, ramassage/interaction, conducteur visible avec volant et prises des mains, montée et descente de véhicule ou cheval. Commandes, progression, sauvegardes et signature Android conservées.
             Version 1.7.0 — Campagne complète de John, chapitres 9 et 10, portail du château, 90 nouvelles répliques françaises, décors animés, prologue et épilogue.
             Version 1.6.5 — Héros Yvane V4 et Royaume des Bonbons : aperçu jouable, 25 GLB originaux, quête des trois bonbons, boss et monde 9 à définir.
