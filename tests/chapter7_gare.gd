@@ -286,17 +286,59 @@ func _run() -> void:
         _near(g,g.wolf)
         g.attack()
     assert(g.boss_defeated and g.portal_open)
-    g.player.position=g.portal.position+Vector3(0,0,2)
-    g._check_portal()
-    g.player.position=g.portal.position+Vector3(0,0,-.35)
-    g._check_portal()
-    assert(g.chapter_complete and is_instance_valid(g.completion_panel))
+    # Simulate an existing save from 1.6.7 where station completion was recorded.
+    g.chapter_complete=true
+    g._save_progress()
     assert(cfg.load(SAVE)==OK and cfg.get_value("chapter","finished"))
     await _reload()
     g=current_scene
     assert(g.chapter_complete and g.boss_defeated and g.portal_open and g.rescue_count()==5)
     assert(g.xp==5640 and g.side_done and g.collected==[1] and g.wildlife.size()==5)
-    assert(not is_instance_valid(g.wolf) and g._objective()==g.return_portal)
+    assert(not is_instance_valid(g.wolf) and g._objective()==g.portal)
     _running(g.builder.station,_snapshot(g.builder.station))
+    DirAccess.remove_absolute(ProjectSettings.globalize_path("user://chapter8_preview.cfg"))
+    g.player.position=g.portal.position+Vector3(0,0,2)
+    g._check_portal()
+    g.player.position=g.portal.position+Vector3(0,0,-.35)
+    g._check_portal()
+    assert(g.chapter8_loading)
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn":break
+    assert(current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn")
+    await process_frame
+    var c=current_scene
+    assert(c.campaign_active and c.player.get_meta("hero_name")=="John" and c.xp==5640)
+    var camp:=ConfigFile.new()
+    assert(camp.load(SAVE)==OK and camp.get_value("chapter","finished") and camp.get_value("chapter","xp")==5640)
+    # Return through the other physical gate; station progress and current zone persist.
+    c.player.position=c.return_portal.position+Vector3(0,0,-2)
+    c._check_portals()
+    c.player.position=c.return_portal.position+Vector3(0,0,.35)
+    c._check_portals()
+    assert(c.leaving)
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.scene_file_path=="res://scenes/main.tscn":break
+    assert(current_scene!=null and current_scene.scene_file_path=="res://scenes/main.tscn")
+    await process_frame
+    assert(current_scene.chapter==7 and current_scene.chapter_complete)
+    # Now simulate the first crossing after victory, with no completed flag yet.
+    g=current_scene
+    g.chapter_complete=false
+    g._update_gate()
+    g._save_progress()
+    g.player.position=g.portal.position+Vector3(0,0,2)
+    g._check_portal()
+    g.player.position=g.portal.position+Vector3(0,0,-.35)
+    g._check_portal()
+    assert(g.chapter8_loading)
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn":break
+    assert(current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn")
+    await process_frame
+    assert(current_scene.campaign_active and current_scene.xp==5640)
+    print("CH7 FIRST CROSSING / COMPLETED SAVE / PHYSICAL PORTALS BOTH DIRECTIONS / PROGRESSION PRESERVED PASS")
     print("CH7 GAMEPLAY PASS 5 RESCUES / 1 LEVER / 2 TRAINS / BOSS / SAVE")
     quit()

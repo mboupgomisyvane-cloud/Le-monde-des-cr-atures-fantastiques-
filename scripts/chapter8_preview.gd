@@ -1,5 +1,8 @@
 extends Node3D
 ## Chapter 8 campaign episode; legacy save filename retained.
+const Access=preload("res://scripts/chapter8_access.gd")
+const PortalScript=preload("res://scripts/portal.gd")
+const Waypoint=preload("res://scripts/waypoint.gd")
 const Models=preload("res://scripts/model_assets.gd")
 const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
 const Quality=preload("res://scripts/visual_quality.gd")
@@ -39,7 +42,17 @@ var boss_defeated:=false
 var chapter_complete:=false
 var campaign_active:=false
 var portal:Node3D
-var portal_ring:MeshInstance3D
+var return_portal:Node3D
+var return_armed:=false
+var exit_armed:=false
+var prev_z:=0.0
+var leaving:=false
+var xp:=0
+var primary_compass:Control
+var secondary_compass:Control
+var citizens:Array[Dictionary]=[]
+var region_label:Label
+var scenery_count:=0
 var boss_label:Label
 var boss_bar:ProgressBar
 var completion_layer:CanvasLayer
@@ -52,15 +65,19 @@ func _ready() -> void:
     add_child(world)
     add_child(quest)
     _load_quest()
+    _sync_progress()
+    life=max_health()
     _make_world()
     _make_player()
     _make_creatures()
     _make_candies()
     _make_boss()
     _make_portal()
+    _make_residents()
     _make_ui()
     if saved_position.is_finite() and absf(saved_position.x)<47 and absf(saved_position.z)<74:
         player.position=saved_position
+    prev_z=player.position.z
     if chapter_complete:_say("John a terminé ce chapitre. Tu peux encore explorer.")
     elif boss_defeated:_say("John, franchis le portail du château !")
     quest.changed.connect(_quest_changed)
@@ -107,6 +124,7 @@ func _prop(file:String,p:Vector3,height:float,solid:bool=false,angle:float=0.0,m
     if model==null: return holder
     holder.rotation.y=angle
     loaded_models[file]=true
+    scenery_count+=1
     var ap:=Models.animation_player(model)
     if ap!=null:
         Models.play_preferred(ap,["idle","loop","flow","rotation","wind","flutter"])
@@ -180,7 +198,31 @@ func _make_world() -> void:
             _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(x*.78,0,z-7),.9)
     for i in range(6):
         _prop("CH8-Cloture-Guimauve-Vivant.glb",Vector3(32,0,-50+i*18),1.7)
-    # Prevent players from falling off the preview map, without blocking its paths.
+    # Distinct explorable districts, populated with the original chapter 8 modules.
+    # Route axes remain clear (x=0, chocolate bridge, rescue and castle approaches).
+    for z in [49.0,33.0,17.0,1.0,-15.0,-31.0]:
+        _prop("CH8-Maison-Pain-Epices.glb",Vector3(37,0,z),5.2,true,PI/2)
+        _prop("CH8-Arbres-Sucettes.glb",Vector3(43,0,z-5),4.8)
+        _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(31,0,z+4),.75)
+    for z in [56.0,39.0,20.0,-10.0,-27.0,-44.0]:
+        _prop("CH8-Arbres-Sucettes.glb",Vector3(-36,0,z),5.2)
+        _prop("CH8-Arbres-Sucettes.glb",Vector3(-16,0,z+3),4.8)
+        _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(-36,0,z+4),1.0)
+    for z in [46.0,21.0,-22.0]:
+        _prop("CH8-Kiosque-Caramel-Vivant.glb",Vector3(-39,0,z),3.7,true)
+    for x in [-18.0,18.0]:
+        _prop("CH8-Fontaine-Gateau-Vivant.glb",Vector3(x,0,60),2.6,true)
+        _prop("CH8-Moulin-Caramel-Vivant.glb",Vector3(x,0,-66),5.5,true)
+    for x in [-9.0,9.0]:
+        for z in [56.0,43.0,14.0,-12.0,-25.0]:
+            _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(x,0,z),.7)
+    # Connecting promenades and district squares (no barriers on the walkable paths).
+    for z in [45.0,12.0,-18.0,-38.0]:
+        _box(Vector3(15,-.025,z),Vector3(24,.075,4.0),Color("#f5cb91"))
+    _box(Vector3(-16,-.024,0),Vector3(22,.075,4.5),Color("#f6c68f"))
+    _box(Vector3(0,-.021,-45),Vector3(16,.075,19),Color("#f3c6a9"))
+    # Boundary walls keep the player in the kingdom.
+
     for x in [-48.0,48.0]: _box(Vector3(x,1,0),Vector3(1,2.1,151),Color("#bb8baa"),true)
     for z in [-75.0,75.0]: _box(Vector3(0,1,z),Vector3(98,2.1,1),Color("#bb8baa"),true)
 
@@ -242,7 +284,8 @@ func _make_creatures() -> void:
         # Keep the player in control; creatures have their own bounded territories.
         actor.interacted.connect(_on_actor)
         actor.set_meta("title",profile.nom)
-        _nameplate(actor,profile.nom,float(heights[i])+0.35)
+        _nameplate(actor,profile.nom,float(heights[i])+0.65)
+        if i<5 and id not in freed:_make_seal(actor,float(heights[i]))
         actors.append(actor)
         if i<5 and id not in freed and id not in defeated:
             _make_guard(id,Vector3(locations[i].x+3.0,.05,locations[i].z+2.0))
@@ -264,7 +307,7 @@ func _make_guard(id:String,pos:Vector3) -> void:
     assert(model!=null,"Gardien original requis")
     body.set_meta("title","Gardien de la créature")
     _nameplate(body,"Gardien",2.1)
-    guards.append({"body":body,"model":model,"home":pos,"id":id,"hp":3,"timer":0.0})
+    guards.append({"body":body,"model":model,"home":pos,"id":id,"hp":2+mini(8,int((maxi(8,hero_level())-1)*.52)),"timer":0.0})
 
 func _near_guard() -> Dictionary:
     var best:Dictionary={}
@@ -354,6 +397,8 @@ func _make_ui() -> void:
     column.add_child(title)
     life_label=Label.new()
     column.add_child(life_label)
+    region_label=Label.new()
+    column.add_child(region_label)
     status_label=Label.new()
     status_label.add_theme_font_size_override("font_size",21)
     column.add_child(status_label)
@@ -382,6 +427,19 @@ func _make_ui() -> void:
     back.offset_bottom=64
     hud.add_child(back)
     back.pressed.connect(_leave)
+    primary_compass=Waypoint.new()
+    primary_compass.heading="QUÊTE PRINCIPALE"
+    hud.add_child(primary_compass)
+    primary_compass.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    primary_compass.offset_left=-485;primary_compass.offset_right=-261
+    primary_compass.offset_top=14;primary_compass.offset_bottom=150
+    secondary_compass=Waypoint.new()
+    secondary_compass.heading="QUÊTE SECONDAIRE"
+    secondary_compass.is_secondary=true
+    hud.add_child(secondary_compass)
+    secondary_compass.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    secondary_compass.offset_left=-245;secondary_compass.offset_right=-21
+    secondary_compass.offset_top=76;secondary_compass.offset_bottom=212
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
         var touch:=CanvasLayer.new()
         touch.layer=5
@@ -392,7 +450,8 @@ func _make_ui() -> void:
 
 func _refresh_quest() -> void:
     if status_label==null: return
-    life_label.text="JOHN  •  Créatures : %d / 5   •   Vie : %d / 5"%[freed.size(),life]
+    life_label.text="JOHN • Niv. %d • XP %d • Créatures %d/5 • Vie %d/%d"%[hero_level(),xp,freed.size(),life,max_health()]
+    if is_instance_valid(player):region_label.text=_district()
     status_label.text="Mission secondaire : %d / 3 bonbons"%quest.collected.size()
     if quest.state=="completed":status_label.text="✓ Mission des trois bonbons accomplie"
     elif quest.state=="available":status_label.text="Parle au pâtissier magique"
@@ -418,7 +477,13 @@ func _on_actor(id:String) -> void:
         if id not in defeated:_say("Vaincs d’abord le gardien humain.");return
         freed.append(id)
         for a in actors:
-            if a.name==id:a.profile.speed=float(a.get_meta("original_speed"))
+            if a.name==id:
+                a.profile.speed=float(a.get_meta("original_speed"))
+                var seal=a.get_node_or_null("Sceau")
+                if seal!=null:seal.queue_free()
+        var old_level:=hero_level()
+        _sync_progress()
+        if hero_level()>old_level:life=max_health()
         _say(str(Profiles.ITEMS[id].nom)+" libéré !")
         if freed.size()==5 and not boss_defeated:
             boss.set_unlocked(true)
@@ -436,15 +501,19 @@ func _nearest() -> Node3D:
         if not c.visible:continue
         var d:float=player.global_position.distance_to(c.global_position)
         if d<distance:found=c;distance=d
-    if boss_defeated and not chapter_complete and portal.global_position.distance_to(player.global_position)<distance:
+    if portal.global_position.distance_to(player.global_position)<distance:
         found=portal
+        distance=portal.global_position.distance_to(player.global_position)
+    if return_portal.global_position.distance_to(player.global_position)<distance:found=return_portal
     return found
 
 func interact() -> void:
     var n:=_nearest()
     if n==null:return
     if n==portal:
-        _complete_chapter()
+        _say("Traverse la lumière du portail." if boss_defeated else "Le boss protège le passage vers le chapitre suivant.")
+    elif n==return_portal:
+        _say("Traverse la porte pour revenir à la gare.")
     elif n.has_meta("candy"):
         var id:String=n.get_meta("candy")
         if quest.collect(id):
@@ -458,7 +527,7 @@ func attack() -> void:
     attack_timer=.65
     if boss.in_range(player.global_position):
         player.play_attack(boss.global_position)
-        boss.receive_hit()
+        boss.receive_hit(hero_damage())
         _refresh_quest()
         return
     var g:=_near_guard()
@@ -466,7 +535,7 @@ func attack() -> void:
         player.play_attack(player.global_position+player.camera_basis()*Vector3.FORWARD*2.0)
         return
     player.play_attack(g.body.global_position)
-    g.hp=int(g.hp)-1
+    g.hp=int(g.hp)-hero_damage()
     if int(g.hp)<=0:
         defeated.append(str(g.id))
         g.body.queue_free()
@@ -480,16 +549,17 @@ func _physics_process(delta:float) -> void:
         hurt_cooldown=maxf(0,hurt_cooldown-delta)
         _guard_tick(delta)
         boss.tick(delta,player)
+        _tick_residents(delta)
 
 func _process(delta:float) -> void:
-    if not is_instance_valid(player) or completion_layer!=null:return
+    if not is_instance_valid(player) or completion_layer!=null or leaving:return
     if Input.is_action_just_pressed("interact"):interact()
     if Input.is_action_just_pressed("attack"):attack()
     attack_timer=maxf(0,attack_timer-delta)
     _refresh_quest()
     target=_nearest()
     if mobile_controls!=null:
-        mobile_controls.set_interaction("PORTAIL" if target==portal else ("ATTRAPER" if target!=null and target.has_meta("candy") else "PARLER"),target!=null)
+        mobile_controls.set_interaction("PORTAIL" if target==portal or target==return_portal else ("ATTRAPER" if target!=null and target.has_meta("candy") else "PARLER"),target!=null)
         mobile_controls.set_attack_ready((boss.in_range(player.global_position) or not _near_guard().is_empty()) and attack_timer<=0)
         if mobile_controls.consume_interact():interact()
         if mobile_controls.consume_attack():attack()
@@ -498,6 +568,9 @@ func _process(delta:float) -> void:
         var goal:=_main_objective()
         if goal!=null:objective_label.text="Objectif : %s · %d m"%[str(goal.get_meta("title","Boss du royaume")),roundi(player.position.distance_to(goal.position))]
         elif chapter_complete:objective_label.text="Chapitre terminé — exploration libre"
+    _update_compasses()
+    _check_portals()
+    if leaving or completion_layer!=null:return
     notice_time=maxf(0,notice_time-delta)
     if notice_time==0.0 and message_label!=null:message_label.text="Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons."
     save_timer+=delta
@@ -513,6 +586,7 @@ func _save_quest() -> void:
     cfg.set_value("campaign","active",campaign_active)
     if is_instance_valid(player):cfg.set_value("john","position",player.position)
     cfg.save(SAVE)
+    _sync_progress()
 
 func _load_quest() -> void:
     var cfg:=ConfigFile.new()
@@ -540,35 +614,54 @@ func _make_boss():
     boss.conquered.connect(_boss_won)
 
 func _make_portal():
-    portal=Node3D.new()
-    portal.name="PortailChapitre9"
+    return_portal=PortalScript.new()
+    world.add_child(return_portal)
+    return_portal.position=Vector3(0,0,71)
+    return_portal.set_meta("title","Retour • La gare gigantesque")
+    return_portal.set_open(true)
+    _nameplate(return_portal,"Retour • chapitre 7",6.4)
+    portal=PortalScript.new()
     world.add_child(portal)
-    portal.position=Vector3(6,0,-49)
+    portal.position=Vector3(9,0,-52)
     portal.set_meta("title","Portail du chapitre 9")
-    portal_ring=MeshInstance3D.new()
-    var ring:=TorusMesh.new()
-    ring.inner_radius=1.12
-    ring.outer_radius=1.5
-    portal_ring.mesh=ring
-    portal_ring.rotation.x=PI/2
-    portal_ring.position.y=1.55
-    var mat:=StandardMaterial3D.new()
-    mat.albedo_color=Color("#77e9ed")
-    mat.metallic=.55
-    mat.roughness=.25
-    mat.emission_enabled=true
-    mat.emission=Color("#45abef")
-    portal_ring.material_override=mat
-    portal.add_child(portal_ring)
-    _nameplate(portal,"Portail du chapitre 9",3.25)
-    portal.visible=boss_defeated
+    portal.set_open(boss_defeated)
+    _nameplate(portal,"Chapitre 9",6.4)
+
+func _check_portals():
+    if leaving or completion_layer!=null:return
+    var back:=player.position-return_portal.position
+    if absf(back.x)<2.8 and back.y>-.6 and back.y<4.6 and back.z<-.22 and back.z>-3.6:return_armed=true
+    if absf(back.x)>3.4 or absf(back.z)>5.0:return_armed=false
+    if return_armed and prev_z<return_portal.position.z+.08 and player.position.z>=return_portal.position.z+.08 and absf(back.x)<2.65 and back.y>-.6 and back.y<4.6:
+        _return_to_station()
+        return
+    var forward:=player.position-portal.position
+    if boss_defeated and not chapter_complete:
+        if absf(forward.x)<2.8 and forward.y>-.6 and forward.y<4.6 and forward.z>.22 and forward.z<3.6:exit_armed=true
+        if absf(forward.x)>3.4 or absf(forward.z)>5.0:exit_armed=false
+        if exit_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(forward.x)<2.65 and forward.y>-.6 and forward.y<4.6:
+            _complete_chapter()
+    prev_z=player.position.z
+
+func _return_to_station():
+    if not campaign_active:
+        _say("Le retour est disponible après avoir atteint le royaume depuis le chapitre 7.")
+        return
+    leaving=true
+    campaign_active=false
+    # Return to the kingdom entrance next time, not inside the portal.
+    player.position=Vector3(0,.15,65)
+    _save_quest()
+    var updater:=get_node_or_null("/root/Updater")
+    if updater!=null:updater.resume_game=true
+    get_tree().call_deferred("change_scene_to_file","res://scenes/main.tscn")
 
 func _damage_player():
     if hurt_cooldown>0 or chapter_complete:return
     hurt_cooldown=.85
     life=maxi(0,life-1)
     if life==0:
-        life=5
+        life=max_health()
         player.position=Vector3(0,.15,67)
         player.velocity=Vector3.ZERO
         if is_instance_valid(boss):boss.reset_fight()
@@ -577,7 +670,7 @@ func _damage_player():
 
 func _boss_won():
     boss_defeated=true
-    portal.show()
+    portal.set_open(true)
     _say("John a vaincu le boss ! Le portail du chapitre 9 est ouvert.")
     _save_quest()
 
@@ -649,3 +742,99 @@ Chapitre 9 : à venir."
     back.custom_minimum_size.y=52
     column.add_child(back)
     back.pressed.connect(_leave)
+
+func _sync_progress():
+    xp=Access.sync_campaign(freed,defeated,quest.state=="completed",boss_defeated,chapter_complete) if campaign_active else maxi(xp,freed.size()*100)
+
+func hero_level()->int:
+    return 1+int(xp/200)
+
+func max_health()->int:
+    return 5+mini(6,hero_level()-1)
+
+func hero_damage()->int:
+    return 1+mini(3,int((hero_level()-1)/3))
+
+func _district()->String:
+    var p:=player.position
+    if p.z<-36:return "Cour du château"
+    if p.x<-20:return "Rivière de chocolat"
+    if p.z>40:return "Village de pain d’épices"
+    if p.x>10:return "Fête des biscuits"
+    return "Forêt des sucettes"
+
+func _secondary_target()->Node3D:
+    if quest.state=="completed":return null
+    if quest.state=="available" or quest.collected.size()==3:return actors[-1]
+    var best:Node3D
+    var distance:=INF
+    for candy in candy_nodes.values():
+        if not candy.visible:continue
+        var d:float=player.position.distance_to(candy.position)
+        if d<distance:best=candy;distance=d
+    return best
+
+func _update_compasses():
+    var goal:=_main_objective()
+    if is_instance_valid(goal):
+        var diff:=goal.position-player.position
+        primary_compass.update_target(player.camera_basis().inverse()*diff,diff.length(),str(goal.get_meta("title","Boss")),Color("#7feec4"))
+    else:primary_compass.hide()
+    var side:=_secondary_target()
+    if is_instance_valid(side):
+        var diff:=side.position-player.position
+        secondary_compass.update_target(player.camera_basis().inverse()*diff,diff.length(),str(side.get_meta("title","Pâtissier")),Color("#dba5ff"))
+    else:secondary_compass.hide()
+
+func _make_seal(actor:Node3D,height:float):
+    var seal:=MeshInstance3D.new()
+    seal.name="Sceau"
+    var ring:=TorusMesh.new()
+    ring.inner_radius=maxf(.6,height*.55)
+    ring.outer_radius=ring.inner_radius+.12
+    seal.mesh=ring
+    var mat:=StandardMaterial3D.new()
+    mat.albedo_color=Color("#b86cff")
+    mat.emission_enabled=true
+    mat.emission=Color("#a844e9")
+    seal.material_override=mat
+    seal.position.y=.09
+    actor.add_child(seal)
+
+func _make_residents():
+    # Existing human ambient models only, not additional plot characters.
+    var files=["CH4-Famille-Arcanes-Elias-Libraire-Anime.glb","CH4-Famille-Arcanes-Iris-Couturiere-Anime.glb","CH4-Famille-Arcanes-Noe-Jeune-Ecolier-Anime.glb","CH5-Famille-Dunes-Malik-Marchand-Anime.glb"]
+    var roles=["Habitant","Habitante","Visiteur","Marchand"]
+    var points=[Vector3(5,0,56),Vector3(-5,0,57),Vector3(16,0,43),Vector3(23,0,30),Vector3(-14,0,24),Vector3(17,0,1),Vector3(18,0,-24),Vector3(-6,0,-34)]
+    for i in range(points.size()):
+        var body:=CharacterBody3D.new()
+        body.name="Habitant_%d"%i
+        world.add_child(body)
+        body.position=points[i]
+        var col:=CollisionShape3D.new()
+        var cap:=CapsuleShape3D.new()
+        cap.height=1.65;cap.radius=.32
+        col.shape=cap;col.position.y=.825
+        body.add_child(col)
+        var file:String="res://assets/ambiance/"+files[i%files.size()]
+        if not ResourceLoader.exists(file):file="res://assets/guards/gardien-forestier.glb"
+        var model:=Models.attach(body,file,1.65)
+        if model==null:body.queue_free();continue
+        citizens.append({"body":body,"model":model,"home":points[i],"phase":float(i)*.78,"goal":points[i]})
+        _nameplate(body,roles[i%roles.size()],1.95)
+
+func _tick_residents(delta:float):
+    for r in citizens:
+        var body:CharacterBody3D=r.body
+        if body.position.distance_to(player.position)>40:continue
+        r.phase+=delta*.38
+        var home:Vector3=r.home
+        var goal:=home+Vector3(sin(r.phase)*1.8,0,cos(r.phase)*1.8)
+        var drift:=goal-body.position
+        drift.y=0
+        var dir:=drift.normalized() if drift.length()>.3 else Vector3.ZERO
+        body.velocity.x=dir.x*.65;body.velocity.z=dir.z*.65
+        body.velocity.y=0.0 if body.is_on_floor() else body.velocity.y-9.8*delta
+        body.move_and_slide()
+        if dir.length_squared()>.01:body.rotation.y=lerp_angle(body.rotation.y,atan2(dir.x,dir.z),minf(1,delta*4))
+        Models.play_preferred(Models.animation_player(r.model),["walk","idle"] if dir.length_squared()>.01 else ["idle","look_around"])

@@ -1,6 +1,7 @@
 extends Control
 
 const GAME := "res://scenes/main.tscn"
+const Chapter8Access=preload("res://scripts/chapter8_access.gd")
 const SAVE := "user://chapter1.cfg"
 var options: CanvasLayer
 
@@ -27,27 +28,6 @@ func _ready() -> void:
     bg.content_margin_right = 4
     version.add_theme_stylebox_override("normal", bg)
     add_child(version)
-    var bonus:=Button.new()
-    bonus.name="Chapter8Direct"
-    bonus.text="CHAPITRE 8\nRoyaume des Bonbons"
-    bonus.position=Vector2(24,92)
-    bonus.custom_minimum_size=Vector2(285,84)
-    bonus.add_theme_font_size_override("font_size",23)
-    var candy_style:=StyleBoxFlat.new()
-    candy_style.bg_color=Color("#632b51")
-    candy_style.border_color=Color("#ffd99f")
-    candy_style.set_border_width_all(3)
-    candy_style.set_corner_radius_all(15)
-    candy_style.content_margin_left=15
-    candy_style.content_margin_right=15
-    bonus.add_theme_stylebox_override("normal",candy_style)
-    var candy_focus:=candy_style.duplicate() as StyleBoxFlat
-    candy_focus.bg_color=Color("#93436c")
-    bonus.add_theme_stylebox_override("hover",candy_focus)
-    bonus.add_theme_stylebox_override("pressed",candy_focus)
-    bonus.add_theme_stylebox_override("focus",candy_focus)
-    bonus.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
-    add_child(bonus)
     Updater.update_available.connect(_show_update)
     if Updater.available_url != "":
         _show_update()
@@ -96,8 +76,8 @@ func _continue_game() -> void:
         return
     var campaign:=ConfigFile.new()
     var ch8:=ConfigFile.new()
-    if campaign.load(SAVE)==OK and int(campaign.get_value("chapter","index",1))==7 and bool(campaign.get_value("chapter","finished",false)) and ch8.load("user://chapter8_preview.cfg")==OK and bool(ch8.get_value("campaign","active",false)):
-        get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn")
+    if campaign.load(SAVE)==OK and Chapter8Access.completed_chapter7(campaign) and ch8.load(Chapter8Access.CH8_SAVE)==OK and bool(ch8.get_value("campaign","active",false)):
+        get_tree().change_scene_to_file(Chapter8Access.CH8_SCENE)
         return
     _launch(true)
 

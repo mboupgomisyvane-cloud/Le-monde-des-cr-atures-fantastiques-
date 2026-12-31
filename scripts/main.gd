@@ -7,6 +7,7 @@ const WorldBuilder = preload("res://scripts/world_builder.gd")
 const WildlifeBrain = preload("res://scripts/wildlife_brain.gd")
 const PortalScript = preload("res://scripts/portal.gd")
 const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
+const Chapter8Access=preload("res://scripts/chapter8_access.gd")
 const Films=preload("res://scripts/films.gd")
 var film=Films.new()
 var intro_seen:=false
@@ -111,6 +112,7 @@ var quest_marker: Label3D
 var interaction_panel: PanelContainer
 var health_bar: ProgressBar
 var completion_panel: PanelContainer
+var chapter8_loading:=false
 
 func hero_level() -> int:
     return 1+int(xp/XP_PER_LEVEL)
@@ -1308,6 +1310,7 @@ func _side_objective() -> Node3D:
     return npc
 
 func _objective() -> Node3D:
+    if _chapter8_unlocked():return portal
     var nearest: Node3D
     var distance:=INF
     for n in creatures:
@@ -1343,7 +1346,7 @@ func _interaction_caption() -> String:
         "npc": return "PARLER"
         "pickup": return "RAMASSER"
         "rescue","crab": return "LIBÉRER"
-        "portal": return "REVOIR" if chapter_complete and film.enabled else "PORTAIL"
+        "portal": return "CHAPITRE 8" if _chapter8_unlocked() else ("REVOIR" if chapter_complete and film.enabled else "PORTAIL")
         "return_portal": return "PORTAIL"
         "city_object": return "EXAMINER"
         "player_car": return "CONDUIRE"
@@ -1356,7 +1359,11 @@ func _update_ui() -> void:
     var target_name: String=""
     var tint:=Color("#68f0bd")
     var objective:=_objective()
-    if rescue_count()<5:
+    if _chapter8_unlocked():
+        quest_label.text="Chapitre 8 ouvert • Royaume des Bonbons"
+        target_name="Chapitre 8"
+        tint=Color("#ffd99f")
+    elif rescue_count()<5:
         quest_label.text="Créatures libérées : %d / 5"%rescue_count()
         if is_instance_valid(objective):
             target_name=String(objective.name)
@@ -1418,7 +1425,7 @@ func _award_side_reward(amount: int) -> String:
     return " +%d XP"%amount
 
 func _update_gate() -> void:
-    portal_open=rescue_count()>=5 and boss_defeated
+    portal_open=(rescue_count()>=5 and boss_defeated) or _chapter8_unlocked()
     if is_instance_valid(portal): portal.set_open(portal_open)
     if is_instance_valid(wolf) and not boss_awake and rescue_count()>=5 and not boss_defeated:
         var new_hp:=enemy_max_hp(true)
@@ -1580,7 +1587,9 @@ func interact() -> void:
         "return_portal":
             _say("Traverse la lumière vers le monde précédent, déjà libéré.")
         "portal":
-            if chapter_complete and film.enabled: film.play("outro")
+            if _chapter8_unlocked():
+                _say("Traverse la lumière pour entrer dans le Royaume des Bonbons.")
+            elif chapter_complete and film.enabled: film.play("outro")
             elif chapter_complete and chapter>=PLAYABLE_CHAPTERS: _say("Le monde suivant reste à découvrir. Tu peux explorer ou reprendre le portail de retour.")
             elif portal_open: _say("Avance à travers la lumière pour rejoindre le chapitre suivant.")
             else: _say("La porte attend les cinq créatures et la victoire sur le gardien.")
@@ -1669,12 +1678,13 @@ func _check_portal() -> void:
         if return_portal_armed and prev_z<return_portal.position.z+.08 and player.position.z>=return_portal.position.z+.08 and absf(back_diff.x)<2.65 and back_diff.y>-.6 and back_diff.y<4.6:
             _travel_to(chapter-1)
             return
-    if portal_open and not (chapter_complete and chapter>=PLAYABLE_CHAPTERS):
+    if portal_open and (_chapter8_unlocked() or not (chapter_complete and chapter>=PLAYABLE_CHAPTERS)):
         var diff:=player.position-portal.position
         if absf(diff.x)<2.8 and diff.y>-.6 and diff.y<4.6 and diff.z>0.22 and diff.z<3.6: portal_armed=true
         if absf(diff.x)>3.4 or absf(diff.z)>5.0: portal_armed=false
         if portal_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(diff.x)<2.65 and diff.y>-.6 and diff.y<4.6:
-            _finish_chapter()
+            if _chapter8_unlocked():_enter_chapter8()
+            else:_finish_chapter()
             return
     prev_z=player.position.z
 
@@ -1747,6 +1757,9 @@ func _commit_completion() -> void:
     if chapter<PLAYABLE_CHAPTERS:
         highest_chapter=maxi(highest_chapter,chapter+1)
         _travel_to(chapter+1)
+    elif chapter==7:
+        # The chapter 7 gateway naturally leads into chapter 8 after the exit film.
+        _enter_chapter8()
     else:
         transitioning=true
         if is_instance_valid(mobile_controls): mobile_controls.clear_all()
@@ -1774,7 +1787,7 @@ func _show_completion() -> void:
     v.add_child(title)
     var detail:=_hud_label("Chapitre %d terminé • Niveau %d • %d créatures libérées"%[chapter,hero_level(),rescued.size()],Color.WHITE,23)
     v.add_child(detail)
-    v.add_child(_hud_label("John peut entrer dans le Royaume des Bonbons." if chapter==7 else "Tu as atteint la porte du chapitre %d."%(chapter+1),Color("#d0e7f2"),19))
+    v.add_child(_hud_label("Tu as atteint la porte du chapitre %d."%(chapter+1),Color("#d0e7f2"),19))
     var explore:=Button.new()
     explore.text="Continuer à explorer"
     explore.custom_minimum_size.y=54
@@ -1790,12 +1803,6 @@ func _show_completion() -> void:
         player.velocity=Vector3.ZERO
         prev_z=player.position.z
         _save_progress())
-    if chapter==7:
-        var preview:=Button.new()
-        preview.text="Continuer — Chapitre 8"
-        preview.custom_minimum_size.y=54
-        v.add_child(preview)
-        preview.pressed.connect(_enter_chapter8)
     var back:=Button.new()
     back.text="Retour à l'accueil"
     back.custom_minimum_size.y=54
@@ -1874,6 +1881,9 @@ func _load_state() -> void:
     if schema>=3:
         chapter_states=cfg.get_value("chapter","world_states",{})
         if chapter_states.has(str(chapter)): _restore_chapter(chapter)
+        if chapter==7 and Chapter8Access.completed_chapter7(cfg):
+            chapter_complete=true
+            boss_defeated=true
         var olympus: Dictionary=chapter_states.get("6",{})
         if olympus.get("finished",false) and olympus.get("defeated",false):
             highest_chapter=maxi(highest_chapter,7)
@@ -1894,9 +1904,16 @@ func _load_state() -> void:
 
 
 
+func _chapter8_unlocked()->bool:
+    return chapter==7 and chapter_complete and boss_defeated
+
 func _enter_chapter8():
-    var cfg:=ConfigFile.new()
-    cfg.load("user://chapter8_preview.cfg")
-    cfg.set_value("campaign","active",true)
-    cfg.save("user://chapter8_preview.cfg")
-    get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn")
+    if chapter8_loading or not _chapter8_unlocked():return
+    if Chapter8Access.mark_campaign()!=OK:
+        _say("Impossible d’enregistrer la progression. Réessaie.",4.0)
+        return
+    _save_state(portal.position+Vector3(0,.25,6.0))
+    chapter8_loading=true
+    transitioning=true
+    if is_instance_valid(mobile_controls):mobile_controls.clear_all()
+    get_tree().call_deferred("change_scene_to_file",Chapter8Access.CH8_SCENE)

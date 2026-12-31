@@ -98,9 +98,9 @@ func reset_fight():
     play("idle" if unlocked else "guard",true)
 func in_range(p:Vector3)->bool:
     return unlocked and not defeated and p.distance_to(global_position)<3.35
-func receive_hit()->bool:
+func receive_hit(damage:int=1)->bool:
     if defeated or not unlocked:return false
-    hp=maxi(0,hp-1)
+    hp=maxi(0,hp-maxi(1,damage))
     if hp<=0:
         defeated=true
         state="defeated"
