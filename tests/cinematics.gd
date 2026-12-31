@@ -208,11 +208,31 @@ func _run() -> void:
     assert(_check_line(g,"outro")==Lines.OUTRO[6][0])
     _autoplay(g,"outro",[Lines.OUTRO[6][0],Lines.OUTRO[6][1],Lines.OUTRO[6][3]])
     print("CINEMATICS AUTOPLAY PASS INTRO / RESCUE / OUTRO")
-    assert(g.chapter_complete and is_instance_valid(g.completion_panel))
+    # The outro is followed by the physical transition, not the old end screen.
+    assert(g.chapter_complete and g.chapter8_loading and not is_instance_valid(g.completion_panel))
     assert(cfg.load(SAVE)==OK and cfg.get_value("chapter","finished"))
-    await _reload_station()
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn":break
+    assert(current_scene!=null and current_scene.scene_file_path=="res://scenes/chapter8_preview.tscn")
+    await process_frame
+    var c=current_scene
+    assert(c.campaign_active and c.xp==5640)
+    # The return portal preserves the station and keeps the intro from repeating.
+    c.player.position=c.return_portal.position+Vector3(0,0,-2)
+    c._check_portals()
+    c.player.position=c.return_portal.position+Vector3(0,0,.35)
+    c._check_portals()
+    assert(c.leaving)
+    for i in range(240):
+        await process_frame
+        if current_scene!=null and current_scene.scene_file_path==ENTRY:break
+    assert(current_scene!=null and current_scene.scene_file_path==ENTRY)
+    await process_frame
     g=current_scene
+    assert(g.intro_seen and not g.film.active)
     assert(g.chapter_complete and g.xp==5640 and g.rescue_count()==5)
     assert(g.side_done and g.builder.station.train_running and g.portal_open)
     print("CINEMATICS PASS INTRO / RESCUE / DEPARTURE / OUTRO / SAVE")
     quit()
+
