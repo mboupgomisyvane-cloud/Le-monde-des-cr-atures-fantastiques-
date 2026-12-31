@@ -1,7 +1,7 @@
 extends Control
 
 const GAME := "res://scenes/main.tscn"
-const Chapter8Access=preload("res://scripts/chapter8_access.gd")
+const Campaign=preload("res://scripts/late_campaign.gd")
 const SAVE := "user://chapter1.cfg"
 var options: CanvasLayer
 
@@ -74,14 +74,18 @@ func _continue_game() -> void:
         add_child(dialog)
         dialog.popup_centered()
         return
-    var campaign:=ConfigFile.new()
-    var ch8:=ConfigFile.new()
-    if campaign.load(SAVE)==OK and Chapter8Access.completed_chapter7(campaign) and ch8.load(Chapter8Access.CH8_SAVE)==OK and bool(ch8.get_value("campaign","active",false)):
-        get_tree().change_scene_to_file(Chapter8Access.CH8_SCENE)
-        return
+    var path:=Campaign.resume_path()
+    if not path.is_empty() and ResourceLoader.exists(path):
+        if get_tree().change_scene_to_file(path)==OK:return
     _launch(true)
 
 func _launch(resume: bool) -> void:
+    if not resume and not Campaign.archive_late_saves():
+        var alert:=AcceptDialog.new()
+        alert.dialog_text="Sauvegarde inaccessible. Ta partie a été conservée."
+        add_child(alert)
+        alert.popup_centered()
+        return
     Updater.resume_game = resume
     get_tree().change_scene_to_file(GAME if resume else "res://scenes/story_intro.tscn")
 

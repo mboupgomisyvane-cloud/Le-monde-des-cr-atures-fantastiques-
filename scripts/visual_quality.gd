@@ -1,46 +1,58 @@
 extends RefCounted
 ## Shared PBR detail maps, lighting and palette; no extra download or renderer switch.
 static var _textures: Dictionary = {}
+const Atmosphere=preload("res://scripts/world_atmosphere.gd")
+# Zenith, horizon, distance haze, key light, density, key/fill, sun angles, bounce.
 const PALETTES = [
-    ["#244d65","#c5e1c0","#99bca3","#ffe2b0",.0026,1.30,0.64,-40.0,-37.0],
-    ["#2f75a3","#c8e8ed","#afd1e2","#e9f4ff",.0018,1.37,0.67,-48.0,-28.0],
-    ["#142441","#52617e","#54637e","#bad9ff",.0065,1.00,0.69,-31.0,39.0],
-    ["#355b92","#eed0bc","#c3b9c9","#ffe2be",.0021,1.37,0.65,-35.0,-44.0],
-    ["#3c7ba9","#ffe0a6","#eac78b","#ffe3ae",.0015,1.43,0.62,-51.0,-47.0],
-    ["#527fbd","#eaf1ff","#cdddf9","#fff6da",.0024,1.39,0.72,-43.0,-28.0],
-    ["#192d4a","#b1778c","#697b9a","#ffd2aa",.0024,1.18,0.68,-34.0,-41.0],
-    ["#759ddb","#ffe1df","#e8b3d2","#fff0d4",.0018,0.76,0.43,-39.0,-35.0]
+    ["#175474","#efd6a4","#759e92","#ffdc9c",.0039,.98,.44,-35.,-37.,"#a4c4e6"],
+    ["#236994","#f1e7cd","#8bbacf","#ffedcd",.0022,.95,.43,-46.,-28.,"#afc9df"],
+    ["#10162f","#6e5f87","#505576","#b2d8ff",.0070,.85,.58,-31.,39.,"#a1beec"],
+    ["#2b5684","#f1ad89","#ae9aa4","#ffcb93",.0028,.94,.46,-30.,-44.,"#baccec"],
+    ["#196388","#ffce8b","#daac67","#ffdb95",.0028,.82,.39,-43.,-47.,"#d1d1e4"],
+    ["#155294","#e8c889","#7c9fbe","#ffda9d",.0037,.78,.36,-34.,-32.,"#a7c7ec"],
+    ["#182a48","#b36b76","#687b9c","#ffc390",.0028,.84,.51,-32.,-41.,"#b8cdec"],
+    ["#526ac5","#ffbdae","#bd87b1","#ffe3b5",.0046,.79,.39,-37.,-35.,"#e2cbf4"]
 ]
 
 static func light_environment(env:Environment,sun:DirectionalLight3D,chapter:int) -> void:
     var p:Array=PALETTES[clampi(chapter,1,8)-1]
-    var sky:=env.sky.sky_material as ProceduralSkyMaterial
+    var sky:=env.sky.sky_material as ProceduralSkyMaterial if env.sky!=null else null
     if sky!=null:
         sky.sky_top_color=Color(p[0])
         sky.sky_horizon_color=Color(p[1])
-        sky.sky_curve=.20
+        sky.ground_horizon_color=Color(p[1]).darkened(.14)
+        sky.sky_curve=.29
+        sky.sun_angle_max=0.0 if chapter==3 else 8.0
     env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color=Color(p[9])
     env.ambient_light_energy=float(p[6])
     env.fog_light_color=Color(p[2])
     env.fog_density=float(p[4])
-    env.fog_sky_affect=.34
+    env.fog_sky_affect=.20
+    # Stay in the LDR range of Compatibility on Android. Correct the lights
+    # before clipping, including the sky's diffuse contribution to light marble.
+    env.ambient_light_sky_contribution=0.0
     env.adjustment_enabled=true
-    env.adjustment_brightness=1.02 if chapter!=3 else 1.06
-    env.adjustment_contrast=1.08 if chapter!=3 else 1.04
-    env.adjustment_saturation=1.05 if chapter!=3 else .94
-    if chapter==8:
-        env.adjustment_brightness=.94
-        env.adjustment_contrast=1.0
-        env.adjustment_saturation=.96
+    env.adjustment_brightness=.985 if chapter!=3 else 1.04
+    env.adjustment_contrast=1.025
+    env.adjustment_saturation=1.035 if chapter!=3 else .96
     sun.light_color=Color(p[3])
     sun.light_energy=float(p[5])
     sun.rotation_degrees=Vector3(float(p[7]),float(p[8]),0)
     sun.shadow_enabled=true
-    sun.shadow_bias=.18
-    sun.shadow_normal_bias=1.8
+    sun.shadow_bias=.12
+    sun.shadow_normal_bias=1.53
     sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_blend_splits=true
-    sun.directional_shadow_max_distance=72.0 if chapter!=3 else 60.0
+    sun.directional_shadow_split_1=.23
+    sun.directional_shadow_max_distance=68.0 if chapter!=3 else 60.0
+
+static func attach_life(world:Node3D,player:Node3D,chapter:int):
+    var atmosphere=Atmosphere.new()
+    atmosphere.name="Atmosphere"
+    world.add_child(atmosphere)
+    atmosphere.install(world,player,chapter,texture_for("relief",false))
+    return atmosphere
 
 static func texture_for(category:String,is_normal:bool) -> NoiseTexture2D:
     var key:=category+str(is_normal)
@@ -58,7 +70,7 @@ static func texture_for(category:String,is_normal:bool) -> NoiseTexture2D:
     t.noise=noise
     t.as_normal_map=is_normal
     t.bump_strength=1.7 if category=="stone" else .85
-    if not is_normal:
+    if not is_normal and category!="relief":
         var g:=Gradient.new()
         g.set_color(0,Color("#b9b9b9"))
         g.set_color(1,Color("#ffffff"))
@@ -72,7 +84,7 @@ static func detail_material(m:StandardMaterial3D,key:String,emissive:float=0.0) 
     var category:="stone"
     if "wood" in k or "bark" in k or "timber" in k or "tronc" in k or "bois" in k: category="wood"
     elif "leaf" in k or "grass" in k or "bush" in k or "herbe" in k: category="ground"
-    elif "gold" in k or "metal" in k or "iron" in k or "rail" in k or "cuivre" in k:
+    elif "gold" in k or "metal" in k or "iron" in k or "rail" in k or "cuivre" in k or k=="olympe_or":
         m.metallic=.48
         m.roughness=.43
         category="metal"

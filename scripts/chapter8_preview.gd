@@ -1,6 +1,10 @@
 extends Node3D
-## Chapter 8 campaign episode; legacy save filename retained.
-const Access=preload("res://scripts/chapter8_access.gd")
+## Campaign episode. Save names stay compatible with version 1.6.8.
+const CHAPTER=8
+const Campaign=preload("res://scripts/late_campaign.gd")
+var film=preload("res://scripts/late_films.gd").new()
+var intro_seen:=false
+var outro_seen:=false
 const PortalScript=preload("res://scripts/portal.gd")
 const Waypoint=preload("res://scripts/waypoint.gd")
 const Models=preload("res://scripts/model_assets.gd")
@@ -47,6 +51,7 @@ var return_armed:=false
 var exit_armed:=false
 var prev_z:=0.0
 var leaving:=false
+var departure_active:=false
 var xp:=0
 var primary_compass:Control
 var secondary_compass:Control
@@ -75,13 +80,28 @@ func _ready() -> void:
     _make_portal()
     _make_residents()
     _make_ui()
-    if saved_position.is_finite() and absf(saved_position.x)<47 and absf(saved_position.z)<74:
+    var origin:=Campaign.from_chapter(self)
+    if origin>CHAPTER:
+        player.position=portal.position+Vector3(0,.15,5.2)
+    elif origin==0 and saved_position.is_finite() and absf(saved_position.x)<(47 if CHAPTER==8 else 35) and absf(saved_position.z)<74 and saved_position.y>-.7 and saved_position.y<8:
         player.position=saved_position
+        # Older builds saved John on the plane of the gate or just behind it.
+        var off:=player.position-portal.position
+        if absf(off.x)<3.6 and absf(off.z)<3.2:
+            player.position=portal.position+Vector3(0,.15,3.8)
+    Quality.attach_life(world,player,CHAPTER)
     prev_z=player.position.z
-    if chapter_complete:_say("John a terminé ce chapitre. Tu peux encore explorer.")
+    if chapter_complete:_say("Portail ouvert ! Avance ou touche PORTAIL pour poursuivre.")
     elif boss_defeated:_say("John, franchis le portail du château !")
     quest.changed.connect(_quest_changed)
     _refresh_quest()
+    add_child(film)
+    film.setup(self,CHAPTER)
+    if not intro_seen:film.play("intro",null,_finish_intro)
+
+func _finish_intro():
+    intro_seen=true
+    _save_quest()
 
 func _material(color:Color) -> StandardMaterial3D:
     var m:=StandardMaterial3D.new()
@@ -195,7 +215,7 @@ func _make_world() -> void:
         for x in [-12.0,12.0]:
             _prop("CH8-Arbres-Sucettes.glb",Vector3(x,0,z),6.1)
             _prop("CH8-Lampadaire-Menthe-Vivant.glb",Vector3(x*.48,0,z-4),3.1)
-            _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(x*.78,0,z-7),.9)
+            _prop("CH8-Fleurs-Dragées-Vivant.glb",Vector3(15.8 if x>0 and z< -40 else x*.78,0,z-7),.9)
     for i in range(6):
         _prop("CH8-Cloture-Guimauve-Vivant.glb",Vector3(32,0,-50+i*18),1.7)
     # Distinct explorable districts, populated with the original chapter 8 modules.
@@ -356,7 +376,7 @@ func _nameplate(n:Node3D,title:String,height:float) -> void:
     n.add_child(label)
 
 func _make_candies() -> void:
-    var positions=[Vector3(-12,.25,13),Vector3(25,.25,-12),Vector3(-13,.25,-48)]
+    var positions=[Vector3(-18,.25,2),Vector3(-11,.25,-31),Vector3(-13,.25,-48)]
     for i in range(3):
         var candy:=_prop(CANDIES[i],positions[i],.8)
         candy.set_meta("title",CANDY_NAMES[i])
@@ -471,7 +491,10 @@ func _say(message:String) -> void:
     notice_time=4.0
 
 func _on_actor(id:String) -> void:
-    if id=="patissier_magique":_say(quest.talk())
+    if id=="patissier_magique":
+        var line:String=quest.talk()
+        _say(line)
+        film.play("quest",actors[-1],Callable(),line)
     else:
         if id in freed:_say(str(Profiles.ITEMS[id].description));return
         if id not in defeated:_say("Vaincs d’abord le gardien humain.");return
@@ -490,8 +513,12 @@ func _on_actor(id:String) -> void:
             _say("John, les cinq créatures sont libres ! Affronte le boss au château.")
         _save_quest()
         _refresh_quest()
+        var rescued_actor:=get_node_or_null(NodePath(id)) as Node3D
+        if rescued_actor!=null:film.play("rescue",rescued_actor)
 
 func _nearest() -> Node3D:
+    if _in_gate_zone(portal):return portal
+    if _in_gate_zone(return_portal):return return_portal
     var found:Node3D=null
     var distance:=2.5
     for a in actors:
@@ -508,12 +535,15 @@ func _nearest() -> Node3D:
     return found
 
 func interact() -> void:
+    if leaving or film.active or departure_active:return
     var n:=_nearest()
     if n==null:return
     if n==portal:
-        _say("Traverse la lumière du portail." if boss_defeated else "Le boss protège le passage vers le chapitre suivant.")
+        if boss_defeated:_complete_chapter()
+        elif freed.size()<5:_say("Libère les cinq créatures pour défier le boss.")
+        else:_say("Vaincs le boss pour ouvrir ce portail.")
     elif n==return_portal:
-        _say("Traverse la porte pour revenir à la gare.")
+        _return_to_station()
     elif n.has_meta("candy"):
         var id:String=n.get_meta("candy")
         if quest.collect(id):
@@ -523,6 +553,7 @@ func interact() -> void:
     else:n.interact()
 
 func attack() -> void:
+    if leaving or film.active or departure_active:return
     if attack_timer>0:return
     attack_timer=.65
     if boss.in_range(player.global_position):
@@ -545,6 +576,7 @@ func attack() -> void:
         _say("Gardien : %d PV"%int(g.hp))
 
 func _physics_process(delta:float) -> void:
+    if leaving or film.active or departure_active:return
     if is_instance_valid(player) and completion_layer==null:
         hurt_cooldown=maxf(0,hurt_cooldown-delta)
         _guard_tick(delta)
@@ -552,6 +584,7 @@ func _physics_process(delta:float) -> void:
         _tick_residents(delta)
 
 func _process(delta:float) -> void:
+    if leaving or film.active or departure_active:return
     if not is_instance_valid(player) or completion_layer!=null or leaving:return
     if Input.is_action_just_pressed("interact"):interact()
     if Input.is_action_just_pressed("attack"):attack()
@@ -563,6 +596,7 @@ func _process(delta:float) -> void:
         mobile_controls.set_attack_ready((boss.in_range(player.global_position) or not _near_guard().is_empty()) and attack_timer<=0)
         if mobile_controls.consume_interact():interact()
         if mobile_controls.consume_attack():attack()
+    if film.active or leaving or departure_active:return
     if target!=null:objective_label.text="À proximité : "+str(target.get_meta("title"))
     else:
         var goal:=_main_objective()
@@ -572,21 +606,29 @@ func _process(delta:float) -> void:
     _check_portals()
     if leaving or completion_layer!=null:return
     notice_time=maxf(0,notice_time-delta)
-    if notice_time==0.0 and message_label!=null:message_label.text="Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons."
+    if notice_time==0.0 and message_label!=null:
+        if boss_defeated:message_label.text="Avance ou touche PORTAIL pour passer au chapitre %d."%(CHAPTER+1)
+        elif target==return_portal:message_label.text="PORTAIL pour revenir au chapitre %d."%(CHAPTER-1)
+        else:message_label.text="Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons."
     save_timer+=delta
     if save_timer>12.0:save_timer=0;_save_quest()
 
-func _save_quest() -> void:
+func _save_quest() -> bool:
     var cfg:=ConfigFile.new()
     cfg.set_value("quest","data",quest.save_data())
     cfg.set_value("rescue","freed",freed)
     cfg.set_value("rescue","defeated",defeated)
     cfg.set_value("boss","defeated",boss_defeated)
     cfg.set_value("chapter","completed",chapter_complete)
+    cfg.set_value("chapter","intro_seen",intro_seen)
+    cfg.set_value("chapter","outro_seen",outro_seen)
     cfg.set_value("campaign","active",campaign_active)
     if is_instance_valid(player):cfg.set_value("john","position",player.position)
-    cfg.save(SAVE)
+    if cfg.save(SAVE)!=OK:
+        _say("Sauvegarde impossible. Vérifie l’espace libre et réessaie.")
+        return false
     _sync_progress()
+    return true
 
 func _load_quest() -> void:
     var cfg:=ConfigFile.new()
@@ -597,9 +639,12 @@ func _load_quest() -> void:
         boss_defeated=bool(cfg.get_value("boss","defeated",false))
         chapter_complete=boss_defeated and bool(cfg.get_value("chapter","completed",false))
         campaign_active=bool(cfg.get_value("campaign","active",false))
+        intro_seen=bool(cfg.get_value("chapter","intro_seen",not freed.is_empty() or boss_defeated or quest.state!="available"))
+        outro_seen=bool(cfg.get_value("chapter","outro_seen",false))
         saved_position=cfg.get_value("john","position",Vector3.INF)
 
 func _leave() -> void:
+    if leaving or film.active or departure_active:return
     _save_quest()
     get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
@@ -622,12 +667,13 @@ func _make_portal():
     _nameplate(return_portal,"Retour • chapitre 7",6.4)
     portal=PortalScript.new()
     world.add_child(portal)
-    portal.position=Vector3(9,0,-52)
+    portal.position=Vector3(9,0,-50)
     portal.set_meta("title","Portail du chapitre 9")
     portal.set_open(boss_defeated)
     _nameplate(portal,"Chapitre 9",6.4)
 
 func _check_portals():
+    if leaving or film.active or departure_active:return
     if leaving or completion_layer!=null:return
     var back:=player.position-return_portal.position
     if absf(back.x)<2.8 and back.y>-.6 and back.y<4.6 and back.z<-.22 and back.z>-3.6:return_armed=true
@@ -636,25 +682,39 @@ func _check_portals():
         _return_to_station()
         return
     var forward:=player.position-portal.position
-    if boss_defeated and not chapter_complete:
+    if boss_defeated:
         if absf(forward.x)<2.8 and forward.y>-.6 and forward.y<4.6 and forward.z>.22 and forward.z<3.6:exit_armed=true
         if absf(forward.x)>3.4 or absf(forward.z)>5.0:exit_armed=false
         if exit_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(forward.x)<2.65 and forward.y>-.6 and forward.y<4.6:
             _complete_chapter()
     prev_z=player.position.z
 
+func _in_gate_zone(gate:Node3D)->bool:
+    var offset:=player.position-gate.position
+    return absf(offset.x)<2.8 and absf(offset.z)<3.9 and offset.y>-.65 and offset.y<4.6
+
 func _return_to_station():
+    if leaving or film.active:return
     if not campaign_active:
-        _say("Le retour est disponible après avoir atteint le royaume depuis le chapitre 7.")
+        _say("Retour disponible dans la campagne.")
         return
+    _request_travel(CHAPTER-1)
+
+func _request_travel(destination:int):
+    if not _save_quest():return
     leaving=true
-    campaign_active=false
-    # Return to the kingdom entrance next time, not inside the portal.
-    player.position=Vector3(0,.15,65)
-    _save_quest()
-    var updater:=get_node_or_null("/root/Updater")
-    if updater!=null:updater.resume_game=true
-    get_tree().call_deferred("change_scene_to_file","res://scenes/main.tscn")
+    player.velocity=Vector3.ZERO
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    if is_instance_valid(mobile_controls):mobile_controls.clear_all()
+    _travel.call_deferred(destination)
+
+func _travel(destination:int):
+    if Campaign.travel(self,destination):return
+    leaving=false
+    player.set_physics_process(true)
+    player.set_process_unhandled_input(true)
+    _say("Le passage a échoué. Ta progression est conservée. Réessaie.")
 
 func _damage_player():
     if hurt_cooldown>0 or chapter_complete:return
@@ -675,7 +735,6 @@ func _boss_won():
     _save_quest()
 
 func _main_objective()->Node3D:
-    if chapter_complete:return null
     if boss_defeated:return portal
     if freed.size()==5:return boss
     var best:Node3D
@@ -691,60 +750,19 @@ func _main_objective()->Node3D:
     return best
 
 func _complete_chapter():
-    if not boss_defeated or chapter_complete:return
+    if not boss_defeated or leaving or film.active:return
     chapter_complete=true
-    _save_quest()
-    player.velocity=Vector3.ZERO
-    player.set_physics_process(false)
-    player.set_process_unhandled_input(false)
-    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-    if is_instance_valid(mobile_controls):mobile_controls.hide();mobile_controls.clear_all()
-    completion_layer=CanvasLayer.new()
-    completion_layer.layer=12
-    add_child(completion_layer)
-    var center:=CenterContainer.new()
-    completion_layer.add_child(center)
-    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var panel:=PanelContainer.new()
-    var style:=StyleBoxFlat.new()
-    style.bg_color=Color("#301c40f5")
-    style.set_corner_radius_all(18)
-    style.content_margin_left=32
-    style.content_margin_right=32
-    style.content_margin_top=24
-    style.content_margin_bottom=24
-    panel.add_theme_stylebox_override("panel",style)
-    center.add_child(panel)
-    var column:=VBoxContainer.new()
-    column.add_theme_constant_override("separation",16)
-    panel.add_child(column)
-    var title:=Label.new()
-    title.text="CHAPITRE 8 TERMINÉ"
-    title.add_theme_font_size_override("font_size",32)
-    column.add_child(title)
-    var detail:=Label.new()
-    detail.text="John a libéré les cinq créatures et vaincu le boss.
-Chapitre 9 : à venir."
-    column.add_child(detail)
-    var explore:=Button.new()
-    explore.text="Continuer à explorer"
-    explore.custom_minimum_size.y=52
-    column.add_child(explore)
-    explore.pressed.connect(func():
-        completion_layer.queue_free()
-        completion_layer=null
-        player.set_physics_process(true)
-        player.set_process_unhandled_input(true)
-        if is_instance_valid(mobile_controls):mobile_controls.show()
-        else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
-    var back:=Button.new()
-    back.text="Retour à l’accueil"
-    back.custom_minimum_size.y=52
-    column.add_child(back)
-    back.pressed.connect(_leave)
+    if not _save_quest():return
+    if not outro_seen:film.play("outro",null,_after_outro)
+    else:_after_outro()
+
+func _after_outro():
+    outro_seen=true
+    _request_travel(CHAPTER+1)
 
 func _sync_progress():
-    xp=Access.sync_campaign(freed,defeated,quest.state=="completed",boss_defeated,chapter_complete) if campaign_active else maxi(xp,freed.size()*100)
+    if campaign_active:xp=Campaign.sync(CHAPTER,freed,defeated,quest.state=="completed",boss_defeated,chapter_complete)
+    else:xp=maxi(xp,freed.size()*100)
 
 func hero_level()->int:
     return 1+int(xp/200)

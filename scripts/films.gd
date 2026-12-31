@@ -12,7 +12,7 @@ const VIEWS=[
     [Vector3(17,13,103),Vector3(38,1.8,85),Vector3(0,7,-135),Vector3(0,3,-155)],
     [Vector3(-21,12,137),Vector3(-44,5,115.9),Vector3(0,37,-126),Vector3(0,34,-153)],
     [Vector3(0,5,142),Vector3(0,10,93),Vector3(4,7,-133),Vector3(0,4,-155)]]
-const COLORS=["#bde98b","#8ee1ff","#d2b1ff","#ffcb85","#ffe49a","#c4e7ff","#ffd68a"]
+const COLORS=["#bde98b","#8ee1ff","#d2b1ff","#ffcb85","#ffe49a","#c4e7ff","#ffd68a","#ffa8ce","#90ebd3","#acdfff"]
 var g
 var active:=false
 var kind:=""
@@ -52,7 +52,16 @@ var flash:Node3D
 var seal:Node3D
 var current_key:=""
 
-func setup(game) -> void:
+var chapter_no:=1
+var key_light:OmniLight3D
+var speaker_pose:Transform3D
+var iris:ColorRect
+var binding:Skeleton3D
+var jaw:=-1
+var jaw_rest:=Quaternion.IDENTITY
+
+func setup(game,number:int=0) -> void:
+    chapter_no=number if number>0 else int(game.chapter)
     g=game
     enabled=OS.get_environment("CHK_SKIP_FILMS")!="1"
     if not enabled: return
@@ -71,17 +80,29 @@ func setup(game) -> void:
     layer.add_child(base)
     base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     base.mouse_filter=Control.MOUSE_FILTER_STOP
-    var accent:=Color(COLORS[g.chapter-1])
-    var _top:=_rect(base,0,0,1,0,0,0,0,65,Color("#060f19f2"))
+    var accent:=Color(COLORS[chapter_no-1])
+    # Keep the picture bright at centre; soft optical falloff behind the typography.
+    iris=_rect(base,0,0,1,1,0,0,0,0,Color.WHITE)
+    var lens:=ShaderMaterial.new()
+    var shader:=Shader.new()
+    shader.code="""shader_type canvas_item;
+void fragment() {
+    vec2 p = UV - vec2(.5,.46);
+    float v = dot(p,p);
+    COLOR = vec4(.008,.015,.045,.30*smoothstep(.07,.53,v));
+}"""
+    lens.shader=shader
+    iris.material=lens
+    var _top:=_rect(base,0,0,1,0,0,0,0,62,Color("#080e1bee"))
     title=_label(base,0,0,1,0,35,0,-353,64,21,accent)
     title.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
     title.clip_text=true
-    var _bottom:=_rect(base,0,1,1,1,0,-134,0,0,Color("#060f19f5"))
-    speaker=_label(base,0,1,1,1,32,-128,-32,-93,20,accent)
-    subtitle=_label(base,0,1,1,1,62,-99,-62,-10,28,Color("#fff9ee"))
+    var _bottom:=_rect(base,0,1,1,1,0,-124,0,0,Color("#080e1bf0"))
+    speaker=_label(base,0,1,1,1,32,-122,-32,-87,19,accent)
+    subtitle=_label(base,0,1,1,1,60,-94,-60,-8,26,Color("#fff9ee"))
     subtitle.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-    var _rail:=_rect(base,0,1,1,1,0,-135,0,-132,Color("#1a3b46"))
-    bar=_rect(base,0,1,0,1,0,-135,0,-132,accent)
+    var _rail:=_rect(base,0,1,1,1,0,-125,0,-122,Color("#1a3b46"))
+    bar=_rect(base,0,1,0,1,0,-125,0,-122,accent)
     mute_button=_button(base,-325,-165,"")
     mute_button.pressed.connect(_mute)
     var skip_button:=_button(base,-151,-15,"Passer  ›")
@@ -124,7 +145,12 @@ func _button(parent:Control,l:int,r:int,caption:String) -> Button:
     b.focus_mode=Control.FOCUS_NONE
     b.add_theme_font_size_override("font_size",19)
     b.mouse_filter=Control.MOUSE_FILTER_STOP
-    b.add_theme_stylebox_override("normal",g._hud_style(Color("#42616b"),Color("#142639")))
+    var style:=StyleBoxFlat.new()
+    style.bg_color=Color("#18263e")
+    style.border_color=Color("#46556c")
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(7)
+    b.add_theme_stylebox_override("normal",style)
     return b
 
 func _mute() -> void:
@@ -144,7 +170,7 @@ func _input(e:InputEvent) -> void:
         get_viewport().set_input_as_handled()
         skip()
 
-func play(event:String,subject:Node3D=null) -> void:
+func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:String="") -> void:
     if active or not enabled: return
     active=true
     kind=event
@@ -165,7 +191,12 @@ func play(event:String,subject:Node3D=null) -> void:
             var line:String=String(g.message).split(" +")[0].split(" (ancienne")[0]
             line=line.split(" : ")[-1].split(" — ")[-1]
             var label:String=["Eldrin","Fée","Fantôme mystérieux","Architecte","Guide du désert","Théon","Conducteur"][ch-1]
-            rows.append(["q%d_%d"%[ch,int(g.side_done)],label,line])
+            # A quest can have several lines for the same state (first visit,
+            # hint, reward, post-reward). Never play a stale clip over new text.
+            var key:="q%d_%d"%[ch,int(g.side_done)]
+            if (g.side_done and not " +" in g.message and not " (ancienne" in g.message) or (ch==2 and g.side_done):
+                key+="_again"
+            rows.append([key,label,line])
         "intro":
             for k in range(3): rows.append(["i%d_%d"%[ch,k],narration,Lines.INTRO[ch-1][k]])
         "outro":
@@ -181,6 +212,7 @@ func play(event:String,subject:Node3D=null) -> void:
         "departure":
             title.text="LA GARE GIGANTESQUE    /    LE LEVIER PERDU"
             for k in range(3): rows.append(["d%d"%k,"John",Lines.DEPART[k]])
+            rows.append(["q7_1","Conducteur","L’Express et le train rouge reprennent du service !"])
     old_camera=get_viewport().get_camera_3d()
     old_mouse=Input.mouse_mode
     Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -207,6 +239,14 @@ func play(event:String,subject:Node3D=null) -> void:
         var position:Vector3=g.builder.place(exit.x,exit.z+4.0)
         g.player.global_position=position+Vector3.UP*.13
         g.player.visual.rotation.y=.0
+    if kind=="quest":
+        speaker_pose=g.npc.global_transform
+        var greet:Vector3=g.player.global_position-g.npc.global_position
+        if Vector2(greet.x,greet.z).length()>.01:
+            g.npc.global_rotation=Vector3(0,atan2(greet.x,greet.z),0)
+            g.player.visual.rotation.y=atan2(-greet.x,-greet.z)
+        if ch in [1,2,4] or (ch==7 and g.side_done):
+            Models.play_preferred(Models.animation_player(g.npc),["quest_greeting","talk","dialogue","wave","point"],false)
     if kind=="rescue":
         var face:Vector3=actor.global_position-g.player.global_position
         if face.length()>.02: g.player.visual.rotation.y=atan2(face.x,face.z)
@@ -218,6 +258,7 @@ func play(event:String,subject:Node3D=null) -> void:
     camera.near=.055
     add_child(camera)
     camera.make_current()
+    _lamp()
     layer.show()
     _sound_label()
     set_process_input(true)
@@ -235,9 +276,13 @@ func _stop_audio() -> void:
 func _speak() -> void:
     if muted or voiced: return
     var path:="res://assets/dialogues/"+current_key+".ogg"
+    if chapter_no>=8 or kind=="quest" or current_key=="q7_1":
+        var dubbing:="res://assets/dialogues/late_"+subtitle.text.md5_text()+".ogg"
+        if ResourceLoader.exists(dubbing):path=dubbing
     if ResourceLoader.exists(path):
         var stream:=load(path) as AudioStream
         if stream:
+            _sound_label()
             audio_player.stream=stream
             hold=maxf(1.7,stream.get_length()+.38)
             audio_player.play()
@@ -256,8 +301,9 @@ func _speak() -> void:
         voiced=true
         mute_button.text="Sous-titres"
         return
-    var role:=2 if current_key.begins_with("a_") else (1 if speaker.text=="JOHN" else 0)
-    var pitch:float=[1.0,.90,1.14][role]
+    var role:=2 if current_key.begins_with("a_") else (1 if speaker.text=="JOHN" else (0 if speaker.text=="NARRATRICE" else 3))
+    var pitch:float=[1.0,.94,1.12,[.87,1.12,.92,.99,.90,.96,.91,1.04,.82,.86][chapter_no-1]][role]
+    if speaker.text=="LE TISSEUR":pitch=.95
     var voice:String=voices[role%voices.size()]
     _sound_label()
     DisplayServer.tts_speak(subtitle.text,voice,97,pitch,1.0,idx+1,true)
@@ -267,6 +313,7 @@ func _speak() -> void:
 func next_line() -> void:
     if not active: return
     _stop_audio()
+    _reset_face()
     idx+=1
     if idx>=rows.size():
         skip()
@@ -277,10 +324,13 @@ func next_line() -> void:
     subtitle.text=rows[idx][2]
     hold=clampf(subtitle.text.length()/15.2+.65,2.25,8.0)
     shade.color=Color(0,0,0,1.0 if idx==0 else .44)
-    if kind=="rescue" and idx==1:
+    if chapter_no<8 and kind=="rescue" and idx==1:
         var ap:=Models.animation_player(actor.get_meta("model"))
         Models.play_preferred(ap,["rescue_joy","happy","joie","gentle_bow","look","jump","idle","repos"])
     _prepare_shot()
+    if kind=="quest": _bind_face(actor)
+    elif kind=="departure" and idx==3:_bind_face(g.npc)
+    elif kind=="rescue" and idx==0:_bind_face(g.player.visual)
     _shot(0.0)
 
 func step(dt:float) -> void:
@@ -295,7 +345,8 @@ func step(dt:float) -> void:
     bar.anchor_right=(float(idx)+v)/rows.size()
     shade.color.a=1.0-smoothstep(0,.27 if idx==0 else .115,timer)
     _shot(v)
-    if kind=="rescue": _sparkles()
+    _speak_pose(talking or audio_player.playing)
+    if kind=="rescue" and is_instance_valid(seal): _sparkles()
     if timer>=hold and (not (talking or audio_player.playing) or timer>hold+6.0):
         next_line()
 
@@ -305,8 +356,11 @@ func _prepare_shot() -> void:
         origin=view[0]
         focus=view[1]
     elif kind=="outro" and idx==2:
-        origin=view[2]
-        focus=view[3]
+        # Aim at the actual gate, including elevated levels and imported terrain.
+        focus=g.portal.global_position+Vector3.UP*2.7
+        origin=_clear(focus,Vector3(-3.4,1.0,10.8))
+        g.player.visual.rotation.y=PI
+        Models.play_preferred(g.player.anim,["walk","marche"])
     elif kind=="intro" and idx==1:
         var target:Node3D=g.creatures[0]
         if is_instance_valid(g.wolf): target=g.wolf
@@ -337,6 +391,18 @@ func _prepare_shot() -> void:
         origin=_clear(focus,Vector3(2.25,1.03,4.6))
     else:
         _portrait(g.npc,1.85,-1.0)
+        if kind=="quest" or (kind=="outro" and g.side_done):
+            focus+=Vector3.UP*.24
+            var offset:=Vector3(-.84,.12,2.50)
+            if kind=="quest":offset=Vector3(-1.36,.15,2.16).rotated(Vector3.UP,g.npc.global_rotation.y)
+            origin=_clear(focus,offset)
+            var head:Vector3=g.player.visual.global_position+Vector3.UP*1.28
+            if g.player.visual.visible and Geometry3D.get_closest_point_to_segment(head,origin,focus).distance_to(head)<.59:
+                hidden.append(g.player.visual)
+                g.player.visual.hide()
+        var ap:=Models.animation_player(g.npc)
+        if kind!="quest" and ap:
+            Models.play_preferred(ap,["quest_greeting","wave","salut","look","idle"],false)
 
 func _portrait(subject:Node3D,h:float,sign_x:float) -> void:
     focus=subject.global_position+Vector3.UP*h*.57
@@ -357,7 +423,7 @@ func _clear(aim:Vector3,offset:Vector3) -> Vector3:
 func _shot(t:float) -> void:
     var ease:=smoothstep(0.0,1.0,t)
     var aim:=focus
-    var eye:=origin.lerp(focus,.115*ease)
+    var eye:=origin.lerp(focus,.145*ease)
     camera.fov=55.0
     if kind=="departure":
         var station=g.builder.station
@@ -368,16 +434,71 @@ func _shot(t:float) -> void:
         elif idx==1:
             aim=station.special_train.global_position+Vector3.UP*2.1
             eye=Vector3(13,3,112)
-        else:
+        elif idx==2:
             aim=station.red_train.global_position+Vector3.UP*2.0
             eye=station.red_train.global_position+Vector3(5.1,3.8,12.0)
-    elif (kind=="intro" and idx==0) or (kind=="outro" and idx==2):
-        camera.fov=61.0-6.0*ease
-        eye.x+=ease*1.15
+        else:
+            aim=g.npc.global_position+Vector3.UP*1.31
+            eye=aim+Vector3(-1.15+.45*ease,.22,2.88-.45*ease)
+            camera.fov=49.0
+    elif kind=="intro" and idx==0:
+        camera.fov=62.0-10.0*ease
+        eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.28)
+        eye.y+=2.6*(1.0-ease)
+    elif kind=="outro" and idx==2:
+        camera.fov=58.0-9.0*ease
+        eye=aim+(origin-aim).rotated(Vector3.UP,ease*.34)*(1.0-.49*ease)
+        eye.y-=ease*.80
+        if posed_ending:
+            var exit:Vector3=g.portal.global_position
+            g.player.global_position=g.builder.place(exit.x,exit.z+4.0-3.85*t)+Vector3.UP*.13
+        _gate_fade(t)
     elif kind=="rescue":
         eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.24)
+    else:
+        eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.31)
+        aim.y+=ease*.09
+        camera.fov=52.0-3.0*ease
+    _frame(eye,aim)
+
+func _lamp() -> void:
+    key_light=OmniLight3D.new()
+    key_light.light_color=Color("#ffe6c2")
+    key_light.omni_range=4.8
+    key_light.light_energy=.34
+    camera.add_child(key_light)
+    key_light.position=Vector3(-1.35,1.40,-1.15)
+
+func _frame(eye:Vector3,aim:Vector3) -> void:
     camera.global_position=eye
     if eye.distance_to(aim)>.01: camera.look_at(aim)
+    if is_instance_valid(key_light):key_light.visible=eye.distance_to(aim)<6.0
+
+func _gate_fade(t:float) -> void:
+    if t>.83:
+        shade.color=Color(.55,.89,1.0,smoothstep(.83,1.0,t))
+
+# Restrained jaw motion, only while a voice is audible and only on a compatible rig.
+func _bind_face(target:Node3D) -> void:
+    _reset_face()
+    if not is_instance_valid(target):return
+    for sk in target.find_children("*","Skeleton3D",true,false):
+        var bone:int=sk.find_bone("Jaw")
+        if bone<0:continue
+        binding=sk
+        jaw=bone
+        jaw_rest=binding.get_bone_pose_rotation(jaw)
+        return
+
+func _speak_pose(audible:bool) -> void:
+    if not is_instance_valid(binding) or jaw<0:return
+    var u:=maxf(0.0,sin(timer*23.0+.45*sin(timer*12.2))*.65+.35)
+    binding.set_bone_pose_rotation(jaw,jaw_rest*Quaternion(Vector3.RIGHT,.095*u if audible else 0.0))
+
+func _reset_face() -> void:
+    if is_instance_valid(binding) and jaw>=0:binding.set_bone_pose_rotation(jaw,jaw_rest)
+    jaw=-1
+    binding=null
 
 func _release_fx() -> void:
     seal=actor.get_node("Sceau").duplicate() as Node3D
@@ -399,7 +520,7 @@ func _release_fx() -> void:
     flash=Node3D.new()
     actor.add_child(flash)
     var light:=OmniLight3D.new()
-    light.light_color=Color(COLORS[g.chapter-1])
+    light.light_color=Color(COLORS[chapter_no-1])
     light.omni_range=5
     light.light_energy=0.0
     flash.add_child(light)
@@ -432,6 +553,7 @@ func skip() -> void:
     if not active: return
     active=false
     set_process_input(false)
+    _reset_face()
     _stop_audio()
     cue.stop()
     layer.hide()
@@ -448,6 +570,9 @@ func skip() -> void:
     hidden.clear()
     Input.mouse_mode=old_mouse
     g.player.visual.rotation.y=pose
+    if kind=="quest" and is_instance_valid(g.npc):
+        g.npc.global_transform=speaker_pose
+        Models.play_preferred(Models.animation_player(g.npc),["quest_wait","idle","repos"],false)
     if posed_ending:
         g.player.global_position=hero_before
         posed_ending=false
@@ -457,8 +582,10 @@ func skip() -> void:
         g.mobile_controls.clear_all()
         g.mobile_controls.set_process_input(true)
     g.prev_z=g.player.position.z
-    g._film_finished(kind,actor)
+    var previous:=actor
     actor=null
+    g._film_finished(kind,previous)
 
 func _exit_tree() -> void:
     if active: _stop_audio()
+

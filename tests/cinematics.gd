@@ -155,6 +155,28 @@ func _autoplay(g,kind:String,expected:Array) -> void:
     assert(not g.film.active and lines==expected,"Incomplete autoplay: "+kind)
     assert(not g.film.audio_player.playing)
 
+# This regression intentionally lives outside _handover() so that the original
+# 92-clip inventory and its 19-cut audio playback test remain independent.
+func _check_repeat_talk(g) -> void:
+    var station=g.builder.station
+    var travel:float=station.distance
+    var travel_red:float=station.red_distance
+    var xp_before:int=g.xp
+    for i in range(3):
+        _talk(g,g.npc)
+        var words:=_check_line(g,"quest")
+        assert(words=="Les deux trains roulent de nouveau. Merci !")
+        assert(g.film.rows.size()==1)
+        g.film.step(.25)
+        var track:="res://assets/dialogues/late_"+words.md5_text()+".ogg"
+        if ResourceLoader.exists(track):
+            assert(g.film.audio_player.stream==load(track) and g.film.audio_player.playing)
+        g.film.skip()
+        _check_control(g)
+        assert(g.xp==xp_before and g.side_done and g.departure_wait<=0)
+        assert(station.train_running and station.distance==travel and station.red_distance==travel_red)
+    print("CINEMATICS REPEAT TALK PASS / TRAIN AND REWARD UNCHANGED")
+
 func _run() -> void:
     _check_catalogue()
     var g=_new_station()
@@ -182,6 +204,7 @@ func _run() -> void:
     for i in range(90):g.builder.station.tick(1.0/30.0)
     assert(engine.distance_to(g.builder.station.special_train.position)>.5)
     assert(red.distance_to(g.builder.station.red_train.position)>.5)
+    _check_repeat_talk(g)
     _rescue(g,g.creatures[0])
     _play_seconds(g.film,.75)
     var thanks:=_check_line(g,"rescue")
@@ -218,6 +241,8 @@ func _run() -> void:
     await process_frame
     var c=current_scene
     assert(c.campaign_active and c.xp==5640)
+    assert(c.film.active)
+    c.film.skip()
     # The return portal preserves the station and keeps the intro from repeating.
     c.player.position=c.return_portal.position+Vector3(0,0,-2)
     c._check_portals()

@@ -1487,8 +1487,6 @@ func interact() -> void:
             if rescue_count()==5 and not boss_defeated:
                 _say("Les cinq créatures sont libres ! Le gardien est accessible.",4.0)
         "npc":
-            var first_talk:=not quest_started
-            var previous_side:=side_done
             if chapter==3:
                 var ghost_ap:=Models.animation_player(npc)
                 if ghost_ap!=null:
@@ -1551,7 +1549,7 @@ func interact() -> void:
                 _say("Les plans disparus : les trois plans sont réunis ! Mission accomplie."+_award_side_reward(100))
             elif chapter==4: _say("Architecte : retrouve exactement trois plans perdus dans les quartiers, puis rapporte-les-moi.")
             else: _say("Fée : retrouve les trois orbes bleues puis libère le crabe. C'est facultatif.")
-            if film.enabled and not film.active and (first_talk or (side_done and not previous_side)):
+            if film.enabled and not film.active:
                 film.play("quest",npc)
         "pickup":
             if not quest_started:
@@ -1913,6 +1911,7 @@ func _enter_chapter8():
         _say("Impossible d’enregistrer la progression. Réessaie.",4.0)
         return
     _save_state(portal.position+Vector3(0,.25,6.0))
+    get_tree().root.set_meta("arrival_from",7)
     chapter8_loading=true
     transitioning=true
     if is_instance_valid(mobile_controls):mobile_controls.clear_all()

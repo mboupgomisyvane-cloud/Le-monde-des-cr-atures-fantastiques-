@@ -1,6 +1,7 @@
 extends RefCounted
 # Olympe : six cours reliées par une pente praticable, architecture originale.
 var b: RefCounted
+const Quality=preload("res://scripts/visual_quality.gd")
 var marble: Material
 var gold: Material
 var stone: Material
@@ -15,6 +16,7 @@ const DECOR_ISLAND := "CH6-Decor-Ile-Flottante.glb"
 const DECOR_MOUNTAIN := "CH6-Decor-Massif-Olympe.glb"
 
 func _decor(root: Node3D, file: String) -> bool:
+    if not ResourceLoader.exists(DECOR_BASE + file): return false
     var scene := load(DECOR_BASE + file) as PackedScene
     if scene == null:
         push_error("Missing CH6 original decor: " + file)
@@ -50,11 +52,26 @@ void fragment(){float v=sin(UV.y*42.0+TIME*5.0+sin(UV.x*23.0)*2.0); ALBEDO=mix(v
     water=ShaderMaterial.new()
     water.shader=sh
     # Marble processional avenue follows the actual terrain. No hidden obstacles.
-    for z in range(-154,145,4):
-        var zm:=float(z)+2.0
-        var p: Vector3=b.place(0,zm)
-        var slab:Node3D=b.box(p+Vector3(0,.045,0),Vector3(9,.08,4.05),marble)
-        slab.rotation.x=atan2(b.height_at(0,zm-2)-b.height_at(0,zm+2),4.0)
+    var walk:=ShaderMaterial.new()
+    walk.shader=preload("res://shaders/procession.gdshader")
+    walk.set_shader_parameter("details",Quality.texture_for("relief",false))
+    # Match the underlying four-metre triangulation on every ramp.
+    # A continuous surface prevents coplanar joins and replaces 75 box draw calls.
+    var avenue:=SurfaceTool.new()
+    avenue.begin(Mesh.PRIMITIVE_TRIANGLES)
+    for z in range(-156,148,4):
+        for i in [0,1,2,1,3,2]:
+            var px:float=-4.5 if i%2==0 else 4.5
+            var pz:float=float(z)+(4.0 if i>1 else 0.)
+            avenue.add_vertex(b.place(px,pz)+Vector3.UP*.055)
+    avenue.generate_normals()
+    avenue.index()
+    var road:=MeshInstance3D.new()
+    road.name="Voie des temples"
+    road.mesh=avenue.commit()
+    road.material_override=walk
+    road.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    b.world.add_child(road)
     for i in range(5):
         var z:float=[110.,65.,20.,-28.,-78.][i]
         var side:float=-1.0 if i%2==0 else 1.0
@@ -206,4 +223,5 @@ void fragment(){float pulse=.25+.75*pow(.5+.5*sin(TIME*1.1+phase),8.); ALBEDO=ve
         var piece:MeshInstance3D=b.cylinder(a,.065,prev.distance_to(next),mat)
         piece.basis=Basis(Quaternion(Vector3.UP,(next-prev).normalized()))
         prev=next
+
 

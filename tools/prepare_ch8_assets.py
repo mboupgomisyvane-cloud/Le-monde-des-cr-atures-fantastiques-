@@ -29,3 +29,34 @@ with zipfile.ZipFile(io.BytesIO(boss_pack)) as z:
     assert len(boss)==16020960 and hashlib.sha256(boss).hexdigest()=='ce23429c8c69cf6338adb60976a571ef8d0b9604d5b12e84edba40db98700c3c'
     (output/'CH8-Boss-Original.glb').write_bytes(boss)
 print('CH8 ORIGINAL BOSS / 76 ANIMATIONS / VERIFIED')
+
+# Linked episodes for 1.7.0. Validate both the split archive and the exact
+# permitted destinations before importing any model or voice into the game.
+import tempfile,re,shutil
+def expand_pack(prefix, count, checksum, expected, target, pattern, magic):
+    paths=sorted((ROOT/'tools').glob(prefix+'.part-*'))
+    if [p.name for p in paths] != [f'{prefix}.part-{i:03d}' for i in range(count)]:
+        raise ValueError(f'{prefix}: incomplete asset pack')
+    with tempfile.TemporaryFile() as output:
+        got=hashlib.sha256()
+        for part in paths:
+            data=part.read_bytes()
+            got.update(data)
+            output.write(data)
+        if got.hexdigest()!=checksum: raise ValueError(f'{prefix}: check failed')
+        output.seek(0)
+        with zipfile.ZipFile(output) as pack:
+            names=pack.namelist()
+            if len(names)!=expected or len(set(names))!=expected:raise ValueError(prefix)
+            for name in names:
+                if not re.fullmatch(pattern,name):raise ValueError(name)
+                path=target/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                with pack.open(name) as original,path.open('wb') as f:
+                    header=original.read(len(magic))
+                    if header!=magic:raise ValueError(name)
+                    f.write(header)
+                    shutil.copyfileobj(original,f)
+expand_pack('late',342,'48480f0434df277e05ca42513d93c36258a076e04eeaeff4b4fc24ac8ffcd836',17,ROOT/'assets',r'ch(?:9|10)/[a-z0-9_]+\.glb',b'glTF')
+expand_pack('voices',6,'5e1d03557075de4000af34eb8f08219ad219530b1575e919d410118b658ef13d',90,ROOT/'assets/dialogues',r'late_[0-9a-f]{32}\.ogg',b'OggS')
+print('CH9 + CH10 / 17 GLB / 90 FR VOICES VERIFIED')

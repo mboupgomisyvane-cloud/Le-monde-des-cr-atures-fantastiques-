@@ -1,5 +1,23 @@
 # Le monde des créatures fantastiques
 
+## Version de test 1.7.0 · Android 29 · 31 décembre 2026
+
+Depuis la cour du château, marche dans le portail ouvert ou touche **Portail**. Le jeu accepte les sauvegardes 1.6.8 déjà marquées comme terminées. Le passage est conditionné par la victoire sur le boss, les trois bonbons sont facultatifs. Les retours entre mondes restent possibles.
+
+- Dans l’usine du Père Noël, délivre les cinq créatures et affronte l’ours en peluche. Les trois cadeaux permettent d’assister au départ du traîneau.
+- Dans le sanctuaire de cristal, aide Sélian à réunir trois éclats d’aurore pour te protéger au début de chaque combat. Le dragon ouvre la voie vers les deux formes du Tisseur. Après la victoire, reviens au portail pour revoir la fin.
+- Le prologue en seize plans et les introductions et conclusions sont intégrés aux scènes 3D. Les voix et sous-titres se règlent pendant les dialogues. Les 90 enregistrements français supplémentaires complètent les 92 d’origine. La synthèse vocale de l’appareil sert de secours.
+- La sauvegarde des sept premiers mondes reste le registre des XP. Les trois dernières zones utilisent des fichiers indépendants. Démarrer une nouvelle partie confirmée archive les sauvegardes des trois dernières zones.
+
+### Préparer une copie de travail
+
+Exécuter `python3 tools/prepare_assets.py` puis `python3 tools/prepare_ch8_assets.py` avant d’ouvrir le projet. Le second script vérifie et installe aussi les 17 modèles des deux derniers chapitres et les 90 voix. La CI utilise Godot 4.4.1. Les essais locaux utilisent Godot 4.8 avec le moteur de rendu Compatibility.
+
+Exécuter `godot --headless --editor --import --path .` puis `XDG_DATA_HOME=$(mktemp -d) godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tests/ch8_walk.gd`. Répéter avec un répertoire neuf pour ch9_walk, ch10_walk, late_travel, late_voice et ch10_campaign. Aucun test ne doit utiliser un profil de joueur.
+
+La branche de test produit un APK ARM64 signé en artefact sans publier de version stable.
+
+
 Jeu d'aventure 3D de Yvane, composé de 10 chapitres prévus exactement.
 
 ## Chapitre 1 — La forêt des murmures

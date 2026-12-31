@@ -11,6 +11,7 @@ var station: RefCounted
 const Chapter6 = preload("res://scripts/chapter6_world.gd")
 const AmbientLife=preload("res://scripts/ambient_life.gd")
 var life: RefCounted
+var atmosphere
 var world: Node3D
 var chapter := 1
 var rng := RandomNumberGenerator.new()
@@ -65,10 +66,13 @@ func build(root: Node3D, ch: int, occupied: Array[Vector3]) -> void:
     if ch<3: _fauna()
     life=AmbientLife.new()
     life.build(self)
+    atmosphere=Quality.attach_life(world,null,chapter)
+    atmosphere.track(spawn)
 
 func tick_life(delta: float, hero: Vector3) -> void:
     if station!=null: station.tick(delta)
     if life!=null: life.tick(delta,hero)
+    if is_instance_valid(atmosphere): atmosphere.track(hero)
 
 func path_x(z: float) -> float:
     return sin(z*0.020)*20.0 + sin(z*0.042)*8.0
@@ -285,8 +289,9 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
                 elif chapter==4:
                     c=Color("#6f7880").lerp(Color("#b0a7a3"),clampf(n+.5,0,1)*.35)
                 elif chapter==6:
-                    c=Color("#779d71").lerp(Color("#9ba3b5"),smoothstep(48,100,absf(p.x)))
-                    c=c.lerp(Color("#e1dcd0"),1-smoothstep(4,12,absf(p.x)))
+                    c=Color("#426b51").lerp(Color("#7587a3"),smoothstep(48,100,absf(p.x)))
+                    c=c.lerp(Color("#789456"),.39*clampf(.4+n,0.,1.))
+                    c=c.lerp(Color("#a1967c"),1.-smoothstep(4.,7.6,absf(p.x)))
                 elif chapter==5:
                     c=Color("#c79553").lerp(Color("#eac18a"),clampf(n+.5,0,1)*.7)
                     c=c.lerp(Color("#e4c59c"),.28*(1.0-smoothstep(3.0,11.0,absf(p.x))))
@@ -300,17 +305,10 @@ func _terrain(xmax: int, zmax: int, step: int) -> void:
     var arr := mesh.commit()
     var ground := MeshInstance3D.new()
     ground.mesh = arr
-    var shader:=Shader.new()
-    shader.code="""shader_type spatial;
-varying vec3 wp;
-varying vec3 ground_color;
-void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;ground_color=COLOR.rgb;}
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),u.x),u.y);}
-void fragment(){float grain=n(wp.xz*9.0);float patch=n(wp.xz*.78);float vein=n(wp.xz*3.1);float micro=n(wp.xz*26.0);float tint=.74+.32*patch+.13*grain+.14*vein+.06*micro;ALBEDO=ground_color*tint;ROUGHNESS=.91;NORMAL_MAP=vec3(.5+(n(wp.xz*8.0+vec2(.11,0.0))-grain)*.13,.5+(n(wp.xz*8.0+vec2(0.0,.11))-grain)*.13,1.0);NORMAL_MAP_DEPTH=.28;}
-"""
     var mat:=ShaderMaterial.new()
-    mat.shader=shader
+    mat.shader=preload("res://shaders/terrain.gdshader")
+    mat.set_shader_parameter("details",Quality.texture_for("relief",false))
+    mat.set_shader_parameter("biome",chapter)
     ground.material_override=mat
     world.add_child(ground)
     ground.create_trimesh_collision()

@@ -6,20 +6,19 @@ var chapter: int = 8
 var state: String = "available"
 var collected: Array[String] = []
 
+const LINES=["John, trois bonbons ont disparu ! Retrouve l’étoile, le rubis et le saphir.", "Cherche près du pont, du moulin et du château.", "Tu en as trouvé un ! Il en reste deux.", "Encore un bonbon et la recette sera complète !", "Les trois bonbons ! Grâce à toi, le royaume retrouve ses couleurs.", "Merci, John ! Je te garde la première part."]
 func talk() -> String:
-	if chapter != 8:
-		return ""
-	if state == "available":
-		state = "active"
-		changed.emit(0, state)
-		return "Retrouve les trois bonbons magiques et rapporte-les-moi."
-	if state == "active" and collected.size() == 3:
-		state = "completed"
-		changed.emit(3, state)
-		return "Bravo ! Tu as retrouvé les trois bonbons magiques."
-	if state == "completed":
-		return "Merci pour ton aide !"
-	return "Bonbons retrouvés : %d / 3." % collected.size()
+	if chapter != 8:return ""
+	if state=="available":
+		state="active"
+		changed.emit(0,state)
+		return LINES[0]
+	if state=="completed":return LINES[5]
+	if collected.size()==3:
+		state="completed"
+		changed.emit(3,state)
+		return LINES[4]
+	return LINES[1+collected.size()]
 
 func collect(id: String) -> bool:
 	if chapter != 8 or state != "active" or not IDS.has(id) or collected.has(id):
