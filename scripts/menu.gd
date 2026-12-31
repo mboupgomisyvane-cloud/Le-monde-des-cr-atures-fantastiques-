@@ -28,7 +28,7 @@ func _ready() -> void:
     version.add_theme_stylebox_override("normal", bg)
     add_child(version)
     var bonus:=Button.new()
-    bonus.text="Chapitre 8 – aperçu"
+    bonus.text="Chapitre 8 — Royaume des Bonbons"
     bonus.position=Vector2(16,90)
     bonus.custom_minimum_size=Vector2(240,48)
     bonus.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
@@ -78,6 +78,11 @@ func _continue_game() -> void:
         dialog.dialog_text = "Aucune sauvegarde. Sélectionne Jouer."
         add_child(dialog)
         dialog.popup_centered()
+        return
+    var campaign:=ConfigFile.new()
+    var ch8:=ConfigFile.new()
+    if campaign.load(SAVE)==OK and int(campaign.get_value("chapter","index",1))==7 and bool(campaign.get_value("chapter","finished",false)) and ch8.load("user://chapter8_preview.cfg")==OK and bool(ch8.get_value("campaign","active",false)):
+        get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn")
         return
     _launch(true)
 

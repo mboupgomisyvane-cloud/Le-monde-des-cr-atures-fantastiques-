@@ -163,3 +163,11 @@ Les cinq créatures animées et le pâtissier originaux de Yvane, trois bonbons 
 - Changement à chaque apparition du joueur, y compris chargement d'une sauvegarde, retour par portail et aperçu CH8. Le prologue conserve la tenue originale avant le premier chapitre.
 - Éclairage, brouillard et palette propres aux huit mondes, ombres rééquilibrées, nouveaux détails de sol, eau animée et matériaux PBR partagés, filtrage anisotrope des GLB et finition du HUD. Le moteur Compatibility et les limites de visibilité des décors restent conservés pour Android.
 - Tests locaux Godot 4.8 : 10 profils, 57 os, face originale, animations et retour ; 8 palettes, matériaux partagés et surfaces ; 25 GLB, 6 acteurs, quête et sauvegarde CH8. La CI Android conserve la clé, l'identifiant et toutes ses vérifications historiques.
+
+### Version 1.6.7 — John et le chapitre 8 complet
+- John est le nom officiel du héros; le GLB et sa tenue bordeaux/blanche du chapitre 8 sont conservés.
+- Boss original fourni par le créateur (76 clips, 33 os), rendu compatible Godot sans modifier les maillages, textures, armature ni clips.
+- Combat en deux phases, 18 PV, attaques annoncées et zones d'impact esquivables. Les cinq sauvetages déverrouillent le combat. Les trois bonbons restent une mission secondaire.
+- Portail et écran de réussite après victoire. Le chapitre 9 n'est pas encore implémenté.
+- Sauvegarde précédente compatible : état des sauvetages, de la mission et de la victoire. Depuis la fin du chapitre 7, le bouton Continuer reprend le chapitre 8.
+- Le test CH8 couvre les cinq sauvetages, la mission, les deux phases, l'attaque du boss, la victoire, le portail et la restauration.

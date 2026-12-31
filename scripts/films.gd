@@ -175,12 +175,12 @@ func play(event:String,subject:Node3D=null) -> void:
         "rescue":
             var rank:=clampi(g.rescue_count(),1,5)
             title.text="%s    /    %d SUR 5"%[String(actor.name).to_upper(),rank]
-            rows.append(["h%d"%rank,"Héros",Lines.HERO[rank-1]])
+            rows.append(["h%d"%rank,"John",Lines.HERO[rank-1]])
             var key:String=actor.get_meta("species")
             rows.append(["a_"+key,String(actor.name),Lines.THANKS[key]])
         "departure":
             title.text="LA GARE GIGANTESQUE    /    LE LEVIER PERDU"
-            for k in range(3): rows.append(["d%d"%k,"Héros",Lines.DEPART[k]])
+            for k in range(3): rows.append(["d%d"%k,"John",Lines.DEPART[k]])
     old_camera=get_viewport().get_camera_3d()
     old_mouse=Input.mouse_mode
     Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -256,7 +256,7 @@ func _speak() -> void:
         voiced=true
         mute_button.text="Sous-titres"
         return
-    var role:=2 if current_key.begins_with("a_") else (1 if speaker.text=="HÉROS" else 0)
+    var role:=2 if current_key.begins_with("a_") else (1 if speaker.text=="JOHN" else 0)
     var pitch:float=[1.0,.90,1.14][role]
     var voice:String=voices[role%voices.size()]
     _sound_label()

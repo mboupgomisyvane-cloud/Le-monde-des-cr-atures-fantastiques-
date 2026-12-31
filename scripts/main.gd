@@ -660,6 +660,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
 func _spawn_player() -> void:
     player = CharacterBody3D.new()
     player.name = "Joueur"
+    player.set_meta("hero_name","John")
     player.set_script(PLAYER_SCRIPT)
     player.position = spawn_position
     var mesh := MeshInstance3D.new()
@@ -1368,7 +1369,7 @@ func _update_ui() -> void:
         quest_label.text="Monde libéré • explore ou retourne en arrière" if chapter_complete else "Traverse la porte lumineuse"
         target_name="Retour" if chapter_complete and chapter>=PLAYABLE_CHAPTERS else "Portail"
         tint=Color("#78dcff")
-    progress_label.text="NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
+    progress_label.text="JOHN  •  NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
     side_label.text=_side_goal()
     side_label.visible=not side_label.text.is_empty()
     health_label.text="VIE %d / %d"%[player_hp,max_health()]
@@ -1773,7 +1774,7 @@ func _show_completion() -> void:
     v.add_child(title)
     var detail:=_hud_label("Chapitre %d terminé • Niveau %d • %d créatures libérées"%[chapter,hero_level(),rescued.size()],Color.WHITE,23)
     v.add_child(detail)
-    v.add_child(_hud_label("Tu as atteint la porte du chapitre %d. Ce monde reste à construire."%(chapter+1),Color("#d0e7f2"),19))
+    v.add_child(_hud_label("John peut entrer dans le Royaume des Bonbons." if chapter==7 else "Tu as atteint la porte du chapitre %d."%(chapter+1),Color("#d0e7f2"),19))
     var explore:=Button.new()
     explore.text="Continuer à explorer"
     explore.custom_minimum_size.y=54
@@ -1791,10 +1792,10 @@ func _show_completion() -> void:
         _save_progress())
     if chapter==7:
         var preview:=Button.new()
-        preview.text="Découvrir le Royaume des Bonbons (aperçu)"
+        preview.text="Continuer — Chapitre 8"
         preview.custom_minimum_size.y=54
         v.add_child(preview)
-        preview.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
+        preview.pressed.connect(_enter_chapter8)
     var back:=Button.new()
     back.text="Retour à l'accueil"
     back.custom_minimum_size.y=54
@@ -1892,3 +1893,10 @@ func _load_state() -> void:
 
 
 
+
+func _enter_chapter8():
+    var cfg:=ConfigFile.new()
+    cfg.load("user://chapter8_preview.cfg")
+    cfg.set_value("campaign","active",true)
+    cfg.save("user://chapter8_preview.cfg")
+    get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn")

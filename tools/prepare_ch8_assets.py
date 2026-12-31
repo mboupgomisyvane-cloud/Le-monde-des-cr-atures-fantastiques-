@@ -15,5 +15,17 @@ with zipfile.ZipFile(io.BytesIO(packed)) as z:
         data=z.read(name)
         assert len(data)==record['size'] and hashlib.sha256(data).hexdigest()==record['sha256'],name
         (output/name).write_bytes(data)
-assert len(list(output.glob('*.glb')))==25
+assert set(p.name for p in output.glob('*.glb'))-{'CH8-Boss-Original.glb'}=={name for name in manifest if name.endswith('.glb')}
 print('CH8 25 ORIGINAL GLB / MANIFEST VERIFIED')
+
+# Separate verified pack of the supplied boss, decoded losslessly for Godot.
+boss_parts=sorted((ROOT/'tools').glob('ch8-boss.part-*'))
+assert len(boss_parts)==19
+boss_pack=b''.join(p.read_bytes() for p in boss_parts)
+assert hashlib.sha256(boss_pack).hexdigest()=='c72abfc05f57138d5b5daf72ac371a6fcb1bb6f2a9fbde7ac69151f72d86e748'
+with zipfile.ZipFile(io.BytesIO(boss_pack)) as z:
+    assert z.namelist()==['CH8-Boss-Original.glb']
+    boss=z.read('CH8-Boss-Original.glb')
+    assert len(boss)==16020960 and hashlib.sha256(boss).hexdigest()=='ce23429c8c69cf6338adb60976a571ef8d0b9604d5b12e84edba40db98700c3c'
+    (output/'CH8-Boss-Original.glb').write_bytes(boss)
+print('CH8 ORIGINAL BOSS / 76 ANIMATIONS / VERIFIED')

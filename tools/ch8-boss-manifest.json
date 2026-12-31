@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Boss du Royaume des Bonbons",
+    "id": "CH8-Boss-Original",
+    "description": "Boss fourni par Cheikh.",
+    "source": "boss du chapitre 8 anime.glb",
+    "output": "CH8-Boss-Original.glb",
+    "source_bytes": 11452372,
+    "output_bytes": 16020960,
+    "source_sha256": "3178b6575d14d5b0993c2414bcc9151791480737075f5813a5efd9cff7cc4f17",
+    "output_sha256": "ce23429c8c69cf6338adb60976a571ef8d0b9604d5b12e84edba40db98700c3c",
+    "vertices": 111936,
+    "triangles": 206944,
+    "bones": 33,
+    "animations": 76,
+    "texture": "PNG 4096×2048 (octets identiques)",
+    "decoded_views": 1080,
+    "dedup_bytes": 310280,
+    "weight_max_error": 5.960464477539063e-8,
+    "checks": "buffers exacts; indices; poids; attributs; clips"
+  }
+]

@@ -34,4 +34,19 @@ func _test():
         assert(changed>30,"Blank render")
         assert(img.save_png(dir+"/royaume-%d.png"%(i+1))==OK)
     print("CH8 VISUAL PASS 3 FRAMES")
+    s.player.position=Vector3(2,.1,-39)
+    for g in s.guards:
+        s.defeated.append(g.id)
+        s.freed.append(g.id)
+        g.body.hide()
+    s.boss.set_unlocked(true)
+    s._refresh_quest()
+    s._say("John, affronte le boss au château !")
+    camera.position=Vector3(5,3.8,-33)
+    camera.look_at(Vector3(0,1.6,-44))
+    for frame in range(6):await process_frame
+    await RenderingServer.frame_post_draw
+    var battle:=root.get_texture().get_image()
+    assert(battle.save_png(dir+"/john-boss.png")==OK)
+    print("CH8 VISUAL BOSS PASS")
     quit()

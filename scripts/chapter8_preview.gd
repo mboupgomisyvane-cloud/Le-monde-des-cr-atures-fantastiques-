@@ -1,5 +1,5 @@
 extends Node3D
-## The chapter 8 preview is separate from the main save until Yvane chooses its boss.
+## Chapter 8 campaign episode; legacy save filename retained.
 const Models=preload("res://scripts/model_assets.gd")
 const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
 const Quality=preload("res://scripts/visual_quality.gd")
@@ -8,6 +8,7 @@ const Player=preload("res://scripts/player.gd")
 const Controls=preload("res://scripts/touch_controls.gd")
 const Creature=preload("res://scripts/ch8_creature.gd")
 const Quest=preload("res://scripts/ch8_quest.gd")
+const Boss=preload("res://scripts/ch8_boss.gd")
 const Profiles=preload("res://scripts/ch8_profiles.gd")
 const ASSETS="res://assets/ch8/"
 const SAVE="user://chapter8_preview.cfg"
@@ -33,6 +34,17 @@ var attack_timer:=0.0
 var life:=5
 var life_label: Label
 var save_timer:=0.0
+var boss:CharacterBody3D
+var boss_defeated:=false
+var chapter_complete:=false
+var campaign_active:=false
+var portal:Node3D
+var portal_ring:MeshInstance3D
+var boss_label:Label
+var boss_bar:ProgressBar
+var completion_layer:CanvasLayer
+var hurt_cooldown:=0.0
+var saved_position:=Vector3.INF
 
 func _ready() -> void:
     world=Node3D.new()
@@ -44,7 +56,13 @@ func _ready() -> void:
     _make_player()
     _make_creatures()
     _make_candies()
+    _make_boss()
+    _make_portal()
     _make_ui()
+    if saved_position.is_finite() and absf(saved_position.x)<47 and absf(saved_position.z)<74:
+        player.position=saved_position
+    if chapter_complete:_say("John a terminé ce chapitre. Tu peux encore explorer.")
+    elif boss_defeated:_say("John, franchis le portail du château !")
     quest.changed.connect(_quest_changed)
     _refresh_quest()
 
@@ -169,6 +187,7 @@ func _make_world() -> void:
 func _make_player() -> void:
     player=CharacterBody3D.new()
     player.name="Joueur"
+    player.set_meta("hero_name","John")
     player.set_script(Player)
     player.position=Vector3(0,.15,67)
     add_child(player)
@@ -271,13 +290,8 @@ func _guard_tick(delta:float) -> void:
             if diff.length()>1.75:dir=diff.normalized();clip="walk"
             elif g.timer<=0:
                 g.timer=1.8
-                life=maxi(0,life-1)
                 clip="attack"
-                if life==0:
-                    life=5
-                    player.position=Vector3(0,.15,67)
-                    player.velocity=Vector3.ZERO
-                    _say("Tu as repris des forces à l’entrée du royaume.")
+                _damage_player()
         elif home.length()>.65:dir=home.normalized();clip="walk"
         body.velocity.x=dir.x*2.15
         body.velocity.z=dir.z*2.15
@@ -345,6 +359,17 @@ func _make_ui() -> void:
     column.add_child(status_label)
     objective_label=Label.new()
     column.add_child(objective_label)
+    boss_label=Label.new()
+    column.add_child(boss_label)
+    boss_bar=ProgressBar.new()
+    boss_bar.max_value=Boss.MAX_HP
+    boss_bar.show_percentage=false
+    boss_bar.custom_minimum_size.y=12
+    var fill:=StyleBoxFlat.new()
+    fill.bg_color=Color("#ef5a5a")
+    fill.set_corner_radius_all(6)
+    boss_bar.add_theme_stylebox_override("fill",fill)
+    column.add_child(boss_bar)
     message_label=Label.new()
     message_label.add_theme_font_size_override("font_size",17)
     column.add_child(message_label)
@@ -363,14 +388,20 @@ func _make_ui() -> void:
         add_child(touch)
         mobile_controls=Controls.new()
         touch.add_child(mobile_controls)
-    _say("Libère les cinq créatures et aide le pâtissier.")
+    _say("John, libère les cinq créatures et aide le pâtissier.")
 
 func _refresh_quest() -> void:
     if status_label==null: return
-    life_label.text="Créatures libérées : %d / 5   •   Vie : %d / 5"%[freed.size(),life]
+    life_label.text="JOHN  •  Créatures : %d / 5   •   Vie : %d / 5"%[freed.size(),life]
     status_label.text="Mission secondaire : %d / 3 bonbons"%quest.collected.size()
     if quest.state=="completed":status_label.text="✓ Mission des trois bonbons accomplie"
     elif quest.state=="available":status_label.text="Parle au pâtissier magique"
+    if is_instance_valid(boss):
+        boss_label.text="Boss du royaume • %d / %d PV • Phase %d"%[boss.hp,Boss.MAX_HP,boss.phase]
+        boss_bar.value=boss.hp
+        boss_label.visible=boss.unlocked and not boss_defeated
+        boss_bar.visible=boss_label.visible
+
 
 func _quest_changed(_count:int,_state:String) -> void:
     _refresh_quest()
@@ -389,6 +420,9 @@ func _on_actor(id:String) -> void:
         for a in actors:
             if a.name==id:a.profile.speed=float(a.get_meta("original_speed"))
         _say(str(Profiles.ITEMS[id].nom)+" libéré !")
+        if freed.size()==5 and not boss_defeated:
+            boss.set_unlocked(true)
+            _say("John, les cinq créatures sont libres ! Affronte le boss au château.")
         _save_quest()
         _refresh_quest()
 
@@ -402,12 +436,16 @@ func _nearest() -> Node3D:
         if not c.visible:continue
         var d:float=player.global_position.distance_to(c.global_position)
         if d<distance:found=c;distance=d
+    if boss_defeated and not chapter_complete and portal.global_position.distance_to(player.global_position)<distance:
+        found=portal
     return found
 
 func interact() -> void:
     var n:=_nearest()
     if n==null:return
-    if n.has_meta("candy"):
+    if n==portal:
+        _complete_chapter()
+    elif n.has_meta("candy"):
         var id:String=n.get_meta("candy")
         if quest.collect(id):
             n.hide()
@@ -418,6 +456,11 @@ func interact() -> void:
 func attack() -> void:
     if attack_timer>0:return
     attack_timer=.65
+    if boss.in_range(player.global_position):
+        player.play_attack(boss.global_position)
+        boss.receive_hit()
+        _refresh_quest()
+        return
     var g:=_near_guard()
     if g.is_empty():
         player.play_attack(player.global_position+player.camera_basis()*Vector3.FORWARD*2.0)
@@ -433,30 +476,30 @@ func attack() -> void:
         _say("Gardien : %d PV"%int(g.hp))
 
 func _physics_process(delta:float) -> void:
-    if is_instance_valid(player):_guard_tick(delta)
+    if is_instance_valid(player) and completion_layer==null:
+        hurt_cooldown=maxf(0,hurt_cooldown-delta)
+        _guard_tick(delta)
+        boss.tick(delta,player)
 
 func _process(delta:float) -> void:
-    if not is_instance_valid(player):return
+    if not is_instance_valid(player) or completion_layer!=null:return
+    if Input.is_action_just_pressed("interact"):interact()
+    if Input.is_action_just_pressed("attack"):attack()
     attack_timer=maxf(0,attack_timer-delta)
     _refresh_quest()
     target=_nearest()
     if mobile_controls!=null:
-        mobile_controls.set_interaction("ATTRAPER" if target!=null and target.has_meta("candy") else "PARLER",target!=null)
-        mobile_controls.set_attack_ready(not _near_guard().is_empty() and attack_timer<=0)
+        mobile_controls.set_interaction("PORTAIL" if target==portal else ("ATTRAPER" if target!=null and target.has_meta("candy") else "PARLER"),target!=null)
+        mobile_controls.set_attack_ready((boss.in_range(player.global_position) or not _near_guard().is_empty()) and attack_timer<=0)
         if mobile_controls.consume_interact():interact()
         if mobile_controls.consume_attack():attack()
     if target!=null:objective_label.text="À proximité : "+str(target.get_meta("title"))
     else:
-        var goal:Node3D=actors[-1] if not actors.is_empty() else null
-        if quest.state=="active" and quest.collected.size()<3:
-            var nearest:=INF
-            for c in candy_nodes.values():
-                if c.visible:
-                    var d:float=player.position.distance_to(c.position)
-                    if d<nearest:nearest=d;goal=c
-        if goal!=null:objective_label.text="Objectif : %s · %d m"%[str(goal.get_meta("title")),roundi(player.position.distance_to(goal.position))]
+        var goal:=_main_objective()
+        if goal!=null:objective_label.text="Objectif : %s · %d m"%[str(goal.get_meta("title","Boss du royaume")),roundi(player.position.distance_to(goal.position))]
+        elif chapter_complete:objective_label.text="Chapitre terminé — exploration libre"
     notice_time=maxf(0,notice_time-delta)
-    if notice_time==0.0 and message_label!=null:message_label.text="Aperçu • boss non disponible"
+    if notice_time==0.0 and message_label!=null:message_label.text="Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons."
     save_timer+=delta
     if save_timer>12.0:save_timer=0;_save_quest()
 
@@ -465,6 +508,10 @@ func _save_quest() -> void:
     cfg.set_value("quest","data",quest.save_data())
     cfg.set_value("rescue","freed",freed)
     cfg.set_value("rescue","defeated",defeated)
+    cfg.set_value("boss","defeated",boss_defeated)
+    cfg.set_value("chapter","completed",chapter_complete)
+    cfg.set_value("campaign","active",campaign_active)
+    if is_instance_valid(player):cfg.set_value("john","position",player.position)
     cfg.save(SAVE)
 
 func _load_quest() -> void:
@@ -473,7 +520,132 @@ func _load_quest() -> void:
         quest.load_data(cfg.get_value("quest","data",{}))
         freed.assign(cfg.get_value("rescue","freed",[]))
         defeated.assign(cfg.get_value("rescue","defeated",[]))
+        boss_defeated=bool(cfg.get_value("boss","defeated",false))
+        chapter_complete=boss_defeated and bool(cfg.get_value("chapter","completed",false))
+        campaign_active=bool(cfg.get_value("campaign","active",false))
+        saved_position=cfg.get_value("john","position",Vector3.INF)
 
 func _leave() -> void:
     _save_quest()
     get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+func _make_boss():
+    boss=Boss.new()
+    boss.name="BossChapitre8"
+    add_child(boss)
+    boss.set_meta("title","Boss du royaume")
+    boss.set_unlocked(freed.size()==5)
+    boss.restore(boss_defeated)
+    boss.damage_player.connect(_damage_player)
+    boss.conquered.connect(_boss_won)
+
+func _make_portal():
+    portal=Node3D.new()
+    portal.name="PortailChapitre9"
+    world.add_child(portal)
+    portal.position=Vector3(6,0,-49)
+    portal.set_meta("title","Portail du chapitre 9")
+    portal_ring=MeshInstance3D.new()
+    var ring:=TorusMesh.new()
+    ring.inner_radius=1.12
+    ring.outer_radius=1.5
+    portal_ring.mesh=ring
+    portal_ring.rotation.x=PI/2
+    portal_ring.position.y=1.55
+    var mat:=StandardMaterial3D.new()
+    mat.albedo_color=Color("#77e9ed")
+    mat.metallic=.55
+    mat.roughness=.25
+    mat.emission_enabled=true
+    mat.emission=Color("#45abef")
+    portal_ring.material_override=mat
+    portal.add_child(portal_ring)
+    _nameplate(portal,"Portail du chapitre 9",3.25)
+    portal.visible=boss_defeated
+
+func _damage_player():
+    if hurt_cooldown>0 or chapter_complete:return
+    hurt_cooldown=.85
+    life=maxi(0,life-1)
+    if life==0:
+        life=5
+        player.position=Vector3(0,.15,67)
+        player.velocity=Vector3.ZERO
+        if is_instance_valid(boss):boss.reset_fight()
+        _say("John a repris des forces à l’entrée. Les créatures libérées restent sauvées.")
+        _save_quest()
+
+func _boss_won():
+    boss_defeated=true
+    portal.show()
+    _say("John a vaincu le boss ! Le portail du chapitre 9 est ouvert.")
+    _save_quest()
+
+func _main_objective()->Node3D:
+    if chapter_complete:return null
+    if boss_defeated:return portal
+    if freed.size()==5:return boss
+    var best:Node3D
+    var distance:=INF
+    for g in guards:
+        if g.hp<=0 or not is_instance_valid(g.body):continue
+        var d:float=g.body.position.distance_to(player.position)
+        if d<distance:best=g.body;distance=d
+    for a in actors:
+        if str(a.name) not in defeated or str(a.name) in freed:continue
+        var d:float=a.position.distance_to(player.position)
+        if d<distance:best=a;distance=d
+    return best
+
+func _complete_chapter():
+    if not boss_defeated or chapter_complete:return
+    chapter_complete=true
+    _save_quest()
+    player.velocity=Vector3.ZERO
+    player.set_physics_process(false)
+    player.set_process_unhandled_input(false)
+    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+    if is_instance_valid(mobile_controls):mobile_controls.hide();mobile_controls.clear_all()
+    completion_layer=CanvasLayer.new()
+    completion_layer.layer=12
+    add_child(completion_layer)
+    var center:=CenterContainer.new()
+    completion_layer.add_child(center)
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var panel:=PanelContainer.new()
+    var style:=StyleBoxFlat.new()
+    style.bg_color=Color("#301c40f5")
+    style.set_corner_radius_all(18)
+    style.content_margin_left=32
+    style.content_margin_right=32
+    style.content_margin_top=24
+    style.content_margin_bottom=24
+    panel.add_theme_stylebox_override("panel",style)
+    center.add_child(panel)
+    var column:=VBoxContainer.new()
+    column.add_theme_constant_override("separation",16)
+    panel.add_child(column)
+    var title:=Label.new()
+    title.text="CHAPITRE 8 TERMINÉ"
+    title.add_theme_font_size_override("font_size",32)
+    column.add_child(title)
+    var detail:=Label.new()
+    detail.text="John a libéré les cinq créatures et vaincu le boss.
+Chapitre 9 : à venir."
+    column.add_child(detail)
+    var explore:=Button.new()
+    explore.text="Continuer à explorer"
+    explore.custom_minimum_size.y=52
+    column.add_child(explore)
+    explore.pressed.connect(func():
+        completion_layer.queue_free()
+        completion_layer=null
+        player.set_physics_process(true)
+        player.set_process_unhandled_input(true)
+        if is_instance_valid(mobile_controls):mobile_controls.show()
+        else:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED)
+    var back:=Button.new()
+    back.text="Retour à l’accueil"
+    back.custom_minimum_size.y=52
+    column.add_child(back)
+    back.pressed.connect(_leave)
