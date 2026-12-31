@@ -150,3 +150,7 @@ Pose du héros sur le sol devant le portail et caméra depuis le côté accessib
 ### Version 1.6.4 — Héros Yvane V4 et prologue
 
 Le GLB original Hero-Yvane-V4-Open3D.glb remplace le héros des sept chapitres et de leurs cinématiques. Les clips natifs, dont les variantes de repos, la course et les poses équestres, restent pilotés par les commandes du jeu. Le nouveau prologue de Yvane est lancé uniquement pour une nouvelle partie ; Continuer préserve les sauvegardes. Sous-titres français et synthèse vocale si disponible. La clé permanente, le package Android et la mise à jour automatique restent inchangés.
+
+### Version 1.6.5 — Royaume des Bonbons (aperçu jouable)
+
+Les cinq créatures animées et le pâtissier originaux de Yvane, trois bonbons et seize décors sont intégrés dans une carte jouable accessible dans le menu et au terme du chapitre 7. Le héros V4 utilise les contrôles existants. Cinq gardiens humains réutilisent le GLB déjà intégré au jeu ; la libération des créatures et la mission secondaire ont une sauvegarde indépendante. La mission des trois bonbons a une sauvegarde indépendante ; le boss du chapitre et le passage au monde 9 restent à définir. Aucun progrès des chapitres 1 à 7 n’est modifié.

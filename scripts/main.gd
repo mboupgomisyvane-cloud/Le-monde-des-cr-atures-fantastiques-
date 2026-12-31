@@ -1783,6 +1783,12 @@ func _show_completion() -> void:
         player.velocity=Vector3.ZERO
         prev_z=player.position.z
         _save_progress())
+    if chapter==7:
+        var preview:=Button.new()
+        preview.text="Découvrir le Royaume des Bonbons (aperçu)"
+        preview.custom_minimum_size.y=54
+        v.add_child(preview)
+        preview.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
     var back:=Button.new()
     back.text="Retour à l'accueil"
     back.custom_minimum_size.y=54
@@ -1876,6 +1882,7 @@ func _load_state() -> void:
             highest_chapter=maxi(highest_chapter,chapter)
             _restore_chapter(chapter)
             saved_position=_arrival(chapter,false)
+
 
 
 

@@ -27,6 +27,12 @@ func _ready() -> void:
     bg.content_margin_right = 4
     version.add_theme_stylebox_override("normal", bg)
     add_child(version)
+    var bonus:=Button.new()
+    bonus.text="Chapitre 8 – aperçu"
+    bonus.position=Vector2(16,90)
+    bonus.custom_minimum_size=Vector2(240,48)
+    bonus.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
+    add_child(bonus)
     Updater.update_available.connect(_show_update)
     if Updater.available_url != "":
         _show_update()

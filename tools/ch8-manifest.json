@@ -1,0 +1,126 @@
+{
+  "CH8-Arbres-Sucettes.glb": {
+    "sha256": "adbb4f22364680e896b9e69e1298b78b228d7b68a572e28136d9d6070eec9f61",
+    "size": 440716
+  },
+  "CH8-Bonbon-Magique-Etoile.glb": {
+    "sha256": "23e74d6bf10ed1c408e810587a75d0c8139ec5b880a9180e1c25d9aeaba8bd61",
+    "size": 20564
+  },
+  "CH8-Bonbon-Magique-Rubis.glb": {
+    "sha256": "d78a5da192d0159f9b8b6add227fa524b961f8d7f9c482a02498f2a490173be0",
+    "size": 156028
+  },
+  "CH8-Bonbon-Magique-Saphir.glb": {
+    "sha256": "483ba363c0d973aeafeca29bae50fe051db8b97e1bcc399a73658cd91cf13cbf",
+    "size": 96944
+  },
+  "CH8-Cascade-Caramel-Vivant.glb": {
+    "sha256": "33e4e1f5da26707e1dc08dd838f9f7ea5527244aff2460c154f9fe6120559173",
+    "size": 127660
+  },
+  "CH8-Chateau-Bonbons.glb": {
+    "sha256": "e2cbf14b77a5038522c9b887529ce5a597c801e34afb36c4114ed3bd187afa16",
+    "size": 1236216
+  },
+  "CH8-Cloture-Guimauve-Vivant.glb": {
+    "sha256": "2a26298a72df8c147807af8eca22f0f98e50fdc4eb9553aefe9c67469f363e99",
+    "size": 201476
+  },
+  "CH8-Coffre-Chocolat-Vivant.glb": {
+    "sha256": "3ffd9525ba8dc47ebd7f3a949962688c5b2bdbd5ecdde66c91a15c043d2212cf",
+    "size": 74628
+  },
+  "CH8-Fleurs-Dragées-Vivant.glb": {
+    "sha256": "a85d09f5a1b61b1da9338664c47df605aaf94d35cf56855a5d49f85d0b58208c",
+    "size": 538288
+  },
+  "CH8-Fontaine-Gateau-Vivant.glb": {
+    "sha256": "9a90bc41aae8243b5b6931e0141f14cb28f55550cabca2f5c976f6fc86c91933",
+    "size": 132920
+  },
+  "CH8-Kiosque-Caramel-Vivant.glb": {
+    "sha256": "bc1e132ebb63682f634813cad7b8c23ac2d0fd8cc5d6cdd7bde64f4455f8f2e1",
+    "size": 371072
+  },
+  "CH8-Lampadaire-Menthe-Vivant.glb": {
+    "sha256": "800ec0a566b5e7f9f6722b1370abf38b91f0206e3eb03dd68ae9232855358acc",
+    "size": 173780
+  },
+  "CH8-Maison-Pain-Epices.glb": {
+    "sha256": "ac75ebe9ef1367b1193c824fada8cf9c43e5d505100b1d2f4e6c856b192a91ce",
+    "size": 514084
+  },
+  "CH8-Manege-Biscuit-Vivant.glb": {
+    "sha256": "20d0082ab95792c7446888d25e23d79b1f01acf05043e04ba3255013d4f596c9",
+    "size": 231600
+  },
+  "CH8-Montagnes-Bonbons.glb": {
+    "sha256": "81e28ee1f97f661bc3401d961cfb2431689fb94ea0062f00503e1058525b9a3f",
+    "size": 389972
+  },
+  "CH8-Moulin-Caramel-Vivant.glb": {
+    "sha256": "177a2d98f312e53f978678e85dd2d075ac18204f7f55a6d50bb8220ee7a898a2",
+    "size": 59804
+  },
+  "CH8-Nuages-Barbe-a-Papa.glb": {
+    "sha256": "2011759b7154cf0da8b9492e68a854f4f57409a2c2fd55904528b4b6e5297766",
+    "size": 485792
+  },
+  "CH8-Pont-Reglisse.glb": {
+    "sha256": "286472dc0ef70555dcf1002074a32e17322c94f7431a3c4c17360b0dacace582",
+    "size": 499312
+  },
+  "CH8-Riviere-Chocolat.glb": {
+    "sha256": "11a240d7bc3adf85c22a3209efa3964ab4fd87ac24c2bcb8039847fde9520be2",
+    "size": 245916
+  },
+  "dragon_fraise.glb": {
+    "sha256": "da1a6fb0f03efe6db2fb3a3d3bb48484dd7e41f2c5df36bb89943fa442da4d59",
+    "size": 16970952
+  },
+  "dragon_fraise.json": {
+    "sha256": "dc454f0f77bd58d2d295dcbe0d1f74b54e458c7ffcf187380e530ef27377d45b",
+    "size": 809
+  },
+  "lapin_guimauve.glb": {
+    "sha256": "5dda6b6f24ffc93bc5429584891e856e36ba9fa708ad04014988dd5bf854423e",
+    "size": 14590576
+  },
+  "lapin_guimauve.json": {
+    "sha256": "578a1fc6fa587c5d412577c94044ddcc7d4ca9a862411f7e392df39c19988dbb",
+    "size": 804
+  },
+  "papillon_sucette.glb": {
+    "sha256": "933f694306bb582ba519fb2d08d5055b3b95098ed299ff2bca6c16e299d6b10b",
+    "size": 16001400
+  },
+  "papillon_sucette.json": {
+    "sha256": "ac4b341a66e52cd7ff9beae8392b21fee1c33e152b2cb594fc85457770a4f62d",
+    "size": 808
+  },
+  "patissier_magique.glb": {
+    "sha256": "22451ec397f425e96b802363b9f1a051e4b0f8fd5bcdf8a2bbef4e4b89ea4e6b",
+    "size": 17235560
+  },
+  "patissier_magique.json": {
+    "sha256": "f3be9af5a33dc2499627a17a63ea11759926011f607aaf51f2956a3cc5f39013",
+    "size": 982
+  },
+  "serpent_reglisse.glb": {
+    "sha256": "98acf7142abd3a62ba9b7491dd9c4212fb824a44aa5de7dbdd391f3a1bd9dbc2",
+    "size": 15622192
+  },
+  "serpent_reglisse.json": {
+    "sha256": "1470987be934e1d09a97d4a1e4c48a21a73e9d61fb3e66ad7a4361f1a75efe24",
+    "size": 816
+  },
+  "tortue_chocolat.glb": {
+    "sha256": "58cb192f5d693abefd48a93f7e84efa70de9fbad1d457d449fe2fd7e668f25f0",
+    "size": 17765512
+  },
+  "tortue_chocolat.json": {
+    "sha256": "ab4f8654caaa69a917e5d57a0ec8db5b6bc5636ff447695a08a18d6d5b834ad8",
+    "size": 823
+  }
+}
