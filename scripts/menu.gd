@@ -28,9 +28,24 @@ func _ready() -> void:
     version.add_theme_stylebox_override("normal", bg)
     add_child(version)
     var bonus:=Button.new()
-    bonus.text="Chapitre 8 — Royaume des Bonbons"
-    bonus.position=Vector2(16,90)
-    bonus.custom_minimum_size=Vector2(240,48)
+    bonus.name="Chapter8Direct"
+    bonus.text="CHAPITRE 8\nRoyaume des Bonbons"
+    bonus.position=Vector2(24,92)
+    bonus.custom_minimum_size=Vector2(285,84)
+    bonus.add_theme_font_size_override("font_size",23)
+    var candy_style:=StyleBoxFlat.new()
+    candy_style.bg_color=Color("#632b51")
+    candy_style.border_color=Color("#ffd99f")
+    candy_style.set_border_width_all(3)
+    candy_style.set_corner_radius_all(15)
+    candy_style.content_margin_left=15
+    candy_style.content_margin_right=15
+    bonus.add_theme_stylebox_override("normal",candy_style)
+    var candy_focus:=candy_style.duplicate() as StyleBoxFlat
+    candy_focus.bg_color=Color("#93436c")
+    bonus.add_theme_stylebox_override("hover",candy_focus)
+    bonus.add_theme_stylebox_override("pressed",candy_focus)
+    bonus.add_theme_stylebox_override("focus",candy_focus)
     bonus.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/chapter8_preview.tscn"))
     add_child(bonus)
     Updater.update_available.connect(_show_update)
