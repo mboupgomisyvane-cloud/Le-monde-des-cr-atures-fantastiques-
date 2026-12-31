@@ -15,11 +15,14 @@ func configure(new_wheels: Array[Node3D], shape: CollisionShape3D) -> void:
 
 func set_occupied(value: bool) -> void:
     occupied = value
-    var marker: Label3D = get_meta("label",null)
+    var marker: Label3D = get_meta("label") if has_meta("label") else null
     if is_instance_valid(marker): marker.visible = not value
     if not value:
         speed = 0.0
         velocity = Vector3.ZERO
+        steering=0.0
+        var steering_wheel:Node3D=get_meta("steering_visual") if has_meta("steering_visual") else null
+        if is_instance_valid(steering_wheel): steering_wheel.rotation.y=0.0
 
 func drive(input: Vector2, brake: bool, boost: bool, delta: float) -> void:
     var throttle := -input.y
@@ -27,6 +30,8 @@ func drive(input: Vector2, brake: bool, boost: bool, delta: float) -> void:
     var rate := 25.0 if brake else (8.5 if absf(throttle)>.05 else 7.0)
     speed = move_toward(speed, 0.0 if brake else target, rate * delta)
     steering = move_toward(steering,input.x,delta*5.0)
+    var steering_wheel:Node3D=get_meta("steering_visual") if has_meta("steering_visual") else null
+    if is_instance_valid(steering_wheel): steering_wheel.rotation.y=-steering*1.22
     if absf(speed)>.12:
         var new_yaw := rotation.y - steering * clampf(absf(speed)/3.0,.22,1.0) * (1.25 if absf(speed)<9 else .85) * signf(speed) * delta
         # Reject a turn that would rotate the collision box into a wall or car.

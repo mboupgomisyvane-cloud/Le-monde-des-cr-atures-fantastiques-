@@ -408,12 +408,15 @@ func interact():
     elif node==return_portal:_back()
     elif node.has_meta("shard"):
         if quest.collect(node.get_meta("shard")):
+            player.play_interaction("pickup",node.global_position)
             node.hide()
             world.release(node.position)
             _say(str(node.get_meta("title"))+" récupéré !")
             _save_quest()
         else:_say("Parle d’abord à Maître Sélian, à l’entrée du sanctuaire.")
-    else:node.interact()
+    else:
+        player.play_interaction("talk",node.global_position)
+        node.interact()
 
 func attack() -> void:
     if attack_timer>0 or film.active or leaving:return
@@ -451,7 +454,7 @@ func _process(delta:float):
     interaction_timer=maxf(0,interaction_timer-delta)
     if mobile_controls!=null:
         if mobile_controls.consume_interact():interact()
-        if mobile_controls.consume_attack():attack()
+        if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_timer<=0.0):attack()
     if leaving or film.active:return
     # Le gorille et la panthère sont des GLB sans ossature. Respiration
     # légère du volume, sans leur attribuer les clips d’un autre animal.

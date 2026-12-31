@@ -1487,6 +1487,7 @@ func interact() -> void:
             if rescue_count()==5 and not boss_defeated:
                 _say("Les cinq créatures sont libres ! Le gardien est accessible.",4.0)
         "npc":
+            player.play_interaction("talk",n.global_position)
             if chapter==3:
                 var ghost_ap:=Models.animation_player(npc)
                 if ghost_ap!=null:
@@ -1557,6 +1558,7 @@ func interact() -> void:
                 return
             var id:=int(n.get_meta("pickup_id"))
             if id in collected: return
+            player.play_interaction("pickup" if chapter in [1,5,7] else "reach",n.global_position)
             collected.append(id)
             mushrooms_found=collected.size()
             if chapter==7:
@@ -1576,6 +1578,7 @@ func interact() -> void:
             _release_crab()
             _say("Crabe libéré ! Mission secondaire accomplie."+_award_side_reward(100))
         "city_object":
+            player.play_interaction("use" if n.has_meta("magic_light") else "inspect",n.global_position)
             if n.has_meta("magic_light"):
                 var magic: OmniLight3D=n.get_meta("magic_light")
                 magic.visible=not magic.visible

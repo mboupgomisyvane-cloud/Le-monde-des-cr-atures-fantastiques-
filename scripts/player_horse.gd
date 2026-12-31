@@ -39,10 +39,16 @@ func configure() -> void:
     collision.position.y=box.size.y*.5+.05
     add_child(collision)
     horse_collision=collision
+    for hand in ["L","R"]:
+        var grip:=Marker3D.new()
+        grip.name="Rein_"+hand
+        grip.position=Vector3(-.21 if hand=="L" else .21,saddle_height+.28,saddle_offset-.32)
+        add_child(grip)
+        set_meta("hand_target_"+hand,grip)
     _animate_mount(false)
 func set_occupied(value: bool) -> void:
     occupied=value
-    var marker: Label3D=get_meta("label",null)
+    var marker: Label3D=get_meta("label") if has_meta("label") else null
     if is_instance_valid(marker): marker.visible=not value
     if not value:
         speed=0.0
@@ -75,7 +81,10 @@ func _animate_mount(boost: bool) -> void:
     if anim==null: return
     var want: Array=["idle","repos","stand","rest"]
     if absf(speed)>.25:
-        want=["gallop","galop","canter","sprint","run","course","trot","walk","marche"] if boost and speed>5.0 else ["walk","marche","trot","gallop","run"]
+        if absf(speed)>7.0 or (boost and speed>5.0):
+            want=["gallop","galop","canter","sprint","run","course","trot","walk","marche"]
+        elif absf(speed)>3.3: want=["trot","trotter","walk","marche","run"]
+        else: want=["walk","marche","trot","gallop","run"]
     Models.play_preferred(anim,want)
     if anim.current_animation!="":
         anim.get_animation(anim.current_animation).loop_mode=Animation.LOOP_LINEAR

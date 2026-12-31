@@ -547,10 +547,13 @@ func interact() -> void:
     elif n.has_meta("candy"):
         var id:String=n.get_meta("candy")
         if quest.collect(id):
+            player.play_interaction("pickup",n.global_position)
             n.hide()
             _say(str(n.get_meta("title"))+" récupéré !")
         elif quest.state=="available":_say("Parle d’abord au pâtissier.")
-    else:n.interact()
+    else:
+        player.play_interaction("talk",n.global_position)
+        n.interact()
 
 func attack() -> void:
     if leaving or film.active or departure_active:return
@@ -595,7 +598,7 @@ func _process(delta:float) -> void:
         mobile_controls.set_interaction("PORTAIL" if target==portal or target==return_portal else ("ATTRAPER" if target!=null and target.has_meta("candy") else "PARLER"),target!=null)
         mobile_controls.set_attack_ready((boss.in_range(player.global_position) or not _near_guard().is_empty()) and attack_timer<=0)
         if mobile_controls.consume_interact():interact()
-        if mobile_controls.consume_attack():attack()
+        if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_timer<=0.0):attack()
     if film.active or leaving or departure_active:return
     if target!=null:objective_label.text="À proximité : "+str(target.get_meta("title"))
     else:

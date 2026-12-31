@@ -141,6 +141,9 @@ jobs:
           XDG_DATA_HOME=/tmp/creatures-hero-v4 timeout 120 godot --headless --path . --script res://tests/hero_v4.gd 2>&1 | tee /tmp/hero-v4.log
           grep -q 'HERO V4 / 57 BONES / ANIMATIONS / PROLOGUE PASS' /tmp/hero-v4.log
           if grep -q 'SCRIPT ERROR' /tmp/hero-v4.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-hero-motion timeout 120 godot --headless --path . --script res://tests/hero_motion.gd 2>&1 | tee /tmp/hero-motion.log
+          grep -q 'HERO MOTION PASS / SIX STRIKES / SIX IDLES / PICKUP / SEATED DRIVER / DISMOUNT' /tmp/hero-motion.log
+          if grep -Eq 'SCRIPT ERROR|^ERROR:' /tmp/hero-motion.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-films timeout 240 godot --headless --path . --script res://tests/cinematics.gd 2>&1 | tee /tmp/cinema-test.log
           grep -q 'CINEMATICS CATALOGUE PASS 7 CHAPTERS / 35 UNIQUE REPLIES' /tmp/cinema-test.log
           grep -q 'CINEMATICS AUTOPLAY PASS INTRO / RESCUE / OUTRO' /tmp/cinema-test.log
@@ -317,6 +320,21 @@ jobs:
           path: |
             build/Le-Monde-des-Creatures-Fantastiques-*.apk
             build/Le-Monde-des-Creatures-Fantastiques-*.apk.sha256
+          if-no-files-found: error
+      - name: Render hero-motion proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/hero-motion-qa
+          HERO_MOTION_CAPTURE=/tmp/hero-motion-qa XDG_DATA_HOME=/tmp/creatures-render-hero-motion LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x720x24 -nolisten tcp' timeout 120 godot --path . --rendering-method gl_compatibility --resolution 960x540 --script res://tests/visual_hero_motion.gd 2>&1 | tee /tmp/hero-motion-visual.log
+          grep -q 'HERO MOTION VISUAL CAPTURE PASS 9 FRAMES' /tmp/hero-motion-visual.log
+          if grep -q 'SCRIPT ERROR' /tmp/hero-motion-visual.log; then exit 1; fi
+          test "$(find /tmp/hero-motion-qa -name '*.png' | wc -l)" -eq 9
+      - name: Upload hero-motion visual proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: hero-motion-180
+          path: /tmp/hero-motion-qa/*.png
           if-no-files-found: error
       - name: Include three kingdom views
         uses: actions/upload-artifact@v4
@@ -835,6 +853,7 @@ jobs:
           name: Le Monde des Créatures Fantastiques v${{ env.VERSION }}
           body: |
             APK Android ARM64 signé avec la clé permanente du jeu.
+            Version 1.8.0 — Gameplay du héros : six attaques alternées des bras et jambes, poings articulés, locomotion et transitions adaptées à la vitesse réelle, six gestes de repos, ramassage/interaction, conducteur visible avec volant et prises des mains, montée et descente de véhicule ou cheval. Commandes, progression, sauvegardes et signature Android conservées.
             Version 1.7.0 — Campagne complète de John, chapitres 9 et 10, portail du château, 90 nouvelles répliques françaises, décors animés, prologue et épilogue.
             Version 1.6.5 — Héros Yvane V4 et Royaume des Bonbons : aperçu jouable, 25 GLB originaux, quête des trois bonbons, boss et monde 9 à définir.
             Dans la gare du chapitre 7, rapporte le levier au conducteur. L’Express et le train rouge du quai 2 démarrent en sens opposés. Les quatre autres trains restent garés. La remise du levier est conservée sur les parties existantes.

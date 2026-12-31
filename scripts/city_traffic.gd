@@ -92,6 +92,11 @@ func _make_car(color: Color,index: int,custom_body: CharacterBody3D=null) -> Dic
     paint.cull_mode=BaseMaterial3D.CULL_DISABLED
     var glass:=_mat("glass",Color("#203748"),.65,.18)
     glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+    if custom_body!=null:
+        glass=glass.duplicate() as StandardMaterial3D
+        glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+        glass.albedo_color=Color(.20,.36,.45,.28)
+        glass.roughness=.20
     var gold:=_mat("gold",Color("#e1ba76"),.78,.27)
     var rubber:=_mat("rubber",Color("#1b2029"),0,.87)
     var steel:=_mat("chrome",Color("#b7c8ce"),.85,.27)
@@ -113,6 +118,36 @@ func _make_car(color: Color,index: int,custom_body: CharacterBody3D=null) -> Dic
     var crystal:=PrismMesh.new()
     crystal.size=Vector3(.25,.33,.2)
     _mesh(body,crystal,Vector3(0,1.05,-1.96),front)
+    if custom_body!=null:
+        # Cabin contains a real seat and steering wheel; all autonomous cars retain their existing models.
+        _box(body,Vector3(-.36,.87,.27),Vector3(.51,.11,.44),rubber)
+        _box(body,Vector3(-.36,1.12,.51),Vector3(.51,.50,.10),rubber)
+        var column:=CylinderMesh.new()
+        column.top_radius=.034
+        column.bottom_radius=.034
+        column.height=.23
+        _mesh(body,column,Vector3(-.36,1.26,-.22),steel).rotation.x=deg_to_rad(58)
+        var wheel_pivot:=Node3D.new()
+        wheel_pivot.position=Vector3(-.36,1.36,-.07)
+        wheel_pivot.rotation.x=deg_to_rad(62)
+        body.add_child(wheel_pivot)
+        var wheel_ring:=TorusMesh.new()
+        wheel_ring.inner_radius=.13
+        wheel_ring.outer_radius=.18
+        wheel_ring.rings=18
+        wheel_ring.ring_segments=8
+        var wheel_hub:=Node3D.new()
+        wheel_pivot.add_child(wheel_hub)
+        _mesh(wheel_hub,wheel_ring,Vector3.ZERO,rubber)
+        _box(wheel_hub,Vector3.ZERO,Vector3(.29,.035,.038),steel)
+        _box(wheel_hub,Vector3(0,0,.07),Vector3(.04,.035,.15),steel)
+        body.set_meta("steering_visual",wheel_hub)
+        for hand in ["L","R"]:
+            var grip:=Marker3D.new()
+            grip.name="Grip_"+hand
+            grip.position=Vector3(-.15 if hand=="L" else .15,0,0)
+            wheel_hub.add_child(grip)
+            body.set_meta("hand_target_"+hand,grip)
     var wheels:Array[Node3D]=[]
     var tire:=CylinderMesh.new()
     tire.top_radius=.42
