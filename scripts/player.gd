@@ -212,8 +212,13 @@ func _physics_process(delta: float) -> void:
     var wants_crouch: bool = Input.is_action_pressed("crouch") or (is_instance_valid(mobile) and mobile.held("crouch"))
     var wants_sprint: bool = Input.is_action_pressed("sprint") or (is_instance_valid(mobile) and mobile.held("sprint"))
     if is_driving():
-        var brake: bool = wants_crouch or Input.is_action_pressed("jump") or (is_instance_valid(mobile) and mobile.held("jump"))
-        if is_instance_valid(mobile): mobile.consume_jump()
+        var jump_press:bool=Input.is_action_just_pressed("jump")
+        if is_instance_valid(mobile) and mobile.consume_jump():jump_press=true
+        var brake:bool=wants_crouch
+        if is_riding():
+            if jump_press:driving_vehicle.request_jump()
+        else:
+            brake=brake or Input.is_action_pressed("jump") or (is_instance_valid(mobile) and mobile.held("jump"))
         var old_yaw:=driving_vehicle.rotation.y
         driving_vehicle.drive(input_dir,brake,wants_sprint,delta)
         global_position=driving_vehicle.global_position
@@ -380,8 +385,11 @@ func _vehicle_pose(delta: float, input_dir: Vector2) -> void:
         clip=mount_clip
         rate=1.28
     elif riding:
-        # Keep the original three gaits, add responsive rein/torso poses while steering.
-        if motion_ready and turn!="center":
+        # Rise off the saddle and follow the leap without losing grip alignment.
+        if motion_ready and bool(driving_vehicle.jumping):
+            clip=motion.path("ride_jump")
+            rate=1.0
+        elif motion_ready and turn!="center":
             clip=motion.path("ride_"+turn)
             rate=clampf(vehicle_speed/4.0,.55,1.8)
         else:
@@ -390,7 +398,7 @@ func _vehicle_pose(delta: float, input_dir: Vector2) -> void:
     elif motion_ready:
         clip=motion.path("drive_"+turn)
     if not clip.is_empty():
-        if not mounting: anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+        if not mounting: anim.get_animation(clip).loop_mode=Animation.LOOP_NONE if clip.ends_with("/ride_jump") else Animation.LOOP_LINEAR
         _play_clip(clip,.14,rate)
     elif skeleton!=null:
         if not procedural:

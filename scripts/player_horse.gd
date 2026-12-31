@@ -10,6 +10,14 @@ var home:=Vector3.ZERO
 var saddle_height:=1.52
 var saddle_offset:=0.0
 var horse_collision: CollisionShape3D
+const JUMP_IMPULSE:=7.2
+const JUMP_GRAVITY:=13.0
+var jump_buffer:=0.0
+var coyote:=0.0
+var jumping:=false
+var jump_time:=0.0
+var jump_clip:=""
+var land_time:=0.0
 func configure() -> void:
     set_meta("horse_mount",true)
     floor_snap_length=.45
@@ -22,6 +30,11 @@ func configure() -> void:
     set_meta("source_glb",PATH)
     anim=Models.animation_player(model)
     assert(anim!=null,"Original horse must be animated")
+    if anim!=null:
+        for clip in anim.get_animation_list():
+            if String(clip).to_lower().contains("jump") or String(clip).to_lower().contains("saut"):
+                jump_clip=clip
+                break
     var bounds:=Models.mesh_bounds(model)
     saddle_height=bounds.size.y*.70
     var skeletons:=model.find_children("*","Skeleton3D",true,false)
@@ -53,8 +66,32 @@ func set_occupied(value: bool) -> void:
     if not value:
         speed=0.0
         velocity=Vector3.ZERO
+        jumping=false
+        jump_buffer=0.0
+        coyote=0.0
         _animate_mount(false)
+func request_jump()->void:
+    jump_buffer=.16
+
 func drive(input: Vector2,brake: bool,boost: bool,delta: float) -> void:
+    if is_on_floor():
+        coyote=.10
+        if jumping:
+            jumping=false
+            land_time=.14
+    else:coyote=maxf(0,coyote-delta)
+    jump_buffer=maxf(0,jump_buffer-delta)
+    land_time=maxf(0,land_time-delta)
+    if jump_buffer>0.0 and coyote>0.0 and not jumping and not brake:
+        velocity.y=JUMP_IMPULSE
+        jumping=true
+        jump_time=0.0
+        jump_buffer=0.0
+        coyote=0.0
+        if not jump_clip.is_empty() and anim:
+            anim.get_animation(jump_clip).loop_mode=Animation.LOOP_NONE
+            anim.play(jump_clip,.10)
+            anim.speed_scale=anim.get_animation(jump_clip).length/(2.0*JUMP_IMPULSE/JUMP_GRAVITY)
     var throttle: float=-input.y
     var target:=throttle*(13.0 if boost else 7.5) if throttle>=0 else throttle*2.7
     speed=move_toward(speed,0.0 if brake else target,delta*(18.0 if brake else 7.0))
@@ -72,13 +109,27 @@ func drive(input: Vector2,brake: bool,boost: bool,delta: float) -> void:
     var forward: Vector3=-global_basis.z
     velocity.x=forward.x*speed
     velocity.z=forward.z*speed
-    velocity.y-=9.8*delta
+    velocity.y-=JUMP_GRAVITY*delta
+    # Collisions remain active: the horse must physically clear the obstacle.
+    # Preserve momentum through the leap and never allow air-jumps.
+    if jumping:
+        jump_time+=delta
+        floor_snap_length=0.0
+    else:floor_snap_length=.45
     move_and_slide()
     var actual:=get_real_velocity().dot(forward)
     if absf(actual)<absf(speed)-1.0: speed=actual
     _animate_mount(boost)
 func _animate_mount(boost: bool) -> void:
-    if anim==null: return
+    if anim==null:return
+    if jumping:
+        # Tilt the entire visual rig into the takeoff/landing, independent of collision.
+        model.rotation.x=clampf(-velocity.y*.047,-.30,.30)
+        if not jump_clip.is_empty():return
+        Models.play_preferred(anim,["gallop","galop","canter","run","trot"],false)
+        anim.speed_scale=.75
+        return
+    model.rotation.x=-.055*sin(PI*land_time/.14) if land_time>0 else 0.0
     var want: Array=["idle","repos","stand","rest"]
     if absf(speed)>.25:
         if absf(speed)>7.0 or (boost and speed>5.0):

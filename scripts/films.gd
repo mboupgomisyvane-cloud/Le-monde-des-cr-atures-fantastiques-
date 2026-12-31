@@ -170,6 +170,9 @@ func _input(e:InputEvent) -> void:
         get_viewport().set_input_as_handled()
         skip()
 
+func _is_rescue()->bool:
+    return kind in ["rescue","bonus_rescue"]
+
 func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:String="") -> void:
     if active or not enabled: return
     active=true
@@ -182,8 +185,8 @@ func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:St
     title.text="CHAPITRE %d    /    %s"%[ch,name_ch.to_upper()]
     var narration:="Narratrice"
     rows.clear()
-    if kind in ["intro","rescue","outro"]:
-        cue.stream=load("res://assets/cinema/"+kind+".ogg")
+    if kind in ["intro","rescue","outro","bonus_rescue"]:
+        cue.stream=load("res://assets/cinema/"+("rescue" if kind=="bonus_rescue" else kind)+".ogg")
         cue.pitch_scale=1.0+.022*(ch-4)
         cue.play()
     match kind:
@@ -204,11 +207,15 @@ func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:St
             for k in [0,1 if g.side_done else 2,3]:
                 rows.append(["o%d_%d"%[ch,k],narration,Lines.OUTRO[ch-1][k]])
         "rescue":
-            var rank:=clampi(g.rescue_count(),1,5)
+            var rank:=clampi(int(g.replay.get("rank",g.rescue_count())),1,5)
             title.text="%s    /    %d SUR 5"%[String(actor.name).to_upper(),rank]
             rows.append(["h%d"%rank,"John",Lines.HERO[rank-1]])
             var key:String=actor.get_meta("species")
             rows.append(["a_"+key,String(actor.name),Lines.THANKS[key]])
+        "bonus_rescue":
+            title.text="CRABE DE LA RIVIÈRE    /    LIBÉRATION"
+            rows.append(["h1","John",Lines.HERO[0]])
+            rows.append(["a_crabe","Crabe","Merci, John ! Je peux enfin rejoindre mes amis dans la rivière."])
         "departure":
             title.text="LA GARE GIGANTESQUE    /    LE LEVIER PERDU"
             for k in range(3): rows.append(["d%d"%k,"John",Lines.DEPART[k]])
@@ -247,10 +254,10 @@ func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:St
             g.player.visual.rotation.y=atan2(-greet.x,-greet.z)
         if ch in [1,2,4] or (ch==7 and g.side_done):
             Models.play_preferred(Models.animation_player(g.npc),["quest_greeting","talk","dialogue","wave","point"],false)
-    if kind=="rescue":
+    if _is_rescue():
         var face:Vector3=actor.global_position-g.player.global_position
         if face.length()>.02: g.player.visual.rotation.y=atan2(face.x,face.z)
-        Models.play_preferred(g.player.anim,["wave","talk","salut","idle","repos"])
+        Models.play_preferred(g.player.anim,["zz_hero_motion/reach_right","wave","talk","salut","idle","repos"])
         _release_fx()
     else:
         Models.play_preferred(g.player.anim,["idle","repos"])
@@ -324,13 +331,17 @@ func next_line() -> void:
     subtitle.text=rows[idx][2]
     hold=clampf(subtitle.text.length()/15.2+.65,2.25,8.0)
     shade.color=Color(0,0,0,1.0 if idx==0 else .44)
-    if chapter_no<8 and kind=="rescue" and idx==1:
+    if chapter_no<8 and _is_rescue() and idx==1:
         var ap:=Models.animation_player(actor.get_meta("model"))
         Models.play_preferred(ap,["rescue_joy","happy","joie","gentle_bow","look","jump","idle","repos"])
     _prepare_shot()
+    if kind=="intro" and idx==2:_bind_face(g.npc)
     if kind=="quest": _bind_face(actor)
     elif kind=="departure" and idx==3:_bind_face(g.npc)
-    elif kind=="rescue" and idx==0:_bind_face(g.player.visual)
+    elif _is_rescue() and idx==0:_bind_face(g.player.visual)
+    elif _is_rescue() and idx==1:
+        _bind_face(actor)
+        Models.play_preferred(g.player.anim,["wave","idle_breath","idle"],false)
     _shot(0.0)
 
 func step(dt:float) -> void:
@@ -346,7 +357,7 @@ func step(dt:float) -> void:
     shade.color.a=1.0-smoothstep(0,.27 if idx==0 else .115,timer)
     _shot(v)
     _speak_pose(talking or audio_player.playing)
-    if kind=="rescue" and is_instance_valid(seal): _sparkles()
+    if _is_rescue() and is_instance_valid(seal): _sparkles()
     if timer>=hold and (not (talking or audio_player.playing) or timer>hold+6.0):
         next_line()
 
@@ -366,7 +377,7 @@ func _prepare_shot() -> void:
         if is_instance_valid(g.wolf): target=g.wolf
         var big:bool=target==g.wolf
         _portrait(target,3.8 if big else float(target.get_meta("animal_height",2.0)),1.0)
-    elif kind=="rescue":
+    elif _is_rescue():
         var h:float=actor.get_meta("animal_height",1.6)
         var model:Node3D=actor.get_meta("model")
         var bounds:=Models.mesh_bounds(model)
@@ -453,8 +464,13 @@ func _shot(t:float) -> void:
             var exit:Vector3=g.portal.global_position
             g.player.global_position=g.builder.place(exit.x,exit.z+4.0-3.85*t)+Vector3.UP*.13
         _gate_fade(t)
-    elif kind=="rescue":
-        eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.24)
+    elif _is_rescue():
+        eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.36)*(1.0-.12*ease)
+        if idx==0:
+            camera.fov=57.0-7.0*ease
+        else:
+            camera.fov=50.0-4.0*ease
+            aim.y+=ease*.06
     else:
         eye=aim+(eye-aim).rotated(Vector3.UP,(ease-.5)*.31)
         aim.y+=ease*.09
@@ -501,7 +517,8 @@ func _reset_face() -> void:
     binding=null
 
 func _release_fx() -> void:
-    seal=actor.get_node("Sceau").duplicate() as Node3D
+    var original:=actor.get_node_or_null("Sceau") as Node3D
+    seal=original.duplicate() as Node3D if is_instance_valid(original) else Node3D.new()
     actor.add_child(seal)
     seal.show()
     seal_mats.clear()

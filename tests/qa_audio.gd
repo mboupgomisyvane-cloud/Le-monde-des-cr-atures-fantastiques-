@@ -4,7 +4,7 @@ extends "res://tests/cinematics.gd"
 # Check the actual film player's recordings independently of the cue player
 # and Android TTS. The accompanying NPC quest lines have their own q* keys.
 const DIR := "res://assets/dialogues/"
-const COUNT := 92
+const COUNT := 93
 const PREFS := "user://cinema.cfg"
 
 var expected:Dictionary={}
@@ -24,6 +24,7 @@ func _manifest() -> void:
         for i in range(3):expected["i%d_%d"%[ch,i]]=Lines.INTRO[ch-1][i]
         for i in range(4):expected["o%d_%d"%[ch,i]]=Lines.OUTRO[ch-1][i]
     for species in Lines.THANKS:expected["a_"+species]=Lines.THANKS[species]
+    expected["a_crabe"]="Merci, John ! Je peux enfin rejoindre mes amis dans la rivière."
     for i in range(5):expected["h%d"%(i+1)]=Lines.HERO[i]
     for i in range(3):expected["d%d"%i]=Lines.DEPART[i]
 
@@ -148,5 +149,6 @@ func _run() -> void:
         push_error("QA_AUDIO FAIL | "+" | ".join(failures))
         quit(3)
         return
-    print("QA_AUDIO PASS 92 OGG / 19 CUTS / MUTE / RESUME")
+    print("QA_AUDIO PASS 93 OGG / 19 CUTS / MUTE / RESUME")
     quit()
+

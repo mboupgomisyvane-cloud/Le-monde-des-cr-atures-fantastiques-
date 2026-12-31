@@ -28,10 +28,22 @@ func setup(player: AnimationPlayer, skeleton: Skeleton3D) -> bool:
     if animation_root==null: return false
     track_prefix=String(animation_root.get_path_to(rig))+":"
     rng.randomize()
-    # Sample the original neutral idle so custom actions start from the real hero's stance.
+    # Read the original idle tracks directly: no mixer advance during scene construction.
+    # This avoids reentrant animation cache/skeleton updates in older Godot versions.
+    ap.stop()
     if ap.has_animation("idle_breath"):
-        ap.play("idle_breath")
-        ap.advance(.08)
+        var neutral:=ap.get_animation("idle_breath")
+        for t in range(neutral.get_track_count()):
+            var path:=neutral.track_get_path(t)
+            if path.get_subname_count()!=1 or not String(path).begins_with(track_prefix):continue
+            var b:=rig.find_bone(String(path.get_subname(0)))
+            if b<0 or neutral.track_get_key_count(t)==0:continue
+            if neutral.track_get_type(t)==Animation.TYPE_ROTATION_3D:
+                rig.set_bone_pose_rotation(b,neutral.rotation_track_interpolate(t,.08))
+            elif neutral.track_get_type(t)==Animation.TYPE_POSITION_3D:
+                rig.set_bone_pose_position(b,neutral.position_track_interpolate(t,.08))
+            elif neutral.track_get_type(t)==Animation.TYPE_SCALE_3D:
+                rig.set_bone_pose_scale(b,neutral.scale_track_interpolate(t,.08))
     var names:=BONES.duplicate()
     for side in ["L","R"]:
         for finger in ["Thumb","Index","Middle","Ring","Little"]:
@@ -49,7 +61,6 @@ func setup(player: AnimationPlayer, skeleton: Skeleton3D) -> bool:
     if ap.has_animation_library(LIB):
         ap.remove_animation_library(LIB)
     library=AnimationLibrary.new()
-    ap.add_animation_library(LIB,library)
     for s in ["left","right"]:
         _make_attack(s,false,false)
         _make_attack(s,true,false)
@@ -64,6 +75,8 @@ func setup(player: AnimationPlayer, skeleton: Skeleton3D) -> bool:
     _make_gait("run_cycle",.60,.91,true,false)
     _make_gait("sprint_cycle",.49,1.10,true,false)
     _make_gait("crouch_cycle",1.02,.37,false,true)
+    ap.add_animation_library(LIB,library)
+    ap.clear_caches()
     return true
 
 func path(name: String) -> String:
@@ -262,6 +275,20 @@ func _make_seated() -> void:
         rise["ForeArm_L"]=p["ForeArm_L"]+Vector3(.12,0,0)
         rise["ForeArm_R"]=p["ForeArm_R"]+Vector3(.12,0,0)
         _clip("ride_left" if turn<0 else ("ride_right" if turn>0 else "ride_center"),.68,[[0.0,p],[.34,rise,Vector3(0,.025,0)],[.68,p]],true)
+
+    var seated:=_seat_pose(0.0,true)
+    var rise:=seated.duplicate()
+    rise["Spine"]=Vector3(-.25,0,0)
+    rise["Chest"]=Vector3(-.15,0,0)
+    rise["Head"]=Vector3(.09,0,0)
+    for side in ["L","R"]:
+        rise["UpperLeg_"+side]=seated["UpperLeg_"+side]+Vector3(.27,0,0)
+        rise["LowerLeg_"+side]=seated["LowerLeg_"+side]+Vector3(-.20,0,0)
+        rise["ForeArm_"+side]=seated["ForeArm_"+side]+Vector3(.23,0,0)
+    var land:=seated.duplicate()
+    land["Spine"]=Vector3(.27,0,0)
+    land["Chest"]=Vector3(.13,0,0)
+    _clip("ride_jump",1.12,[[0.0,seated],[.19,rise,Vector3(0,.08,0)],[.64,rise,Vector3(0,.07,0)],[.96,land],[1.12,seated]])
 
 func _make_mount(side: String) -> void:
     var s:="L" if side=="left" else "R"

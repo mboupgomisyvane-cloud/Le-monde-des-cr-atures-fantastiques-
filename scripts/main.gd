@@ -8,6 +8,8 @@ const WildlifeBrain = preload("res://scripts/wildlife_brain.gd")
 const PortalScript = preload("res://scripts/portal.gd")
 const TOUCH_CONTROLS = preload("res://scripts/touch_controls.gd")
 const Chapter8Access=preload("res://scripts/chapter8_access.gd")
+const Archive=preload("res://scripts/cinema_archive.gd")
+var replay:Dictionary={}
 const Films=preload("res://scripts/films.gd")
 var film=Films.new()
 var intro_seen:=false
@@ -137,7 +139,17 @@ func rescue_count() -> int:
     return count
 
 func _ready() -> void:
-    if Updater.resume_game:
+    replay=Archive.request(self)
+    if not replay.is_empty():
+        chapter=int(replay.chapter)
+        highest_chapter=chapter
+        # Construct the original 3D world from a detached story state.
+        if replay.event=="outro":
+            side_done=bool(replay.side_done)
+            boss_defeated=true
+            for data in _layout():rescued.append(str(chapter)+":"+String(data.id))
+        player_hp=max_health()
+    elif Updater.resume_game:
         _load_state()
     else:
         player_hp=max_health()
@@ -153,9 +165,34 @@ func _ready() -> void:
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available(): _build_touch_controls()
     add_child(film)
     film.setup(self)
+    if not replay.is_empty():
+        _replay_film.call_deferred()
+        return
     _save_progress()
     if not intro_seen and not chapter_complete: film.play("intro")
     _say("Bienvenue dans "+NAMES[chapter-1]+(" • Monde libéré, exploration libre." if chapter_complete else " • Libère les cinq créatures."),4.0)
+
+func _replay_film()->void:
+    var event:String=replay.event
+    var focus_actor:Node3D
+    if event=="rescue":
+        for creature in creatures:
+            if String(creature.get_meta("species"))==String(replay.subject):
+                focus_actor=creature
+                break
+    elif event=="bonus_rescue":
+        focus_actor=crab
+    if event in ["rescue","bonus_rescue"]:
+        if not is_instance_valid(focus_actor):
+            Archive.finish(self)
+            return
+        var position:Vector3=focus_actor.global_position
+        player.global_position=position+Vector3(-2.2,.12,2.4)
+        if chapter==2:player.global_position=Vector3(clampf(position.x*.54,-4.0,4.0),5.15,position.z+2.7)
+        var seal:=focus_actor.get_node_or_null("Sceau") as Node3D
+        if seal:seal.hide()
+    if film.enabled:film.play(event,focus_actor)
+    else:Archive.finish(self)
 
 func _layout() -> Array[Dictionary]:
     if chapter==1:
@@ -281,7 +318,21 @@ func _build_world() -> void:
         crab.name="Crabe à sauver"
         crab.position=Vector3(3.6,5,-178)
         add_child(crab)
-        _attach_or_fallback(crab,"res://assets/glb/crabe à sauver CH2.glb","crabe",.75)
+        var crab_model:=_attach_or_fallback(crab,"res://assets/glb/crabe à sauver CH2.glb","crabe",.75)
+        crab.set_meta("model",crab_model)
+        crab.set_meta("animal_height",.75)
+        crab.set_meta("species","crabe")
+        var crab_seal:=Node3D.new()
+        crab_seal.name="Sceau"
+        crab.add_child(crab_seal)
+        var ring:=MeshInstance3D.new()
+        var torus:=TorusMesh.new()
+        torus.inner_radius=.68
+        torus.outer_radius=.84
+        ring.mesh=torus
+        ring.position.y=.12
+        ring.material_override=Visuals.material(Color("#8be9ff"),1.1)
+        crab_seal.add_child(ring)
         var crab_label:=_label_3d(crab,"CRABE À SAUVER",1.3,Color("#ffc877"))
         crab.set_meta("label",crab_label)
         if side_done: _release_crab()
@@ -842,9 +893,10 @@ func register_interactable(n: Node3D) -> void:
 func _process(delta: float) -> void:
     if transitioning or not is_instance_valid(player): return
     if film.active:
-        if chapter==7: _station_departure_tick(delta)
+        if chapter==7 and replay.is_empty(): _station_departure_tick(delta)
         film.step(delta)
         return
+    if not replay.is_empty():return
     elapsed+=delta
     save_timer+=delta
     ui_timer+=delta
@@ -887,6 +939,8 @@ func _start_wildlife(n: Node3D) -> void:
 func _release_crab() -> void:
     if not is_instance_valid(crab) or crab.has_meta("wildlife"): return
     crab.remove_from_group("interactables")
+    var seal:=crab.get_node_or_null("Sceau") as Node3D
+    if seal:seal.hide()
     var label: Label3D=crab.get_meta("label")
     label.text="Crabe • LIBÉRÉ"
     label.modulate=Color("#8af4c2")
@@ -899,6 +953,7 @@ func _release_crab() -> void:
 
 func _physics_process(delta: float) -> void:
     if transitioning or not is_instance_valid(player): return
+    if not replay.is_empty():return
     if builder!=null: builder.tick_life(delta,player.position)
     if film.active: return
     for brain in wildlife:
@@ -1434,11 +1489,11 @@ func _update_gate() -> void:
             boss_hp=boss_max
 
 func interact() -> void:
-    if transitioning or film.active: return
+    if transitioning or film.active or not replay.is_empty(): return
     if player.is_driving():
         var mount:=player.driving_vehicle as CharacterBody3D
         var horse: bool=player.is_riding()
-        if absf(mount.speed)>1.0:
+        if absf(mount.speed)>1.0 or (horse and not mount.is_on_floor()):
             _say("Arrête le cheval avant de descendre." if horse else "Arrête la voiture avant de descendre.",2.0)
             return
         var ground: Vector3=mount.safe_exit_position(player)
@@ -1459,7 +1514,7 @@ func interact() -> void:
     match str(n.get_meta("kind","")):
         "player_horse":
             player.enter_vehicle(player_horse)
-            _say("Joystick pour diriger • GALOP pour accélérer • FREIN pour arrêter.",4.0)
+            _say("Joystick pour diriger • GALOP • SAUTER • FREIN pour arrêter.",4.0)
         "player_car":
             player.enter_vehicle(player_car)
             _say("Joystick : avancer, reculer, tourner • FREIN • BOOST",4.0)
@@ -1575,7 +1630,10 @@ func interact() -> void:
                 _say("Les trois orbes bleues dissipent le sceau du crabe.")
                 return
             side_done=true
-            _release_crab()
+            if film.enabled:
+                crab.get_node("Sceau").hide()
+                film.play("bonus_rescue",crab)
+            else:_release_crab()
             _say("Crabe libéré ! Mission secondaire accomplie."+_award_side_reward(100))
         "city_object":
             player.play_interaction("use" if n.has_meta("magic_light") else "inspect",n.global_position)
@@ -1611,6 +1669,7 @@ func _combat_target() -> Node3D:
     return target
 
 func attack() -> void:
+    if not replay.is_empty():return
     if film.active: return
     if transitioning or attack_cooldown>0 or player.is_driving(): return
     var n:=_combat_target()
@@ -1662,7 +1721,7 @@ func attack() -> void:
     _update_ui()
 
 func _check_portal() -> void:
-    if film.active: return
+    if film.active or not replay.is_empty(): return
     if player.is_driving():
         portal_armed=false
         return_portal_armed=false
@@ -1732,11 +1791,17 @@ func _travel_to(destination: int) -> void:
     get_tree().call_deferred("reload_current_scene")
 
 func _film_finished(event:String,subject:Node3D) -> void:
+    if not replay.is_empty():
+        Archive.finish(self)
+        return
     if event=="intro":
         intro_seen=true
         _save_progress()
     elif event=="rescue" and is_instance_valid(subject):
         _start_wildlife(subject)
+        _save_progress()
+    elif event=="bonus_rescue":
+        _release_crab()
         _save_progress()
     elif event=="departure":
         if departure_wait>0: _station_departure_tick(departure_wait+.01)
@@ -1745,7 +1810,7 @@ func _film_finished(event:String,subject:Node3D) -> void:
         _commit_completion()
 
 func _finish_chapter() -> void:
-    if transitioning or not portal_open or film.active: return
+    if transitioning or not portal_open or film.active or not replay.is_empty(): return
     if film.enabled and not chapter_complete:
         portal_armed=false
         _save_progress()
@@ -1811,6 +1876,7 @@ func _show_completion() -> void:
     back.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/menu.tscn"))
 
 func _save_state(position: Vector3) -> void:
+    if not replay.is_empty():return
     var cfg:=ConfigFile.new()
     _remember_chapter()
     cfg.set_value("chapter","schema",3)
@@ -1836,7 +1902,7 @@ func _save_state(position: Vector3) -> void:
     cfg.save(SAVE_PATH)
 
 func _save_progress() -> void:
-    if not is_instance_valid(player): return
+    if not replay.is_empty() or not is_instance_valid(player): return
     var p:=player.position
     if player.is_driving():
         var safe: Vector3=player.driving_vehicle.safe_exit_position(player)

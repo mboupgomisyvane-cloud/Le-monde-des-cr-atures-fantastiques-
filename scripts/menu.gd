@@ -2,6 +2,7 @@ extends Control
 
 const GAME := "res://scenes/main.tscn"
 const Campaign=preload("res://scripts/late_campaign.gd")
+const Archive=preload("res://scripts/cinema_archive.gd")
 const SAVE := "user://chapter1.cfg"
 var options: CanvasLayer
 
@@ -18,6 +19,21 @@ func _ready() -> void:
     _art_button("Continuer", Rect2(0.348, 0.595, 0.304, 0.102), _continue_game)
     _art_button("Réglages", Rect2(0.348, 0.706, 0.304, 0.101), _settings)
     _art_button("Quitter", Rect2(0.348, 0.816, 0.304, 0.103), func(): get_tree().quit())
+    var cinema:=Button.new()
+    cinema.name="Cinematiques"
+    cinema.text="▶  CINÉMATIQUES"
+    cinema.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+    cinema.offset_left=-290
+    cinema.offset_right=-24
+    cinema.offset_top=108
+    cinema.offset_bottom=171
+    cinema.add_theme_font_size_override("font_size",22)
+    cinema.add_theme_color_override("font_color",Color("#ffdd85"))
+    cinema.pressed.connect(_cinema_gallery)
+    add_child(cinema)
+    if get_tree().root.has_meta("reopen_cinema_gallery"):
+        get_tree().root.remove_meta("reopen_cinema_gallery")
+        _cinema_gallery.call_deferred()
     var version := Label.new()
     version.text = "v" + str(ProjectSettings.get_setting("application/config/version", "1.1.2"))
     version.position = Vector2(14, 679)
@@ -102,3 +118,82 @@ func _show_update() -> void:
     hint.pressed.connect(_settings)
     add_child(hint)
 
+
+
+
+func _cinema_gallery()->void:
+    if is_instance_valid(options):return
+    options=CanvasLayer.new()
+    options.layer=40
+    add_child(options)
+    var shade:=ColorRect.new()
+    shade.color=Color("#070e1bea")
+    options.add_child(shade)
+    shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var margin:=MarginContainer.new()
+    options.add_child(margin)
+    margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    for side in ["left","right","top","bottom"]:margin.add_theme_constant_override("margin_"+side,26)
+    var panel:=PanelContainer.new()
+    margin.add_child(panel)
+    var style:=StyleBoxFlat.new()
+    style.bg_color=Color("#132643")
+    style.border_color=Color("#55b9ed")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(16)
+    style.content_margin_left=22
+    style.content_margin_right=22
+    style.content_margin_top=16
+    style.content_margin_bottom=16
+    panel.add_theme_stylebox_override("panel",style)
+    var column:=VBoxContainer.new()
+    column.add_theme_constant_override("separation",10)
+    panel.add_child(column)
+    var header:=HBoxContainer.new()
+    column.add_child(header)
+    var title:=Label.new()
+    title.text="CINÉMATIQUES DÉBLOQUÉES"
+    title.add_theme_font_size_override("font_size",29)
+    title.add_theme_color_override("font_color",Color("#ffdd85"))
+    title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    header.add_child(title)
+    var close:=Button.new()
+    close.text="Retour"
+    close.custom_minimum_size=Vector2(152,54)
+    header.add_child(close)
+    close.pressed.connect(func():options.queue_free();options=null)
+    var subtitle:=Label.new()
+    subtitle.text="Termine un chapitre pour revoir son introduction, sa fin et ses libérations."
+    subtitle.add_theme_font_size_override("font_size",19)
+    column.add_child(subtitle)
+    var scroll:=ScrollContainer.new()
+    scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    column.add_child(scroll)
+    var list:=VBoxContainer.new()
+    list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+    list.add_theme_constant_override("separation",8)
+    scroll.add_child(list)
+    for entry in Archive.read_catalogue():
+        var row:=VBoxContainer.new()
+        list.add_child(row)
+        var label:=Label.new()
+        label.text="Chapitre %02d — %s%s"%[entry.chapter,entry.name,"" if entry.completed else "  •  Verrouillé"]
+        label.add_theme_font_size_override("font_size",22)
+        label.add_theme_color_override("font_color",Color("#ffdf9a") if entry.completed else Color("#8fa2ba"))
+        row.add_child(label)
+        if not entry.completed:continue
+        var buttons:=HFlowContainer.new()
+        buttons.add_theme_constant_override("h_separation",8)
+        buttons.add_theme_constant_override("v_separation",6)
+        row.add_child(buttons)
+        for f in entry.films:
+            var b:=Button.new()
+            b.text="▶  "+String(f.label)
+            b.custom_minimum_size=Vector2(220,48)
+            b.add_theme_font_size_override("font_size",18)
+            buttons.add_child(b)
+            var chapter_no:int=entry.chapter
+            var event:String=f.event
+            var subject:String=f.get("subject","")
+            b.pressed.connect(func():Archive.start(self,chapter_no,event,subject))

@@ -110,6 +110,12 @@ jobs:
           set -euo pipefail
           godot --headless --editor --path . --import --quit
           godot --headless --path . --quit-after 20
+          XDG_DATA_HOME=/tmp/creatures-horse-jump timeout 120 godot --headless --path . --script res://tests/horse_jump.gd 2>&1 | tee /tmp/horse-jump.log
+          grep -q 'HORSE JUMP PASS / PHYSICAL OBSTACLE' /tmp/horse-jump.log
+          if grep -q 'SCRIPT ERROR' /tmp/horse-jump.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-hero-motion-early timeout 120 godot --headless --path . --script res://tests/hero_motion.gd 2>&1 | tee /tmp/hero-early.log
+          grep -q 'HERO MOTION PASS / SIX STRIKES / SIX IDLES / PICKUP / SEATED DRIVER / DISMOUNT' /tmp/hero-early.log
+          if grep -Eq 'SCRIPT ERROR|^ERROR:' /tmp/hero-early.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-ch5-tests timeout 120 godot --headless --path . --script res://tests/chapter5_faune.gd | tee /tmp/ch5-test.log
           grep -q "CH5 FIVE ORIGINAL MODELS / CURATED CLIPS / VISIBILITY PASS" /tmp/ch5-test.log
           grep -q "CH5 ACTUAL PORTAL / FIVE RESCUES / ORIGINAL SCARAB BOSS / SAVE / RETURN PASS" /tmp/ch5-test.log
@@ -141,16 +147,17 @@ jobs:
           XDG_DATA_HOME=/tmp/creatures-hero-v4 timeout 120 godot --headless --path . --script res://tests/hero_v4.gd 2>&1 | tee /tmp/hero-v4.log
           grep -q 'HERO V4 / 57 BONES / ANIMATIONS / PROLOGUE PASS' /tmp/hero-v4.log
           if grep -q 'SCRIPT ERROR' /tmp/hero-v4.log; then exit 1; fi
-          XDG_DATA_HOME=/tmp/creatures-hero-motion timeout 120 godot --headless --path . --script res://tests/hero_motion.gd 2>&1 | tee /tmp/hero-motion.log
-          grep -q 'HERO MOTION PASS / SIX STRIKES / SIX IDLES / PICKUP / SEATED DRIVER / DISMOUNT' /tmp/hero-motion.log
-          if grep -Eq 'SCRIPT ERROR|^ERROR:' /tmp/hero-motion.log; then exit 1; fi
+          XDG_DATA_HOME=/tmp/creatures-cinema-archive timeout 240 godot --headless --audio-driver Dummy --path . --script res://tests/cinema_archive.gd 2>&1 | tee /tmp/cinema-archive.log
+          grep -q 'CINEMA ARCHIVE CATALOGUE PASS' /tmp/cinema-archive.log
+          grep -q 'CINEMA ARCHIVE REPLAY PASS / ORIGINAL 3D / NO SAVE CHANGES' /tmp/cinema-archive.log
+          if grep -q 'SCRIPT ERROR' /tmp/cinema-archive.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-films timeout 240 godot --headless --path . --script res://tests/cinematics.gd 2>&1 | tee /tmp/cinema-test.log
           grep -q 'CINEMATICS CATALOGUE PASS 7 CHAPTERS / 35 UNIQUE REPLIES' /tmp/cinema-test.log
           grep -q 'CINEMATICS AUTOPLAY PASS INTRO / RESCUE / OUTRO' /tmp/cinema-test.log
           grep -q 'CINEMATICS PASS INTRO / RESCUE / DEPARTURE / OUTRO / SAVE' /tmp/cinema-test.log
           if grep -q 'SCRIPT ERROR' /tmp/cinema-test.log; then exit 1; fi
           XDG_DATA_HOME=/tmp/creatures-audio timeout 240 godot --headless --audio-driver Dummy --path . --script res://tests/qa_audio.gd 2>&1 | tee /tmp/audio-test.log
-          grep -q 'QA_AUDIO PASS 92 OGG / 19 CUTS / MUTE / RESUME' /tmp/audio-test.log
+          grep -q 'QA_AUDIO PASS 93 OGG / 19 CUTS / MUTE / RESUME' /tmp/audio-test.log
           if grep -q 'SCRIPT ERROR' /tmp/audio-test.log; then exit 1; fi
           REQUIRE_CHAPTER_ASSETS=1 XDG_DATA_HOME=/tmp/creatures-tests timeout 240 godot --headless --path . --script res://tests/smoke.gd | tee /tmp/smoke.log
           grep -q 'UPDATE SELECTION / VERSION / TRUSTED URL / DIGEST PASS' /tmp/smoke.log

@@ -86,7 +86,7 @@ func play(event:String,subject:Node3D=null,done:Callable=Callable(),words:String
             title.text="ÉPILOGUE    /    LE CHEMIN DU RETOUR"
             for k in range(RETURN_HOME.size()):rows.append(["f%d"%k,RETURN_HOME[k][0],RETURN_HOME[k][1]])
         "rescue":
-            var rank:=clampi(g.freed.size(),1,5)
+            var rank:=clampi(int(g.replay.get("rank",g.freed.size())),1,5)
             var key:=clampi(g.actors.find(subject),0,4)
             var creature_name:String=subject.get_meta("title","Créature")
             title.text="%s    /    %d SUR 5"%[creature_name.to_upper(),rank]
@@ -177,11 +177,20 @@ func _prepare_shot() -> void:
         if idx==0:
             var ray:Vector3=actor.global_position-lead.global_position
             lead.global_rotation=Vector3(0,atan2(ray.x,ray.z),0)
-            Models.play_preferred(g.player.anim,["wave","talk"])
+            Models.play_preferred(g.player.anim,["zz_hero_motion/reach_right","wave","talk"],false)
             _bind_face(lead)
-            _close(lead,1.8,true)
-            _swarm(actor.global_position+Vector3.UP,26)
+            var aim_hero:Vector3=lead.global_position+Vector3.UP*1.25
+            var aim_creature:Vector3=actor.global_position+Vector3.UP*.95
+            focus=aim_hero.lerp(aim_creature,.52)
+            var axis:Vector3=aim_creature-aim_hero
+            axis.y=0
+            var side:=axis.normalized().cross(Vector3.UP)
+            if side.length()<.1:side=Vector3.RIGHT
+            origin=_clear(focus,side*maxf(3.9,axis.length()*1.3)+Vector3.UP*1.5+Vector3(0,0,1.6))
+            _swarm(actor.global_position+Vector3.UP,32)
         else:
+            Models.play_preferred(Models.animation_player(actor),["rescue_joy","happy","bow","look","idle"],false)
+            _bind_face(actor)
             _subject(actor)
     elif kind=="boss":
         _subject(actor if is_instance_valid(actor) else g.boss)

@@ -1,6 +1,8 @@
 extends Node3D
 ## Campaign episode. Save names stay compatible with version 1.6.8.
 const CHAPTER=8
+const Archive=preload("res://scripts/cinema_archive.gd")
+var replay:Dictionary={}
 const Campaign=preload("res://scripts/late_campaign.gd")
 var film=preload("res://scripts/late_films.gd").new()
 var intro_seen:=false
@@ -69,8 +71,26 @@ func _ready() -> void:
     world.name="Royaume"
     add_child(world)
     add_child(quest)
-    _load_quest()
-    _sync_progress()
+    replay=Archive.request(self)
+    if replay.is_empty():
+        _load_quest()
+        _sync_progress()
+    else:
+        _load_quest()
+        campaign_active=false
+        intro_seen=false
+        chapter_complete=false
+        if replay.event in ["intro","rescue"]:
+            freed.clear()
+            defeated.clear()
+            boss_defeated=false
+            quest.load_data({})
+        else:
+            freed.assign(replay.rescued)
+            defeated.assign(freed)
+            boss_defeated=true
+            if bool(replay.side_done):quest.load_data({"state":"completed","collected":Quest.IDS})
+        saved_position=Vector3.INF
     life=max_health()
     _make_world()
     _make_player()
@@ -80,7 +100,7 @@ func _ready() -> void:
     _make_portal()
     _make_residents()
     _make_ui()
-    var origin:=Campaign.from_chapter(self)
+    var origin:=Campaign.from_chapter(self) if replay.is_empty() else 0
     if origin>CHAPTER:
         player.position=portal.position+Vector3(0,.15,5.2)
     elif origin==0 and saved_position.is_finite() and absf(saved_position.x)<(47 if CHAPTER==8 else 35) and absf(saved_position.z)<74 and saved_position.y>-.7 and saved_position.y<8:
@@ -97,7 +117,26 @@ func _ready() -> void:
     _refresh_quest()
     add_child(film)
     film.setup(self,CHAPTER)
+    if not replay.is_empty():
+        _replay_film.call_deferred()
+        return
     if not intro_seen:film.play("intro",null,_finish_intro)
+
+func _replay_film()->void:
+    var event:String=replay.event
+    var subject:Node3D
+    if event=="rescue":
+        for a in actors:
+            if String(a.name)==String(replay.subject):
+                subject=a
+                break
+        if not is_instance_valid(subject):
+            Archive.finish(self)
+            return
+        player.global_position=subject.global_position+Vector3(-2.2,.12,2.4)
+        var seal:=subject.get_node_or_null("Sceau") as Node3D
+        if seal:seal.hide()
+    film.play(event,subject,func():Archive.finish(self))
 
 func _finish_intro():
     intro_seen=true
@@ -535,6 +574,7 @@ func _nearest() -> Node3D:
     return found
 
 func interact() -> void:
+    if not replay.is_empty():return
     if leaving or film.active or departure_active:return
     var n:=_nearest()
     if n==null:return
@@ -556,6 +596,7 @@ func interact() -> void:
         n.interact()
 
 func attack() -> void:
+    if not replay.is_empty():return
     if leaving or film.active or departure_active:return
     if attack_timer>0:return
     attack_timer=.65
@@ -579,6 +620,7 @@ func attack() -> void:
         _say("Gardien : %d PV"%int(g.hp))
 
 func _physics_process(delta:float) -> void:
+    if not replay.is_empty():return
     if leaving or film.active or departure_active:return
     if is_instance_valid(player) and completion_layer==null:
         hurt_cooldown=maxf(0,hurt_cooldown-delta)
@@ -587,6 +629,7 @@ func _physics_process(delta:float) -> void:
         _tick_residents(delta)
 
 func _process(delta:float) -> void:
+    if not replay.is_empty():return
     if leaving or film.active or departure_active:return
     if not is_instance_valid(player) or completion_layer!=null or leaving:return
     if Input.is_action_just_pressed("interact"):interact()
@@ -617,6 +660,7 @@ func _process(delta:float) -> void:
     if save_timer>12.0:save_timer=0;_save_quest()
 
 func _save_quest() -> bool:
+    if not replay.is_empty():return true
     var cfg:=ConfigFile.new()
     cfg.set_value("quest","data",quest.save_data())
     cfg.set_value("rescue","freed",freed)
@@ -753,17 +797,18 @@ func _main_objective()->Node3D:
     return best
 
 func _complete_chapter():
-    if not boss_defeated or leaving or film.active:return
-    chapter_complete=true
-    if not _save_quest():return
+    if not boss_defeated or leaving or film.active or not replay.is_empty():return
     if not outro_seen:film.play("outro",null,_after_outro)
     else:_after_outro()
 
 func _after_outro():
+    chapter_complete=true
     outro_seen=true
+    if not _save_quest():return
     _request_travel(CHAPTER+1)
 
 func _sync_progress():
+    if not replay.is_empty():return
     if campaign_active:xp=Campaign.sync(CHAPTER,freed,defeated,quest.state=="completed",boss_defeated,chapter_complete)
     else:xp=maxi(xp,freed.size()*100)
 

@@ -1,5 +1,7 @@
 extends Node3D
 ## Chapitre 10 — Le Sanctuaire de cristal
+const Archive=preload("res://scripts/cinema_archive.gd")
+var replay:Dictionary={}
 const Campaign=preload("res://scripts/late_campaign.gd")
 const PortalScript=preload("res://scripts/portal.gd")
 const Waypoint=preload("res://scripts/waypoint.gd")
@@ -61,8 +63,28 @@ var shield:=false
 var elapsed:=0.
 
 func _ready():
-    _load_quest()
-    _sync_progress()
+    replay=Archive.request(self)
+    if replay.is_empty():
+        _load_quest()
+        _sync_progress()
+    else:
+        _load_quest()
+        campaign_active=false
+        intro_seen=false
+        chapter_complete=false
+        if replay.event in ["intro","rescue"]:
+            freed.clear()
+            defeated.clear()
+            boss_defeated=false
+            quest.load_data({})
+            stage=0
+        else:
+            freed.assign(replay.rescued)
+            defeated.assign(freed)
+            boss_defeated=true
+            if bool(replay.side_done):quest.load_data({"state":"completed","collected":Quest.IDS})
+            stage=2
+        saved_position=Vector3.INF
     life=max_health()
     world.name="Sanctuaire"
     add_child(world)
@@ -72,7 +94,7 @@ func _ready():
     _make_boss()
     _make_portal()
     _make_ui()
-    if Campaign.from_chapter(self)!=9 and saved_position.is_finite() and absf(saved_position.x)<35 and saved_position.z>-73 and saved_position.z<68 and saved_position.y>=-.2 and saved_position.y<4:
+    if replay.is_empty() and Campaign.from_chapter(self)!=9 and saved_position.is_finite() and absf(saved_position.x)<35 and saved_position.z>-73 and saved_position.z<68 and saved_position.y>=-.2 and saved_position.y<4:
         player.position=saved_position
     Quality.attach_life(world,player,10)
     add_child(film)
@@ -80,16 +102,36 @@ func _ready():
     world.sunrise(1. if boss_defeated else (.63 if quest.state=="completed" else 0.),true)
     _refresh_quest()
     _update_compasses()
-    if boss_defeated and not chapter_complete:
-        _ending()
-    elif not intro_seen:
+    if not replay.is_empty():
+        _replay_film.call_deferred()
+        return
+    if not intro_seen and not chapter_complete:
         film.play("intro",null,_finish_intro)
+    elif boss_defeated and not chapter_complete:
+        _ending()
     elif chapter_complete:
         _say("Monde libéré. Tu peux revoir la fin au portail d’aurore.")
+
+func _replay_film()->void:
+    var event:String=replay.event
+    var subject:Node3D
+    if event=="rescue":
+        for a in actors:
+            if String(a.name)==String(replay.subject):
+                subject=a
+                break
+        if not is_instance_valid(subject):
+            Archive.finish(self)
+            return
+        player.global_position=subject.global_position+Vector3(-2.2,.12,2.4)
+        var seal:=subject.get_node_or_null("Sceau") as Node3D
+        if seal:seal.hide()
+    film.play(event,subject,func():Archive.finish(self))
 
 func _finish_intro():
     intro_seen=true
     _save_quest()
+    if boss_defeated and not chapter_complete:_ending.call_deferred()
 
 func _make_player() -> void:
     player=CharacterBody3D.new()
@@ -398,6 +440,7 @@ func _nearest()->Node3D:
     return found
 
 func interact():
+    if not replay.is_empty():return
     if leaving or film.active or interaction_timer>0:return
     var node:=_nearest()
     if node==null:return
@@ -419,6 +462,7 @@ func interact():
         node.interact()
 
 func attack() -> void:
+    if not replay.is_empty():return
     if attack_timer>0 or film.active or leaving:return
     attack_timer=.65
     if boss.in_range(player.global_position):
@@ -442,12 +486,14 @@ func attack() -> void:
 
 
 func _physics_process(delta:float):
+    if not replay.is_empty():return
     if leaving or film.active:return
     hurt_cooldown=maxf(0,hurt_cooldown-delta)
     _guard_tick(delta)
     boss.tick(delta,player)
 
 func _process(delta:float):
+    if not replay.is_empty():return
     if leaving or film.active:return
     elapsed+=delta
     attack_timer=maxf(0,attack_timer-delta)
@@ -479,6 +525,7 @@ func _process(delta:float):
         _save_quest()
 
 func _save_quest():
+    if not replay.is_empty():return OK
     var cfg:=ConfigFile.new()
     cfg.set_value("quest","data",quest.save_data())
     cfg.set_value("rescue","freed",freed)
@@ -510,6 +557,7 @@ func _load_quest():
     saved_position=cfg.get_value("john","position",Vector3.INF)
 
 func _sync_progress():
+    if not replay.is_empty():return
     xp=Campaign.sync(10,freed,defeated,quest.state=="completed",boss_defeated,chapter_complete)
 
 func _leave():
