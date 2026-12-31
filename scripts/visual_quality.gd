@@ -9,7 +9,7 @@ const PALETTES = [
     ["#3c7ba9","#ffe0a6","#eac78b","#ffe3ae",.0015,1.43,0.62,-51.0,-47.0],
     ["#527fbd","#eaf1ff","#cdddf9","#fff6da",.0024,1.39,0.72,-43.0,-28.0],
     ["#192d4a","#b1778c","#697b9a","#ffd2aa",.0024,1.18,0.68,-34.0,-41.0],
-    ["#759ddb","#ffe1df","#e8b3d2","#fff0d4",.0018,1.33,0.72,-39.0,-35.0]
+    ["#759ddb","#ffe1df","#e8b3d2","#fff0d4",.0018,0.76,0.43,-39.0,-35.0]
 ]
 
 static func light_environment(env:Environment,sun:DirectionalLight3D,chapter:int) -> void:
@@ -28,12 +28,16 @@ static func light_environment(env:Environment,sun:DirectionalLight3D,chapter:int
     env.adjustment_brightness=1.02 if chapter!=3 else 1.06
     env.adjustment_contrast=1.08 if chapter!=3 else 1.04
     env.adjustment_saturation=1.05 if chapter!=3 else .94
+    if chapter==8:
+        env.adjustment_brightness=.94
+        env.adjustment_contrast=1.0
+        env.adjustment_saturation=.96
     sun.light_color=Color(p[3])
     sun.light_energy=float(p[5])
     sun.rotation_degrees=Vector3(float(p[7]),float(p[8]),0)
     sun.shadow_enabled=true
-    sun.shadow_bias=.06
-    sun.shadow_normal_bias=.80
+    sun.shadow_bias=.18
+    sun.shadow_normal_bias=1.8
     sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_blend_splits=true
     sun.directional_shadow_max_distance=72.0 if chapter!=3 else 60.0
@@ -74,6 +78,14 @@ static func detail_material(m:StandardMaterial3D,key:String,emissive:float=0.0) 
         category="metal"
     elif "glass" in k or "water" in k or "vitre" in k or "eau" in k: return
     if category=="wood":m.roughness=.77
+    if k.begins_with("candy"):
+        m.albedo_texture=texture_for("stone",false)
+        m.uv1_triplanar=true
+        m.uv1_scale=Vector3.ONE*.065
+        m.normal_enabled=false
+        m.roughness=.94
+        m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+        return
     m.albedo_texture=texture_for(category,false)
     m.normal_enabled=true
     m.normal_texture=texture_for(category,true)

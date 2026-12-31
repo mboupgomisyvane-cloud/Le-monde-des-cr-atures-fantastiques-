@@ -3,6 +3,7 @@ extends Node3D
 const Models=preload("res://scripts/model_assets.gd")
 const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
 const Quality=preload("res://scripts/visual_quality.gd")
+const CandyGround=preload("res://shaders/candy_ground.gdshader")
 const Player=preload("res://scripts/player.gd")
 const Controls=preload("res://scripts/touch_controls.gd")
 const Creature=preload("res://scripts/ch8_creature.gd")
@@ -62,7 +63,14 @@ func _box(p:Vector3,size:Vector3,color:Color,collision:bool=false) -> Node3D:
     var box:=BoxMesh.new()
     box.size=size
     mesh.mesh=box
-    mesh.material_override=_material(color)
+    if size.y<=1.0 and size.x>5.0 and size.z>15.0:
+        var floor_material:=ShaderMaterial.new()
+        floor_material.shader=CandyGround
+        floor_material.set_shader_parameter("base_color",color)
+        floor_material.set_shader_parameter("chocolate",size.x<9.0)
+        mesh.material_override=floor_material
+        mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    else:mesh.material_override=_material(color)
     n.add_child(mesh)
     if collision:
         var col:=CollisionShape3D.new()
