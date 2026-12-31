@@ -77,7 +77,7 @@ func _continue_game() -> void:
 
 func _launch(resume: bool) -> void:
     Updater.resume_game = resume
-    get_tree().change_scene_to_file(GAME)
+    get_tree().change_scene_to_file(GAME if resume else "res://scenes/story_intro.tscn")
 
 func _settings() -> void:
     Updater.show_settings(self)
@@ -91,3 +91,4 @@ func _show_update() -> void:
     hint.position = Vector2(16, 16)
     hint.pressed.connect(_settings)
     add_child(hint)
+

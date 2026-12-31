@@ -1,7 +1,7 @@
 extends RefCounted
 
 const ROOT := "res://assets/glb/"
-const PLAYER := ROOT + "perso principal.glb"
+const PLAYER := ROOT + "Hero-Yvane-V4-Open3D.glb"
 const CAT := ROOT + "chat doré-local-dc9e22af.glb"
 const BOSS := ROOT + "boss du chapitre 1-anime.glb"
 const QUEST_NPC := ROOT + "missions secondaires CH 1.glb"
@@ -95,3 +95,4 @@ static func play_preferred(anim: AnimationPlayer, candidates: Array, fallback: b
                 break
     if target != "" and anim.current_animation != target:
         anim.play(target, 0.18)
+

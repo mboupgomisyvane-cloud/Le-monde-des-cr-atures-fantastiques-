@@ -30,6 +30,10 @@ var rest_rotations := {}
 var rest_positions := {}
 var rig_bones := {}
 var mode := ""
+const IDLE_VARIANTS := ["idle_breath", "idle_weight_shift", "idle_breath", "look_around", "idle_breath", "stretch"]
+var idle_index := 0
+var idle_elapsed := 0.0
+var idle_clip := "idle_breath"
 var attack_motion := 0.0
 var attack_yaw := 0.0
 var crouch_mix := 0.0
@@ -219,7 +223,7 @@ func play_attack(target: Vector3) -> void:
     var direction:=target-global_position
     direction.y=0
     attack_yaw=atan2(direction.x,direction.z) if direction.length_squared()>.001 else yaw+PI
-    attack_motion=.46
+    attack_motion=.68 if anim!=null and anim.has_animation("attack_melee") else .46
     # Hero hits visually even when the imported model has no matching attack clip.
 
 func _can_stand() -> bool:
@@ -268,7 +272,8 @@ func _clip(candidates: Array) -> String:
 func _riding_pose(delta: float) -> void:
     if visual==null: return
     visual.rotation.y=driving_vehicle.rotation.y+PI
-    var riding_clip:=_clip(["horse_riding","riding","ride","mounted"])
+    var horse_speed:=absf(float(driving_vehicle.speed))
+    var riding_clip:=_clip(["ride_gallop","ride_trot","ride"] if horse_speed>5.0 else (["ride_trot","ride"] if horse_speed>0.6 else ["ride","horse_riding","riding","mounted"]))
     if riding_clip!="" and anim!=null:
         if procedural and skeleton!=null: skeleton.reset_bone_poses()
         procedural=false
@@ -329,7 +334,18 @@ func _animate(delta: float) -> void:
         next_mode = "walk"
         candidates = ["walk", "marche", "run"]
     else:
-        candidates = ["idle", "repos", "stand"]
+        if mode != "idle":
+            idle_index=0
+            idle_elapsed=0.0
+            idle_clip=IDLE_VARIANTS[0]
+        else:
+            idle_elapsed+=delta
+            var duration:=maxf(2.0,anim.get_animation(idle_clip).length) if anim!=null and anim.has_animation(idle_clip) else 4.5
+            if idle_elapsed>=duration:
+                idle_index=(idle_index+1)%IDLE_VARIANTS.size()
+                idle_clip=IDLE_VARIANTS[idle_index]
+                idle_elapsed=0.0
+        candidates = [idle_clip, "idle_breath", "idle", "repos", "stand"]
     mode = next_mode
     var clip := _clip(candidates)
     if clip != "" and anim != null:
@@ -337,13 +353,17 @@ func _animate(delta: float) -> void:
             if skeleton != null:
                 skeleton.reset_bone_poses()
             procedural = false
+        if mode in ["walk", "sprint", "crouch_walk", "fall"]:
+            anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+        if mode=="idle":
+            anim.get_animation(clip).loop_mode=Animation.LOOP_LINEAR if idle_clip=="idle_breath" else Animation.LOOP_NONE
         if anim.current_animation != clip:
             anim.play(clip, 0.14)
         else:
             # One-shot jump/landing should not play from zero every frame.
             if not anim.is_playing() and mode in ["idle", "walk", "sprint", "crouch_walk", "crouch"]:
                 anim.play(clip, 0.14)
-        anim.speed_scale = clampf(horizontal / WALK_SPEED, 0.75, 1.45) if mode in ["walk", "sprint"] else 1.0
+        anim.speed_scale = clampf(horizontal / (SPRINT_SPEED if mode=="sprint" else WALK_SPEED), 0.75, 1.45) if mode in ["walk", "sprint"] else 1.0
         return
     if skeleton == null:
         return
@@ -396,4 +416,5 @@ func _procedural_pose(delta: float, horizontal: float) -> void:
         var origin: Vector3 = rest_positions["Hips"]
         var offset := Vector3(0, -0.165 * crouch_amount + (0.012 * absf(sin(phase)) * mag if not airborne else 0.0), 0)
         skeleton.set_bone_pose_position(hip, skeleton.get_bone_pose_position(hip).lerp(origin + offset, 1.0 - exp(-18.0 * delta)))
+
 

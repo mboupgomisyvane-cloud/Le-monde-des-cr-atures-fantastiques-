@@ -145,3 +145,8 @@ Le jeu incorpore 92 dialogues français enregistrés, au format Ogg Vorbis mono,
 ### Version 1.6.3 — Finition des plans cinématiques
 
 Pose du héros sur le sol devant le portail et caméra depuis le côté accessible pour le bilan. Retour à la position exacte du joueur à la fin de la scène. Fragments du sceau translucides, éclairage réduit et orientation trois-quarts du premier plan de libération. Les 92 voix et leur pack restent inchangés.
+
+
+### Version 1.6.4 — Héros Yvane V4 et prologue
+
+Le GLB original Hero-Yvane-V4-Open3D.glb remplace le héros des sept chapitres et de leurs cinématiques. Les clips natifs, dont les variantes de repos, la course et les poses équestres, restent pilotés par les commandes du jeu. Le nouveau prologue de Yvane est lancé uniquement pour une nouvelle partie ; Continuer préserve les sauvegardes. Sous-titres français et synthèse vocale si disponible. La clé permanente, le package Android et la mise à jour automatique restent inchangés.
