@@ -1,6 +1,8 @@
 extends Node3D
 ## The chapter 8 preview is separate from the main save until Yvane chooses its boss.
 const Models=preload("res://scripts/model_assets.gd")
+const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
+const Quality=preload("res://scripts/visual_quality.gd")
 const Player=preload("res://scripts/player.gd")
 const Controls=preload("res://scripts/touch_controls.gd")
 const Creature=preload("res://scripts/ch8_creature.gd")
@@ -49,6 +51,7 @@ func _material(color:Color) -> StandardMaterial3D:
     var m:=StandardMaterial3D.new()
     m.albedo_color=color
     m.roughness=.76
+    Quality.detail_material(m,"candy_stone")
     return m
 
 func _box(p:Vector3,size:Vector3,color:Color,collision:bool=false) -> Node3D:
@@ -120,6 +123,7 @@ func _make_world() -> void:
     light.shadow_enabled=true
     light.directional_shadow_max_distance=50.0
     add_child(light)
+    Quality.light_environment(e,light,8)
     _box(Vector3(0,-.55,0),Vector3(98,1,152),Color("#d4a0b7"),true)
     _box(Vector3(0,-.035,0),Vector3(10,.065,146),Color("#f9d5a5"))
     # The chocolate river runs north/south, with a licorice bridge at its midpoint.
@@ -169,6 +173,7 @@ func _make_player() -> void:
     player.add_child(col)
     var hero:=Models.attach(player,Models.PLAYER,1.8)
     assert(hero!=null)
+    Wardrobe.apply(hero,8)
     var pivot:=Node3D.new()
     pivot.position.y=1.63
     player.add_child(pivot)
@@ -307,6 +312,11 @@ func _make_ui() -> void:
     panel.custom_minimum_size=Vector2(510,130)
     var style:=StyleBoxFlat.new()
     style.bg_color=Color("#371d41df")
+    style.border_color=Color("#bd7ea9")
+    style.set_border_width_all(2)
+    style.shadow_color=Color(0,0,0,.35)
+    style.shadow_size=6
+    style.shadow_offset=Vector2(0,3)
     style.set_corner_radius_all(16)
     style.content_margin_left=16
     style.content_margin_right=16

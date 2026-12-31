@@ -2,6 +2,7 @@ extends SceneTree
 const Models=preload("res://scripts/model_assets.gd")
 const Player=preload("res://scripts/player.gd")
 const Story=preload("res://scripts/story_intro.gd")
+const Wardrobe=preload("res://scripts/chapter_wardrobe.gd")
 func _initialize():
     call_deferred("_test")
 func _test():
@@ -28,6 +29,21 @@ func _test():
         ap.play(clip)
         ap.advance(.15)
         assert(ap.current_animation==clip)
+    var face:=visual.find_child("BODY__Tete_reconstruite",true,false) as MeshInstance3D
+    var exact_face:=face.mesh
+    for ch in range(1,11):
+        Wardrobe.apply(visual,ch)
+        await process_frame
+        assert(visual.get_meta("wardrobe_chapter")==ch)
+        assert(face.mesh==exact_face and skeleton.get_bone_count()==57)
+        for part in visual.find_children("OUTFIT_*","MeshInstance3D",true,false):
+            assert(part.skin!=null and part.material_override is ShaderMaterial)
+        for pose in ["walk","sprint","jump","attack_melee"]:
+            ap.play(pose)
+            ap.advance(.1)
+    Wardrobe.apply(visual,1)
+    assert(visual.get_meta("wardrobe_chapter")==1)
+    print("WARDROBE 10 COSTUMES / 57 BONES / ORIGINAL FACE / ANIMATION / RETURN PASS")
     var intro:=Story.new()
     root.add_child(intro)
     intro.set_process(false)

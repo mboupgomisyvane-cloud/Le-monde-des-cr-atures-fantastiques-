@@ -51,6 +51,7 @@ static func attach(parent: Node3D, path: String, height: float, max_width: float
         if max_length>0.0 and bounds.size.z>0.0001: factor=minf(factor,max_length/bounds.size.z)
         normalizer.scale=Vector3.ONE*factor
         normalizer.position=-Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*factor
+    improve_filtering(pivot)
     pivot.set_meta("display_bounds",mesh_bounds(pivot))
     pivot.set_meta("source_glb",path)
     var anim := animation_player(pivot)
@@ -96,3 +97,13 @@ static func play_preferred(anim: AnimationPlayer, candidates: Array, fallback: b
     if target != "" and anim.current_animation != target:
         anim.play(target, 0.18)
 
+
+# Preserve every imported texture, normal and PBR setting. Improve sampler quality only.
+static func improve_filtering(node:Node3D) -> void:
+    for child in node.find_children("*","MeshInstance3D",true,false):
+        var mesh:=child as MeshInstance3D
+        if mesh.mesh==null:continue
+        for i in range(mesh.mesh.get_surface_count()):
+            var m:=mesh.get_active_material(i) as StandardMaterial3D
+            if m!=null and m.albedo_texture!=null:
+                m.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

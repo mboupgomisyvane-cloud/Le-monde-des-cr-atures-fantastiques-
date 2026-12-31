@@ -1,6 +1,7 @@
 extends Node3D
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const Models = preload("res://scripts/model_assets.gd")
+const Wardrobe = preload("res://scripts/chapter_wardrobe.gd")
 const Visuals = preload("res://scripts/creature_visuals.gd")
 const WorldBuilder = preload("res://scripts/world_builder.gd")
 const WildlifeBrain = preload("res://scripts/wildlife_brain.gd")
@@ -700,11 +701,15 @@ func _spawn_player() -> void:
     cam.rotation_degrees.x = -5.0
     cam.current = true
     arm.add_child(cam)
+    Wardrobe.apply(model,chapter)
     player.configure_model(model, mesh, col, cam_pivot)
 
 func _hud_style(color: Color, fill: Color = Color("#091427e6")) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
     style.bg_color = fill
+    style.shadow_color = Color(0.0,0.0,0.0,.38)
+    style.shadow_size = 5
+    style.shadow_offset = Vector2(0,3)
     style.border_color = color
     style.set_border_width_all(2)
     style.set_corner_radius_all(12)
@@ -731,7 +736,8 @@ func _build_ui() -> void:
     panel.position = Vector2(18,18)
     panel.custom_minimum_size = Vector2(435, 145)
     panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    panel.add_theme_stylebox_override("panel", _hud_style(Color("#59bbf3")))
+    var chapter_accent := Color(Wardrobe.PROFILES[clampi(chapter,1,10)-1][5]).lightened(.28)
+    panel.add_theme_stylebox_override("panel", _hud_style(chapter_accent))
     layer.add_child(panel)
     var v := VBoxContainer.new()
     v.mouse_filter = Control.MOUSE_FILTER_IGNORE

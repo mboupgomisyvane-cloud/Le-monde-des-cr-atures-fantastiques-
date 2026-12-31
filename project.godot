@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="Le monde des créatures fantastiques"
-config/version="1.6.5"
+config/version="1.6.6"
 config/icon="res://assets/ui/logo.webp"
 run/main_scene="res://scenes/menu.tscn"
 
@@ -30,3 +30,5 @@ textures/vram_compression/import_etc2_astc=true
 
 
 
+textures/default_filters/anisotropic_filtering_level=2
+lights_and_shadows/directional_shadow/size=2048

@@ -154,3 +154,12 @@ Le GLB original Hero-Yvane-V4-Open3D.glb remplace le héros des sept chapitres e
 ### Version 1.6.5 — Royaume des Bonbons (aperçu jouable)
 
 Les cinq créatures animées et le pâtissier originaux de Yvane, trois bonbons et seize décors sont intégrés dans une carte jouable accessible dans le menu et au terme du chapitre 7. Le héros V4 utilise les contrôles existants. Cinq gardiens humains réutilisent le GLB déjà intégré au jeu ; la libération des créatures et la mission secondaire ont une sauvegarde indépendante. La mission des trois bonbons a une sauvegarde indépendante ; le boss du chapitre et le passage au monde 9 restent à définir. Aucun progrès des chapitres 1 à 7 n’est modifié.
+
+
+### Version 1.6.6 — Refonte visuelle et garde-robe par chapitre
+
+- Huit tenues basées sur le visuel validé : vestes forestière, aquatique, manteau sombre, uniforme urbain, tenue désertique avec écharpe, armure dorée, veste gare et blouson bordeaux. Deux profils distincts réservés aux chapitres 9 et 10 ; aucun chapitre supplémentaire débloqué.
+- Projection de la référence sur l'avant des vêtements, avec matériaux détaillés sur les côtés et le dos, pièces de manche adaptées au rig, accessoires à l'échelle. Visage reconstruit V4, 57 os, clips, hitbox et sauvegardes préservés.
+- Changement à chaque apparition du joueur, y compris chargement d'une sauvegarde, retour par portail et aperçu CH8. Le prologue conserve la tenue originale avant le premier chapitre.
+- Éclairage, brouillard et palette propres aux huit mondes, ombres rééquilibrées, nouveaux détails de sol, eau animée et matériaux PBR partagés, filtrage anisotrope des GLB et finition du HUD. Le moteur Compatibility et les limites de visibilité des décors restent conservés pour Android.
+- Tests locaux Godot 4.8 : 10 profils, 57 os, face originale, animations et retour ; 8 palettes, matériaux partagés et surfaces ; 25 GLB, 6 acteurs, quête et sauvegarde CH8. La CI Android conserve la clé, l'identifiant et toutes ses vérifications historiques.

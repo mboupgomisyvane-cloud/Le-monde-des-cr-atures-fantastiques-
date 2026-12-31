@@ -2,6 +2,7 @@ extends RefCounted
 # Three deterministic semi-open biomes. Distances are in metres.
 const FAUNA := "res://assets/faune/"
 const Models = preload("res://scripts/model_assets.gd")
+const Quality = preload("res://scripts/visual_quality.gd")
 const Chapter3 = preload("res://scripts/chapter3_world.gd")
 const Chapter4 = preload("res://scripts/chapter4_world.gd")
 const Chapter5 = preload("res://scripts/chapter5_world.gd")
@@ -188,6 +189,7 @@ func _environment() -> void:
     sun.shadow_enabled = true
     sun.directional_shadow_max_distance = 55.0
     world.add_child(sun)
+    Quality.light_environment(e,sun,chapter)
 
 func color_mat(key: String, c: Color, emissive: float = 0.0) -> StandardMaterial3D:
     if materials.has(key):
@@ -199,6 +201,7 @@ func color_mat(key: String, c: Color, emissive: float = 0.0) -> StandardMaterial
         m.emission_enabled = true
         m.emission = c
         m.emission_energy_multiplier = emissive
+    Quality.detail_material(m,key,emissive)
     materials[key] = m
     return m
 
@@ -304,7 +307,7 @@ varying vec3 ground_color;
 void vertex(){wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;ground_color=COLOR.rgb;}
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p);vec2 f=fract(p);vec2 u=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),u.x),u.y);}
-void fragment(){float grain=n(wp.xz*9.0);float patch=n(wp.xz*.78);float vein=n(wp.xz*3.1);ALBEDO=ground_color*(.79+.24*patch+.18*grain+.11*vein);ROUGHNESS=.94;}
+void fragment(){float grain=n(wp.xz*9.0);float patch=n(wp.xz*.78);float vein=n(wp.xz*3.1);float micro=n(wp.xz*26.0);float tint=.74+.32*patch+.13*grain+.14*vein+.06*micro;ALBEDO=ground_color*tint;ROUGHNESS=.91;NORMAL_MAP=vec3(.5+(n(wp.xz*8.0+vec2(.11,0.0))-grain)*.13,.5+(n(wp.xz*8.0+vec2(0.0,.11))-grain)*.13,1.0);NORMAL_MAP_DEPTH=.28;}
 """
     var mat:=ShaderMaterial.new()
     mat.shader=shader
@@ -332,6 +335,7 @@ func _model(path: String,p: Vector3,s: float, yaw: float = 0.0, animated := fals
     node.position = p
     node.scale = Vector3.ONE*s
     node.rotation.y = yaw
+    Models.improve_filtering(node)
     for mesh in node.find_children("*","MeshInstance3D",true,false):
         mesh.visibility_range_end=175.0 if path.contains("Massif") else 105.0
         mesh.visibility_range_end_margin=15.0
@@ -351,6 +355,7 @@ func _scatter_asset(path: String, transforms: Array[Transform3D], max_range: flo
     var packed := load(path) as PackedScene
     var template := packed.instantiate() as Node3D
     world.add_child(template)
+    Models.improve_filtering(template)
     # Spatial buckets allow the engine to cull complete distant groups.
     var buckets := {}
     for tr in transforms:
@@ -472,7 +477,7 @@ render_mode cull_disabled;
 uniform float test_time=-1.0;
 varying vec3 wp;
 void vertex(){float t=test_time<0.0?TIME:test_time;wp=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz; VERTEX.y+=sin(wp.x*.22+t*1.2)*.08+sin(wp.z*.11-t*1.7)*.09;}
-void fragment(){float t=test_time<0.0?TIME:test_time;float w=sin(wp.z*.38-t*2.9+sin(wp.x*.21)*2.1); float v=sin(wp.z*.14-t*1.6+wp.x*.30);float f=pow(max(0.0,w),9.0)*.24+pow(max(0.0,v),6.0)*.12;ALBEDO=mix(vec3(.015,.23,.38),vec3(.11,.75,.91),f);ROUGHNESS=.25;METALLIC=.18;EMISSION=vec3(.015,.09,.13)*f;}
+void fragment(){float t=test_time<0.0?TIME:test_time;float w=sin(wp.z*.38-t*2.9+sin(wp.x*.21)*2.1); float v=sin(wp.z*.14-t*1.6+wp.x*.30);float fine=sin(wp.x*1.35+wp.z*.63-t*3.1+sin(wp.z*.27));float f=pow(max(0.0,w),9.0)*.27+pow(max(0.0,v),6.0)*.16+pow(max(0.0,fine),12.0)*.09;float shore=smoothstep(42.0,49.0,abs(wp.x));ALBEDO=mix(mix(vec3(.012,.19,.29),vec3(.10,.51,.60),shore*.62),vec3(.25,.78,.85),f);ROUGHNESS=.20+shore*.19;METALLIC=.04;NORMAL_MAP=vec3(.5+.13*cos(wp.x*1.35+wp.z*.63-t*3.1),.5+.11*cos(wp.z*.38-t*2.9),1.0);NORMAL_MAP_DEPTH=.42;EMISSION=vec3(.012,.06,.085)*f;}
 """
     var sm := ShaderMaterial.new()
     sm.shader = shader
@@ -640,5 +645,6 @@ func animate_near(player: Vector3,t: float) -> void:
             n.position.y = height_at(n.position.x,n.position.z) if chapter==1 else 5.0
             if chapter==2: n.position.x = clampf(n.position.x,-4.8,4.8)
         n.rotation.y = -phase
+
 
 
