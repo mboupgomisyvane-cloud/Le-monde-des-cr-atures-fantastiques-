@@ -335,7 +335,7 @@ func next_line() -> void:
         var ap:=Models.animation_player(actor.get_meta("model"))
         Models.play_preferred(ap,["rescue_joy","happy","joie","gentle_bow","look","jump","idle","repos"])
     _prepare_shot()
-    if kind=="intro" and idx==2:_bind_face(g.npc)
+    if chapter_no<8 and kind=="intro" and idx==2:_bind_face(g.npc)
     if kind=="quest": _bind_face(actor)
     elif kind=="departure" and idx==3:_bind_face(g.npc)
     elif _is_rescue() and idx==0:_bind_face(g.player.visual)
