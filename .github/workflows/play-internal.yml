@@ -66,8 +66,6 @@ jobs:
           cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.8.tres"
       - name: Install official Play Billing addon and configure candidate
         shell: bash
-        env:
-          PLAY_PUBLIC_KEY: ${{ vars.PLAY_BILLING_PUBLIC_KEY }}
         run: |
           set -euo pipefail
           curl -fLsS --retry 3 'https://api.github.com/repos/godot-sdk-integrations/godot-google-play-billing/releases/tags/3.3.0' -o /tmp/billing-release.json
@@ -86,15 +84,13 @@ jobs:
           mkdir -p addons
           cp -a "$addon" addons/
           python3 - <<'PY'
-          import os, pathlib, re
+          import base64, pathlib, re, subprocess
           p=pathlib.Path('project.godot')
-          s=p.read_text().replace('config/version="2.0.0"','config/version="2.0.1"')
-          key=os.environ.get('PLAY_PUBLIC_KEY','').strip()
-          assert not key or re.fullmatch(r'[A-Za-z0-9+/=]+',key)
-          if key:
-              s=s.replace('[application]','[application]\nplay_billing/public_key="'+key+'"')
-          else:
-              print('INTERNAL TEST ONLY: purchase disabled until Play public key supplied')
+          s=p.read_text().replace('config/version="2.0.0"','config/version="2.0.2"')
+          key=re.search(r'^play_billing/public_key="([A-Za-z0-9+/=]+)"$',s,re.M)
+          assert key, 'Missing app-specific RSA licensing public key'
+          subprocess.run(['openssl','pkey','-pubin','-inform','DER','-noout'],input=base64.b64decode(key.group(1),validate=True),check=True)
+          print('APP-SPECIFIC PLAY RSA PUBLIC KEY VALIDATED')
           s+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n'
           p.write_text(s)
           PY
@@ -120,9 +116,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-Internal-2.0.1-unsigned.aab
-          test -s build/Creatures-Play-Internal-2.0.1-unsigned.aab
-          unzip -tq build/Creatures-Play-Internal-2.0.1-unsigned.aab
+          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-Internal-2.0.2-unsigned.aab
+          test -s build/Creatures-Play-Internal-2.0.2-unsigned.aab
+          unzip -tq build/Creatures-Play-Internal-2.0.2-unsigned.aab
       - name: Sign internal AAB and verify permanent key
         shell: bash
         env:
@@ -137,8 +133,8 @@ jobs:
           unzip -q "$secure/signature.zip" -d "$secure"
           export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
           echo "::add-mask::$SIGNING_PASSWORD"
-          aab="build/Creatures-Play-Internal-2.0.1-vc33.aab"
-          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-Internal-2.0.1-unsigned.aab creatures-release
+          aab="build/Creatures-Play-Internal-2.0.2-vc34.aab"
+          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-Internal-2.0.2-unsigned.aab creatures-release
           jarsigner -verify "$aab"
           keytool -printcert -jarfile "$aab" | tr -d ':' | grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539'
           sha256sum "$aab" > "$aab.sha256"
@@ -152,12 +148,46 @@ jobs:
           assert sizes['base']<200_000_000, 'Base exceeds the target; inspect asset delivery'
           assert any(n.startswith('base/lib/arm64-v8a/') for n in z.namelist()),'ARM64 missing'
           PY
-      - name: Keep candidate in CI only
-        uses: actions/upload-artifact@v4
+      - name: Verify Android App Bundle and 16 KiB native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          aab="build/Creatures-Play-Internal-2.0.2-vc34.aab"
+          curl -fL --retry 3 "https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar" -o /tmp/bundletool.jar
+          java -jar /tmp/bundletool.jar validate --bundle="$aab"
+          java -jar /tmp/bundletool.jar dump manifest --bundle="$aab" --module=base > /tmp/manifest.xml
+          python3 - "$aab" <<'VALIDATE'
+          import sys, zipfile, struct, xml.etree.ElementTree as ET
+          manifest=ET.parse('/tmp/manifest.xml').getroot()
+          android='{http://schemas.android.com/apk/res/android}'
+          assert manifest.attrib['package']=='org.godotengine.creatures'
+          assert manifest.attrib[android+'versionCode']=='34'
+          assert manifest.find('uses-sdk').attrib[android+'targetSdkVersion']=='36'
+          permissions={x.get(android+'name') for x in manifest.findall('uses-permission')}
+          assert 'com.android.vending.BILLING' in permissions
+          assert 'android.permission.REQUEST_INSTALL_PACKAGES' not in permissions
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              libs=[n for n in z.namelist() if n.startswith('base/lib/arm64-v8a/') and n.endswith('.so')]
+              assert libs, 'No ARM64 native libraries'
+              for n in libs:
+                  data=z.read(n)
+                  assert data[:6]==b'\x7fELF\x02\x01', n
+                  phoff=struct.unpack_from('<Q',data,32)[0]
+                  phentsize,phnum=struct.unpack_from('<HH',data,54)
+                  load=[struct.unpack_from('<Q',data,phoff+i*phentsize+48)[0] for i in range(phnum) if struct.unpack_from('<I',data,phoff+i*phentsize)[0]==1]
+                  assert load and min(load)>=16384, (n,load)
+                  print('ELF 16KB PASS', n, min(load))
+          print('BUNDLE / MANIFEST / BILLING / SDK 36 / NO DIRECT INSTALL / 16KB ELF PASS')
+          VALIDATE
+      - name: Keep raw signed AAB in CI only (no ZIP extraction)
+        uses: actions/upload-artifact@v7
         with:
-          name: creatures-play-internal-candidate
-          path: |
-            build/Creatures-Play-Internal-2.0.1-vc33.aab
-            build/Creatures-Play-Internal-2.0.1-vc33.aab.sha256
-          compression-level: 0
+          path: build/Creatures-Play-Internal-2.0.2-vc34.aab
+          archive: false
+          if-no-files-found: error
+      - name: Keep separate SHA-256 receipt
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/Creatures-Play-Internal-2.0.2-vc34.aab.sha256
+          archive: false
           if-no-files-found: error

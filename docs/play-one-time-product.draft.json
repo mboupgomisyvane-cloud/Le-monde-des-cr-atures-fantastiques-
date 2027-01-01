@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT — à créer et activer dans Play Console après import du premier AAB et vérification de la facturation. Aucun produit actif confirmé.",
+  "status": "DRAFT — Google Play Console exige le premier AAB avant la création du produit ; clé publique officielle récupérée, aucun produit actif confirmé. Candidat 2.0.2 vc34 à tester.",
   "packageName": "org.godotengine.creatures",
   "productId": "unlock_full_adventure",
   "purchaseOptionId": "full-adventure-buy",
