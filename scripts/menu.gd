@@ -53,9 +53,50 @@ func _ready() -> void:
         reviewer.add_theme_font_size_override("font_size", 16)
         reviewer.pressed.connect(_show_review_access)
         add_child(reviewer)
+    if PlayAccess.is_play_distribution():
+        var privacy := Button.new()
+        privacy.name = "PrivacyPolicy"
+        privacy.text = "Confidentialité"
+        privacy.position = Vector2(16, 560)
+        privacy.custom_minimum_size = Vector2(295, 45)
+        privacy.add_theme_font_size_override("font_size", 16)
+        privacy.pressed.connect(_show_privacy_policy)
+        add_child(privacy)
     Updater.update_available.connect(_show_update)
     if Updater.available_url != "":
         _show_update()
+
+const PRIVACY_URL := "https://sync30.onrender.com/confidentialite-creatures-fantastiques.html"
+
+func _show_privacy_policy() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.name = "PrivacyPolicyDialog"
+    dialog.title = "Politique de confidentialité"
+    dialog.ok_button_text = "Fermer"
+    var panel := VBoxContainer.new()
+    panel.custom_minimum_size = Vector2(520, 200)
+    dialog.add_child(panel)
+    var summary := Label.new()
+    summary.text = "Sync 30 Numérique — Créatures Fantastiques\n\nTes sauvegardes et réglages restent sur ton appareil. Aucun compte de jeu, aucune publicité, aucun chat. Les paiements sont gérés par Google Play : le jeu conserve uniquement le justificatif signé pour vérifier et restaurer l’accès acheté. Les textes prédéfinis du jeu peuvent être lus par la synthèse vocale Android.\n\nTu peux effacer les données locales dans les paramètres Android. Pour connaître les détails, le contact de l’éditeur et tes droits, consulte la politique complète."
+    summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    panel.add_child(summary)
+    var link := Button.new()
+    link.name = "OpenPrivacyPolicy"
+    link.text = "Lire la politique complète (site officiel)"
+    panel.add_child(link)
+    var status := Label.new()
+    status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    panel.add_child(status)
+    link.pressed.connect(func():
+        if OS.shell_open(PRIVACY_URL) != OK:
+            status.text = "Adresse : " + PRIVACY_URL
+    )
+    dialog.visibility_changed.connect(func():
+        if not dialog.visible:
+            dialog.queue_free()
+    )
+    add_child(dialog)
+    dialog.popup_centered()
 
 func _show_review_access() -> void:
     var dialog := AcceptDialog.new()
