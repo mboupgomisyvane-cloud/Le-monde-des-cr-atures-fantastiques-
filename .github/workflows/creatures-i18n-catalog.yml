@@ -1,0 +1,51 @@
+name: Créatures 2.0.5 - translation catalogue
+on:
+  push:
+    branches: [play-publication]
+    paths: ['.github/workflows/creatures-i18n-catalog.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  translation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HF_HUB_DISABLE_XET: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      OMP_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools/i18n_source.json
+            tools/i18n_overrides.tsv
+            tools/generate_i18n.py
+          sparse-checkout-cone-mode: false
+      - name: Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local MIT translation model runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          python -m pip install 'transformers==4.51.3' 'ctranslate2==4.6.1' 'sentencepiece==0.2.0' 'sacremoses==0.1.1'
+          ct2-transformers-converter --model facebook/m2m100_418M --output_dir /tmp/creatures-ct2 --quantization int8
+      - name: Produce offline 9-language game catalogue
+        run: python tools/generate_i18n.py /tmp/creatures-ct2
+      - name: Save catalogue
+        uses: actions/upload-artifact@v7
+        with:
+          path: assets/i18n/catalog.json
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+      - name: Emit compressed catalogue for repository integration
+        run: |
+          python - <<'PY'
+          import gzip,base64,pathlib
+          data=base64.b64encode(gzip.compress(pathlib.Path('assets/i18n/catalog.json').read_bytes(),mtime=0)).decode()
+          for i in range(0,len(data),6000):print('CATALOG_CHUNK:'+data[i:i+6000])
+          PY
