@@ -102,8 +102,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 tools/prepare_assets.py
-          python3 tools/prepare_ch8_assets.py
+          if ! /usr/bin/python3 -c "from PIL import Image" || ! command -v g++ >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-pil g++
+          fi
+          /usr/bin/python3 -c "from PIL import Image; print(Image.__version__)"
+          /usr/bin/python3 tools/prepare_assets.py
+          /usr/bin/python3 tools/prepare_ch8_assets.py
+          echo '27e41c20d07b3170bd024237d9d8fe66a34c0e41000699d97edd5efdc94ba9af  assets/ch9/CHK-Traineau-Noel-v1.0.glb' | sha256sum --check
           godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
           if grep -q 'SCRIPT ERROR' /tmp/import.log; then exit 1; fi
           XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --script res://tests/play_entitlement.gd 2>&1 | tee /tmp/entitlement.log
