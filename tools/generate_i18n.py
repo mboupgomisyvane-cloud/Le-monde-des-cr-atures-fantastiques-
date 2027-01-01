@@ -43,7 +43,15 @@ def batch(src,lang,values,beam=2):
   rr=tr.translate_batch(enc,target_prefix=[prefix]*len(vs),beam_size=beam,max_batch_size=2048,batch_type='tokens',max_decoding_length=280,return_scores=False)
   for v,r in zip(vs,rr):
    t=tok.decode(tok.convert_tokens_to_ids(r.hypotheses[0][1:]),skip_special_tokens=True).strip()
-   if not t:raise RuntimeError(f'Empty translation ({src}->{lang}): {v!r}')
+   if not t:
+    # Very short labels sometimes produce only EOS; retry with a full contextual phrase.
+    context = ('Dans ce monde : ' if src=='fr' else 'In this world: ')+v
+    rr2=tr.translate_batch([tok.convert_ids_to_tokens(tok.encode(context))],target_prefix=[prefix],beam_size=5,min_decoding_length=2,max_decoding_length=280)[0]
+    t=tok.decode(tok.convert_tokens_to_ids(rr2.hypotheses[0][1:]),skip_special_tokens=True).strip()
+    if ': ' in t:t=t.split(': ',1)[1]
+    elif '：' in t:t=t.split('：',1)[1]
+    if not t:raise RuntimeError(f'Empty translation ({src}->{lang}): {v!r}')
+    print('SHORT_LABEL_RETRY',lang,repr(v),repr(t),flush=True)
    result[v]=t
   if i%240==0:print(f'  {lang} {min(i+48,len(values))}/{len(values)}',flush=True)
  return result

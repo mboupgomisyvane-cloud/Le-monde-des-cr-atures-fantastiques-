@@ -33,7 +33,7 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
           python -m pip install 'transformers==4.51.3' 'ctranslate2==4.6.1' 'sentencepiece==0.2.0' 'sacremoses==0.1.1'
           ct2-transformers-converter --model facebook/m2m100_418M --output_dir /tmp/creatures-ct2 --quantization int8
-      - name: Produce offline 9-language game catalogue
+      - name: Produce offline 9-language game catalogue (contextual retry)
         run: python tools/generate_i18n.py /tmp/creatures-ct2
       - name: Save catalogue
         uses: actions/upload-artifact@v7
