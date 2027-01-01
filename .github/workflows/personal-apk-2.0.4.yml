@@ -1,0 +1,198 @@
+name: APK personnel 2.0.4 (sans achats)
+on:
+  push:
+    branches: [play-publication]
+    paths: ['.github/workflows/personal-apk-2.0.4.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: creatures-personal-2-0-4
+  cancel-in-progress: false
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CHK_SKIP_FILMS: '1'
+    steps:
+      - name: Fetch exact 2.0.4 reviewed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --connect-timeout 20 --max-time 300 "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/1bfa8d9b8306904b527af886003180fa4f5341cf" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -s project.godot
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Android SDK 36 and Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          test -d "$sdk/platforms/android-36"
+          test -d "$sdk/build-tools/36.0.0"
+          sdkmanager --version
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          mkdir -p "$HOME/.local/bin"
+          ln -sf /tmp/godot/Godot_v4.8-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          t="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$t" "$HOME/.config/godot"
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -jo /tmp/templates.tpz 'templates/android_source.zip' 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' -d "$t"
+          test -s "$t/android_source.zip"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+          cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Configure direct APK only (full game, no Billing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re
+          p=pathlib.Path('project.godot')
+          s=p.read_text()
+          assert 'config/version="2.0.0"' in s
+          s=s.replace('config/version="2.0.0"','config/version="2.0.4"')
+          s=re.sub(r'^play_(?:billing/public_key|review/code_sha256)=.*\n','',s,flags=re.M)
+          p.write_text(s)
+          p=pathlib.Path('export_presets.cfg')
+          s=p.read_text().split('[preset.1]',1)[0]
+          assert 'custom_features=""' in s and 'version/code=32' in s and 'version/name="2.0.0"' in s
+          s=s.replace('version/code=32','version/code=36').replace('version/name="2.0.0"','version/name="2.0.4"')
+          assert 'google_play' not in s and 'gradle_build/use_gradle_build=false' in s
+          p.write_text(s)
+          assert not pathlib.Path('addons/GodotGooglePlayBilling').exists()
+          PY
+          cat > tests/personal_204.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize():
+              call_deferred("_test")
+          func _test():
+              var access = root.get_node("PlayAccess")
+              assert(ProjectSettings.get_setting("application/config/version") == "2.0.4")
+              assert(not access.is_play_distribution() and not access.has_review_access_option())
+              for chapter in range(1,11):
+                  assert(access.can_access_chapter(chapter))
+              assert(not access.can_access_chapter(0) and not access.can_access_chapter(11))
+              assert(access._client == null and access._receipt.is_empty())
+              assert(not access.authorize_review("unused"))
+              assert(str(ProjectSettings.get_setting("application/play_billing/public_key", "")).is_empty())
+              assert(str(ProjectSettings.get_setting("application/play_review/code_sha256", "")).is_empty())
+              var menu = load("res://scenes/menu.tscn").instantiate()
+              root.add_child(menu)
+              assert(menu.get_node_or_null("ReviewAccess") == null)
+              print("PERSONAL 2.0.4 / TEN CHAPTERS / NO BILLING / NO REVIEW ACCESS PASS")
+              quit()
+          GDSCRIPT
+      - name: Prepare identical game assets and test direct mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! /usr/bin/python3 -c "from PIL import Image" || ! command -v g++ >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-pil g++
+          fi
+          /usr/bin/python3 tools/prepare_assets.py
+          /usr/bin/python3 tools/prepare_ch8_assets.py
+          echo '27e41c20d07b3170bd024237d9d8fe66a34c0e41000699d97edd5efdc94ba9af  assets/ch9/CHK-Traineau-Noel-v1.0.glb' | sha256sum --check
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
+          if grep -q 'SCRIPT ERROR' /tmp/import.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/personal_204.gd 2>&1 | tee /tmp/personal.log
+          grep -q 'PERSONAL 2.0.4 / TEN CHAPTERS / NO BILLING / NO REVIEW ACCESS PASS' /tmp/personal.log
+          if grep -q 'SCRIPT ERROR' /tmp/personal.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 60 godot --headless --path . --script res://tests/save_migration.gd 2>&1 | tee /tmp/migration.log
+          grep -q 'SCHEMA 2 TO 3 / PREVIOUS BOSSES AND RESCUES / CURRENT QUEST / NO DUPLICATE XP PASS' /tmp/migration.log
+          if grep -q 'SCRIPT ERROR' /tmp/migration.log; then exit 1; fi
+      - name: Export direct APK and preserve the original update bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-release "Android" build/creatures-unsigned.apk
+          test -s build/creatures-unsigned.apk
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          mkdir -p /tmp/creatures-bridge/classes /tmp/creatures-bridge/dex
+          javac -source 8 -target 8 -encoding UTF-8 -classpath "$sdk/platforms/android-36/android.jar" -d /tmp/creatures-bridge/classes android_bridge/UpdateBridge.java
+          jar cf /tmp/creatures-bridge/bridge.jar -C /tmp/creatures-bridge/classes .
+          "$sdk/build-tools/36.0.0/d8" --min-api 24 --lib "$sdk/platforms/android-36/android.jar" --output /tmp/creatures-bridge/dex /tmp/creatures-bridge/bridge.jar
+          test -s /tmp/creatures-bridge/dex/classes.dex
+          n=2
+          while unzip -Z1 build/creatures-unsigned.apk | grep -Fxq "classes$n.dex"; do n=$((n+1)); done
+          cp /tmp/creatures-bridge/dex/classes.dex "/tmp/creatures-bridge/dex/classes$n.dex"
+          jar uf build/creatures-unsigned.apk -C /tmp/creatures-bridge/dex "classes$n.dex"
+          unzip -p build/creatures-unsigned.apk "classes$n.dex" | cmp - "/tmp/creatures-bridge/dex/classes$n.dex"
+          unzip -tq build/creatures-unsigned.apk
+      - name: Sign with permanent direct APK key and validate identity
+        shell: bash
+        env:
+          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_BUNDLE"
+          umask 077
+          secure="$(mktemp -d)"
+          trap 'rm -rf "$secure"' EXIT
+          printf '%s' "$SIGNING_BUNDLE" | base64 -d > "$secure/signature.zip"
+          unzip -q "$secure/signature.zip" -d "$secure"
+          export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
+          echo "::add-mask::$SIGNING_PASSWORD"
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/36.0.0"
+          apk="build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk"
+          "$tools/zipalign" -P 16 -f 4 build/creatures-unsigned.apk "$secure/aligned.apk"
+          "$tools/apksigner" sign --ks "$secure/creatures-release.p12" --ks-key-alias creatures-release --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" "$secure/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/signature.log
+          grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539' /tmp/signature.log
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > /tmp/badging.txt
+          grep "package: name='org.godotengine.creatures' versionCode='36' versionName='2.0.4'" /tmp/badging.txt
+          "$tools/aapt" dump permissions "$apk" > /tmp/permissions.txt
+          grep 'android.permission.REQUEST_INSTALL_PACKAGES' /tmp/permissions.txt
+          grep 'android.permission.INTERNET' /tmp/permissions.txt
+          if grep -q 'com.android.vending.BILLING' /tmp/permissions.txt; then echo 'Unexpected billing permission'; exit 1; fi
+          unzip -tq "$apk"
+          python3 - "$apk" <<'PY'
+          import sys,zipfile,struct
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              libs=[n for n in z.namelist() if n.startswith('lib/arm64-v8a/') and n.endswith('.so')]
+              assert libs, 'ARM64 missing'
+              assert not any(n.startswith(('lib/armeabi-v7a/','lib/x86/','lib/x86_64/')) for n in z.namelist())
+              for n in libs:
+                  data=z.read(n)
+                  assert data[:6]==b'\x7fELF\x02\x01', n
+                  phoff=struct.unpack_from('<Q',data,32)[0]
+                  phentsize,phnum=struct.unpack_from('<HH',data,54)
+                  load=[struct.unpack_from('<Q',data,phoff+i*phentsize+48)[0] for i in range(phnum) if struct.unpack_from('<I',data,phoff+i*phentsize)[0]==1]
+                  assert load and min(load)>=16384, (n,load)
+              assert any(n.startswith('classes') and n.endswith('.dex') for n in z.namelist())
+          print('SIGNATURE / VERSION 36 / ARM64 / 16K / NO BILLING / UPDATE BRIDGE PASS')
+          PY
+          sha256sum "$apk" > "$apk.sha256"
+          stat -c 'APK_SIZE=%s' "$apk"
+      - name: Keep raw signed personal APK (no GitHub public release)
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk
+          archive: false
+          if-no-files-found: error
+      - name: Keep APK checksum
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk.sha256
+          archive: false
+          if-no-files-found: error
