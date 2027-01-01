@@ -24,10 +24,19 @@ var timer: Timer
 var bridge
 var activity
 
+## The Google Play export uses the custom feature "google_play".
+## Never offer the direct APK installer from that distribution.
+func is_play_distribution() -> bool:
+    return OS.has_feature("google_play")
+
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     current_version = str(ProjectSettings.get_setting("application/config/version", "1.1.2"))
     config.load(CONFIG)
+    if is_play_distribution():
+        automatic = false
+        status = "Mises à jour gérées par Google Play."
+        return
     automatic = bool(config.get_value("updates", "automatic", true))
     last_check = str(config.get_value("updates", "last_check", "Jamais"))
     request = HTTPRequest.new()
@@ -46,6 +55,8 @@ func _ready() -> void:
         call_deferred("check")
 
 func set_automatic(value: bool) -> void:
+    if is_play_distribution():
+        return
     automatic = value
     config.set_value("updates", "automatic", value)
     config.save(CONFIG)
@@ -53,6 +64,8 @@ func set_automatic(value: bool) -> void:
         check()
 
 func check() -> void:
+    if is_play_distribution():
+        return
     if checking or download_id >= 0:
         return
     checking = true
@@ -133,6 +146,8 @@ func _status(value: String) -> void:
     status_changed.emit()
 
 func _native_ready() -> bool:
+    if is_play_distribution():
+        return false
     if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
         return false
     if bridge == null:
@@ -150,6 +165,8 @@ func _persist_download() -> void:
     config.save(CONFIG)
 
 func _restore_download() -> void:
+    if is_play_distribution():
+        return
     var version := str(config.get_value("pending_download", "version", ""))
     var id := int(config.get_value("pending_download", "id", -1))
     var url := str(config.get_value("pending_download", "url", ""))
@@ -165,6 +182,8 @@ func _restore_download() -> void:
     _poll_download(false)
 
 func open_browser_download() -> void:
+    if is_play_distribution():
+        return
     if available_url.begins_with(RELEASE_PREFIX):
         var err := OS.shell_open(available_url)
         if err == OK:
@@ -173,6 +192,8 @@ func open_browser_download() -> void:
             _status("Impossible d’ouvrir le navigateur.")
 
 func install() -> void:
+    if is_play_distribution():
+        return
     if available_url == "" or download_id >= 0:
         return
     if not _native_ready():
@@ -226,6 +247,8 @@ func _poll_download(open_when_ready: bool) -> void:
                 return
 
 func cancel_download() -> void:
+    if is_play_distribution():
+        return
     if download_id >= 0 and _native_ready():
         bridge.cancel(activity, download_id)
         download_id = -1
@@ -234,6 +257,8 @@ func cancel_download() -> void:
         _status("Téléchargement annulé. Tu peux réessayer.")
 
 func _open_installer() -> void:
+    if is_play_distribution():
+        return
     var result := str(bridge.install(activity, ready_download_id))
     if result == "PERMISSION":
         _status("Autorise les installations pour le jeu, reviens puis appuie sur Installer.")
@@ -287,6 +312,7 @@ func show_settings(parent: Node) -> void:
     var last := Label.new()
     last.text = "Dernière vérification : " + last_check
     last.add_theme_color_override("font_color", Color("#b7d5e8"))
+    last.visible = not is_play_distribution()
     box.add_child(last)
     var toggle := CheckButton.new()
     toggle.text = "Mise à jour automatique"
@@ -294,6 +320,7 @@ func show_settings(parent: Node) -> void:
     toggle.toggled.connect(set_automatic)
     toggle.custom_minimum_size.y = 46
     toggle.add_theme_font_size_override("font_size", 21)
+    toggle.visible = not is_play_distribution()
     box.add_child(toggle)
     var label := Label.new()
     label.text = status
@@ -310,6 +337,7 @@ func show_settings(parent: Node) -> void:
     verify.text = "Vérifier les mises à jour"
     verify.custom_minimum_size.y = 54
     verify.pressed.connect(check)
+    verify.visible = not is_play_distribution()
     box.add_child(verify)
     var download := Button.new()
     download.text = "Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer"
@@ -334,6 +362,8 @@ func show_settings(parent: Node) -> void:
     close.text = "Retour"
     close.custom_minimum_size.y = 54
     box.add_child(close)
+    if is_play_distribution():
+        close.grab_focus()
     var refresh := func():
         if is_instance_valid(label):
             label.text = status
