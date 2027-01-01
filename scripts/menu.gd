@@ -44,9 +44,67 @@ func _ready() -> void:
     bg.content_margin_right = 4
     version.add_theme_stylebox_override("normal", bg)
     add_child(version)
+    if PlayAccess.has_review_access_option():
+        var reviewer := Button.new()
+        reviewer.name = "ReviewAccess"
+        reviewer.text = "Review access / Accès évaluateur"
+        reviewer.position = Vector2(16, 615)
+        reviewer.custom_minimum_size = Vector2(295, 45)
+        reviewer.add_theme_font_size_override("font_size", 16)
+        reviewer.pressed.connect(_show_review_access)
+        add_child(reviewer)
     Updater.update_available.connect(_show_update)
     if Updater.available_url != "":
         _show_update()
+
+func _show_review_access() -> void:
+    var dialog := AcceptDialog.new()
+    dialog.title = "Google Play review / Évaluation"
+    dialog.dialog_hide_on_ok = false
+    dialog.ok_button_text = "Validate / Valider"
+    var panel := VBoxContainer.new()
+    panel.custom_minimum_size = Vector2(470, 160)
+    dialog.add_child(panel)
+    var label := Label.new()
+    label.text = "Enter the private reviewer access code.\nCode réservé à l’évaluation Google Play."
+    panel.add_child(label)
+    var code := LineEdit.new()
+    code.placeholder_text = "Reviewer access code"
+    code.secret = true
+    code.max_length = 60
+    panel.add_child(code)
+    var status := Label.new()
+    status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    panel.add_child(status)
+    var verify := func():
+        if PlayAccess.authorize_review(code.text):
+            code.clear()
+            code.editable = false
+            status.text = "Review access active: chapters 1–10.\nAccès évaluateur actif pour cette session."
+            dialog.get_ok_button().disabled = true
+        else:
+            code.clear()
+            status.text = "Invalid code / Code incorrect."
+            code.grab_focus()
+    dialog.confirmed.connect(verify)
+    code.text_submitted.connect(func(_value: String): verify.call())
+    dialog.add_button("Close / Fermer", true, "close")
+    dialog.custom_action.connect(func(action: StringName):
+        if action == &"close":
+            dialog.hide()
+    )
+    dialog.visibility_changed.connect(func():
+        if not dialog.visible:
+            dialog.queue_free()
+    )
+    add_child(dialog)
+    dialog.popup_centered()
+    if PlayAccess.review_access_active():
+        code.editable = false
+        status.text = "Review access active: chapters 1–10."
+        dialog.get_ok_button().disabled = true
+    else:
+        code.grab_focus()
 
 func _art_button(caption: String, bounds: Rect2, callback: Callable) -> void:
     var button := Button.new()

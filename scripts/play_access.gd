@@ -1,7 +1,7 @@
 extends Node
 ## Separate commercial Play entitlement. The direct APK is always unrestricted.
-## Until the official billing plugin and real public key are provisioned, the
-## Play export fails closed; no local boolean or test flag unlocks chapters.
+## Purchases require signed Play receipts. Google Play reviewers can enter
+## a dedicated high-entropy code, verified by hash, for the current session.
 signal access_changed
 const Receipt = preload("res://scripts/play_receipt.gd")
 const CACHE := "user://play_purchase_receipt.cfg"
@@ -9,6 +9,7 @@ const INAPP := 0
 const PURCHASED := 1
 const PENDING := 2
 var _receipt: Dictionary = {}
+var _review_access := false
 var _client
 var _product_available := false
 var _pending_ack: Dictionary = {}
@@ -37,7 +38,29 @@ func _ready() -> void:
     call_deferred("_connect_billing")
 
 func can_access_chapter(chapter: int) -> bool:
-    return chapter >= 1 and chapter <= 10 and (chapter == 1 or not is_play_distribution() or _is_valid(_receipt))
+    return chapter >= 1 and chapter <= 10 and (chapter == 1 or not is_play_distribution() or _review_access or _is_valid(_receipt))
+
+func review_access_active() -> bool:
+    return is_play_distribution() and _review_access
+
+func has_review_access_option() -> bool:
+    var digest := str(ProjectSettings.get_setting("application/play_review/code_sha256", ""))
+    return is_play_distribution() and digest.length() == 64
+
+func authorize_review(code: String) -> bool:
+    if not has_review_access_option():
+        return false
+    var normalized := code.strip_edges()
+    if normalized.length() != 40:
+        return false
+    var expected := str(ProjectSettings.get_setting("application/play_review/code_sha256", ""))
+    if normalized.sha256_text() != expected:
+        return false
+    # Deliberately separate from billing: no fabricated receipt, no persistent
+    # entitlement or personal data, and no price or product change.
+    _review_access = true
+    access_changed.emit()
+    return true
 
 func _is_valid(receipt: Dictionary) -> bool:
     return Receipt.verify(str(receipt.get("original_json", "")), str(receipt.get("signature", "")), _public_key())
