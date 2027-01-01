@@ -1,0 +1,84 @@
+{
+  "status": "DRAFT — à créer et activer dans Play Console après import du premier AAB et vérification de la facturation. Aucun produit actif confirmé.",
+  "packageName": "org.godotengine.creatures",
+  "productId": "unlock_full_adventure",
+  "purchaseOptionId": "full-adventure-buy",
+  "acquisitionType": "BUY",
+  "entitlement": "NON_CONSUMABLE",
+  "productType": "DIGITAL_CONTENT",
+  "quantityPerPurchase": 1,
+  "subscription": false,
+  "rental": false,
+  "preOrder": false,
+  "pricing": {
+    "france": {
+      "currency": "EUR",
+      "grossPriceIncludingTax": "1.99",
+      "grossPriceMicros": "1990000"
+    },
+    "regionalAvailability": "All eligible countries and regions where the app is distributed on Google Play",
+    "regionalPricing": "Google Play conversion to local currency and applicable tax and pricing patterns; verify actual France customer price remains EUR 1.99 including tax.",
+    "newCountries": "Enable as eligible; apply local Google Play price conversion and verify EUR and USD fallbacks.",
+    "baseDownloadFree": true,
+    "freeChapters": [
+      1
+    ],
+    "unlockedChapters": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  "locales": {
+    "fr-FR": {
+      "name": "Aventure complète",
+      "description": "Débloque définitivement les chapitres 2 à 10 du jeu avec un seul achat. Aucun abonnement."
+    },
+    "en-US": {
+      "name": "Full Adventure",
+      "description": "Permanently unlock chapters 2–10 with one purchase. No subscription."
+    },
+    "es-ES": {
+      "name": "Aventura completa",
+      "description": "Desbloquea para siempre los capítulos 2 a 10 con una sola compra. Sin suscripción."
+    },
+    "ja-JP": {
+      "name": "冒険の完全版",
+      "description": "1回の購入で第2章から第10章までを永久に解放します。サブスクリプションはありません。"
+    },
+    "zh-CN": {
+      "name": "完整冒险",
+      "description": "一次购买，永久解锁第2至第10章。无需订阅。"
+    },
+    "ko-KR": {
+      "name": "전체 모험",
+      "description": "한 번 구매하면 2장부터 10장까지 영구적으로 잠금 해제됩니다. 구독이 아닙니다."
+    },
+    "pt-BR": {
+      "name": "Aventura completa",
+      "description": "Desbloqueie permanentemente os capítulos 2 a 10 com uma única compra. Sem assinatura."
+    },
+    "de-DE": {
+      "name": "Volles Abenteuer",
+      "description": "Schalte die Kapitel 2 bis 10 mit einem einmaligen Kauf dauerhaft frei. Kein Abo."
+    },
+    "ar": {
+      "name": "المغامرة الكاملة",
+      "description": "افتح الفصول من 2 إلى 10 بشكل دائم بعملية شراء واحدة، دون اشتراك."
+    }
+  },
+  "validation": [
+    "Confirm the app is free to download and distributed in all supported countries.",
+    "Verify France checkout displays EUR 1.99 TTC; review generated local checkout prices.",
+    "Confirm applicable tax/compliance settings and age declarations with publisher.",
+    "Activate a standard backward-compatible BUY purchase option only when the test AAB is ready.",
+    "Confirm real Play licence public key, then test purchase, acknowledgement, restoration, and refund/revocation.",
+    "No production rollout until all outstanding publication checks pass."
+  ]
+}
