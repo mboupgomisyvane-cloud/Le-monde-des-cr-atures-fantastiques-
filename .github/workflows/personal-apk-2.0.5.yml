@@ -163,6 +163,10 @@ jobs:
           XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/localization_205.gd 2>&1 | tee /tmp/l10n.log
           grep -q 'ALL NINE LOCALES / CATALOG / MENU / PREFERENCES / FONT PASS' /tmp/l10n.log
           if grep -q 'SCRIPT ERROR' /tmp/l10n.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/language_selector_205.gd 2>&1 | tee /tmp/selector.log
+          grep -q 'ACTUAL LANGUAGE BUTTON CALLBACK / RELOAD / PERSISTENCE PASS' /tmp/selector.log
+          grep -q 'ARABIC BUTTON CALLBACK PASS' /tmp/selector.log
+          if grep -q 'ERROR:' /tmp/selector.log; then exit 1; fi
           CHK_SKIP_FILMS=0 XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --audio-driver Dummy --path . --script res://tests/cinematic_205.gd 2>&1 | tee /tmp/cinema.log
           grep -q 'CHAPTER 8 PORTAL / LOCALIZED OUTRO / SINGLE TRANSITION / CHAPTER 9 LOCALIZED INTRO PASS' /tmp/cinema.log
           if grep -q 'SCRIPT ERROR' /tmp/cinema.log; then exit 1; fi

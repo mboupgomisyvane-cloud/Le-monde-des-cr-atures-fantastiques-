@@ -90,22 +90,19 @@ func set_language(code: String, persist: bool = true) -> bool:
     return true
 
 func _apply_fonts() -> void:
-    # Noto font subsets are produced from the complete nine-language catalogue
-    # at build time. The native fallback remains available on editor-only runs.
-    _fallback_fonts.clear()
+    if _font != null:
+        return
     var primary_path := "res://assets/i18n/fonts/latin.ttf"
-    var locale_fonts := {"ar":"arabic.ttf","ja":"japanese.otf","zh":"chinese.otf","ko":"korean.otf"}
-    if locale_fonts.has(language):
-        primary_path = "res://assets/i18n/fonts/"+str(locale_fonts[language])
     if not ResourceLoader.exists(primary_path):
         _font = ThemeDB.fallback_font
         return
     var primary := load(primary_path) as Font
     if primary == null:
+        _font = ThemeDB.fallback_font
         return
-    for filename in ["latin.ttf","arabic.ttf","japanese.otf","chinese.otf","korean.otf"]:
+    for filename in ["arabic.ttf","japanese.otf","chinese.otf","korean.otf"]:
         var path: String = "res://assets/i18n/fonts/"+filename
-        if path != primary_path and ResourceLoader.exists(path):
+        if ResourceLoader.exists(path):
             var fallback := load(path) as Font
             if fallback != null:
                 _fallback_fonts.append(fallback)
