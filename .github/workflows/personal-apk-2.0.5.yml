@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: creatures-personal-2-0-5
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-24.04
@@ -99,7 +99,7 @@ jobs:
               print("PERSONAL 2.0.5 / TEN CHAPTERS / NO BILLING / NO REVIEW ACCESS PASS")
               quit()
           GDSCRIPT
-      - name: Retrieve exact offline translation catalogue and build fonts and voices
+      - name: Build reviewed offline translation catalogue, fonts and voices
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
