@@ -155,6 +155,48 @@ jobs:
           tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/36.0.0"
           apk="build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk"
           "$tools/zipalign" -P 16 -f 4 build/creatures-unsigned.apk "$secure/aligned.apk"
+          # zipalign may retain inconsistent UTF-8 filename flags in local and
+          # central records for Godot resource paths containing accents.
+          # Normalize those metadata flags BEFORE signing, never APK contents
+          # or a signed archive. File sizes/offsets remain unchanged.
+          python3 - "$secure/aligned.apk" <<'ZIP_UTF8'
+          import sys,struct,zipfile
+          path=sys.argv[1]
+          with zipfile.ZipFile(path) as z:
+              start=z.start_dir
+              count=len(z.infolist())
+          changed=0
+          with open(path,'r+b') as f:
+              cursor=start
+              for _ in range(count):
+                  f.seek(cursor)
+                  central=f.read(46)
+                  assert central[:4]==b'PK\x01\x02'
+                  flags=struct.unpack_from('<H',central,8)[0]
+                  name_len,extra_len,comment_len=struct.unpack_from('<HHH',central,28)
+                  local_offset=struct.unpack_from('<I',central,42)[0]
+                  name=f.read(name_len)
+                  f.seek(local_offset)
+                  local=f.read(30)
+                  assert local[:4]==b'PK\x03\x04'
+                  local_flags=struct.unpack_from('<H',local,6)[0]
+                  local_name_len=struct.unpack_from('<H',local,26)[0]
+                  local_name=f.read(local_name_len)
+                  assert name==local_name, (name,local_name)
+                  if any(b>=128 for b in name):
+                      name.decode('utf-8',errors='strict')
+                      if (flags & 2048)==0 or (local_flags & 2048)==0:
+                          f.seek(cursor+8)
+                          f.write(struct.pack('<H',flags|2048))
+                          f.seek(local_offset+6)
+                          f.write(struct.pack('<H',local_flags|2048))
+                          changed+=1
+                  cursor+=46+name_len+extra_len+comment_len
+          print('UTF8 HEADER NORMALIZATION:',changed)
+          with zipfile.ZipFile(path) as z:
+              assert z.testzip() is None
+          ZIP_UTF8
+          unzip -tq "$secure/aligned.apk"
           "$tools/apksigner" sign --ks "$secure/creatures-release.p12" --ks-key-alias creatures-release --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" "$secure/aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/signature.log
           grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539' /tmp/signature.log
@@ -189,10 +231,12 @@ jobs:
         with:
           path: build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk
           archive: false
+          retention-days: 1
           if-no-files-found: error
       - name: Keep APK checksum
         uses: actions/upload-artifact@v7
         with:
           path: build/Le-Monde-des-Creatures-Fantastiques-2.0.4-Personnel-arm64.apk.sha256
           archive: false
+          retention-days: 1
           if-no-files-found: error
