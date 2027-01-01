@@ -207,10 +207,48 @@ jobs:
           grep 'android.permission.REQUEST_INSTALL_PACKAGES' /tmp/permissions.txt
           grep 'android.permission.INTERNET' /tmp/permissions.txt
           if grep -q 'com.android.vending.BILLING' /tmp/permissions.txt; then echo 'Unexpected billing permission'; exit 1; fi
-          unzip -tq "$apk"
+          # apksigner may clear the language-encoding bit in some central
+          # records while retaining exact UTF-8 filename bytes. Info-ZIP
+          # then misinterprets those names as CP437; its pre-sign check passed.
+          # Validate the actual SIGNED archive (never patch it after signing)
+          # with explicit UTF-8 decoding, raw local/central filename equality,
+          # CRC checks on every entry, and the Android aapt resource listing.
+          "$tools/aapt" list "$apk" > /tmp/apk-entry-list.txt
+          python3 - "$secure/aligned.apk" "$apk" /tmp/apk-entry-list.txt <<'ZIP_VERIFY'
+          import sys,struct,zipfile
+          def read_records(path):
+              records={}
+              with zipfile.ZipFile(path,metadata_encoding='utf-8') as z, open(path,'rb') as f:
+                  cursor=z.start_dir
+                  for info in z.infolist():
+                      f.seek(cursor)
+                      c=f.read(46)
+                      assert c[:4]==b'PK\x01\x02'
+                      n,e,m=struct.unpack_from('<HHH',c,28)
+                      name=f.read(n)
+                      assert name.decode('utf-8')==info.filename
+                      f.seek(info.header_offset)
+                      local=f.read(30)
+                      assert local[:4]==b'PK\x03\x04'
+                      local_name=f.read(struct.unpack_from('<H',local,26)[0])
+                      assert local_name==name, ('raw local/central mismatch',name,local_name)
+                      assert name not in records, ('duplicate ZIP entry',name)
+                      records[name]=(info.CRC,info.file_size,info.compress_size,info.compress_type)
+                      cursor+=46+n+e+m
+                  assert z.testzip() is None, 'ZIP CRC check failed'
+              return records
+          pre=read_records(sys.argv[1])
+          signed=read_records(sys.argv[2])
+          assert pre==signed, 'Signed APK entry names or compression/CRC metadata differ from validated aligned APK'
+          with open(sys.argv[3],'rb') as f:
+              aapt_names=set(f.read().splitlines())
+          accented={n for n in signed if any(b>=128 for b in n)}
+          assert accented <= aapt_names, ('AAPT cannot read UTF-8 asset path',accented-aapt_names)
+          print('SIGNED ZIP / UTF8 RAW PATHS / ALL ENTRY CRC / AAPT PASS:',len(signed),'entries,',len(accented),'non-ASCII paths')
+          ZIP_VERIFY
           python3 - "$apk" <<'PY'
           import sys,zipfile,struct
-          with zipfile.ZipFile(sys.argv[1]) as z:
+          with zipfile.ZipFile(sys.argv[1],metadata_encoding='utf-8') as z:
               libs=[n for n in z.namelist() if n.startswith('lib/arm64-v8a/') and n.endswith('.so')]
               assert libs, 'ARM64 missing'
               assert not any(n.startswith(('lib/armeabi-v7a/','lib/x86/','lib/x86_64/')) for n in z.namelist())
