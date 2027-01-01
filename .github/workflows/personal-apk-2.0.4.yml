@@ -215,7 +215,7 @@ jobs:
           # CRC checks on every entry, and the Android aapt resource listing.
           "$tools/aapt" list "$apk" > /tmp/apk-entry-list.txt
           python3 - "$secure/aligned.apk" "$apk" /tmp/apk-entry-list.txt <<'ZIP_VERIFY'
-          import sys,struct,zipfile
+          import sys,struct,zipfile,hashlib,re
           def read_records(path):
               records={}
               with zipfile.ZipFile(path,metadata_encoding='utf-8') as z, open(path,'rb') as f:
@@ -233,13 +233,26 @@ jobs:
                       local_name=f.read(struct.unpack_from('<H',local,26)[0])
                       assert local_name==name, ('raw local/central mismatch',name,local_name)
                       assert name not in records, ('duplicate ZIP entry',name)
-                      records[name]=(info.CRC,info.file_size,info.compress_size,info.compress_type)
+                      digest=hashlib.sha256()
+                      with z.open(info) as entry:
+                          for chunk in iter(lambda:entry.read(1024*1024),b''):
+                              digest.update(chunk)
+                      records[name]=(info.CRC,info.file_size,digest.hexdigest())
                       cursor+=46+n+e+m
-                  assert z.testzip() is None, 'ZIP CRC check failed'
+                  # Reading every member to EOF validates its CRC in zipfile.
               return records
           pre=read_records(sys.argv[1])
           signed=read_records(sys.argv[2])
-          assert pre==signed, 'Signed APK entry names or compression/CRC metadata differ from validated aligned APK'
+          def signing_metadata(name):
+              n=name.upper()
+              return n==b'STAMP-CERT-SHA256' or n==b'META-INF/MANIFEST.MF' or bool(re.fullmatch(rb'META-INF/[^/]+\.(SF|RSA|DSA|EC)',n)) or n.startswith(b'META-INF/SIG-')
+          game_pre={n:v for n,v in pre.items() if not signing_metadata(n)}
+          game_signed={n:v for n,v in signed.items() if not signing_metadata(n)}
+          missing=set(game_pre)-set(game_signed)
+          added=set(game_signed)-set(game_pre)
+          changed={n for n in game_pre.keys() & game_signed.keys() if game_pre[n]!=game_signed[n]}
+          print('SIGNING METADATA removed:',sorted(set(pre)-set(signed))[:20], 'added:',sorted(set(signed)-set(pre))[:20])
+          assert not (missing or added or changed), ('APK PAYLOAD DIFFERENCE',sorted(missing)[:20],sorted(added)[:20],sorted(changed)[:20])
           with open(sys.argv[3],'rb') as f:
               aapt_names=set(f.read().splitlines())
           accented={n for n in signed if any(b>=128 for b in n)}
