@@ -405,7 +405,7 @@ func _guard_tick(delta:float) -> void:
 
 func _nameplate(n:Node3D,title:String,height:float) -> void:
     var label:=Label3D.new()
-    label.text=title
+    label.text=L10n.display(title)
     label.position.y=height
     label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
     label.font_size=42
@@ -451,7 +451,7 @@ func _make_ui() -> void:
     var column:=VBoxContainer.new()
     panel.add_child(column)
     var title:=Label.new()
-    title.text="CHAPITRE 8 • ROYAUME DES BONBONS"
+    title.text=L10n.display("CHAPITRE 8 • ROYAUME DES BONBONS")
     title.add_theme_font_size_override("font_size",23)
     column.add_child(title)
     life_label=Label.new()
@@ -478,7 +478,7 @@ func _make_ui() -> void:
     message_label.add_theme_font_size_override("font_size",17)
     column.add_child(message_label)
     var back:=Button.new()
-    back.text="Accueil"
+    back.text=L10n.display("Accueil")
     back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     back.offset_left=-130
     back.offset_right=-16
@@ -509,13 +509,13 @@ func _make_ui() -> void:
 
 func _refresh_quest() -> void:
     if status_label==null: return
-    life_label.text="JOHN • Niv. %d • XP %d • Créatures %d/5 • Vie %d/%d"%[hero_level(),xp,freed.size(),life,max_health()]
-    if is_instance_valid(player):region_label.text=_district()
-    status_label.text="Mission secondaire : %d / 3 bonbons"%quest.collected.size()
-    if quest.state=="completed":status_label.text="✓ Mission des trois bonbons accomplie"
-    elif quest.state=="available":status_label.text="Parle au pâtissier magique"
+    life_label.text=L10n.display("JOHN • Niv. %d • XP %d • Créatures %d/5 • Vie %d/%d"%[hero_level(),xp,freed.size(),life,max_health()])
+    if is_instance_valid(player):region_label.text=L10n.display(_district())
+    status_label.text=L10n.display("Mission secondaire : %d / 3 bonbons"%quest.collected.size())
+    if quest.state=="completed":status_label.text=L10n.display("✓ Mission des trois bonbons accomplie")
+    elif quest.state=="available":status_label.text=L10n.display("Parle au pâtissier magique")
     if is_instance_valid(boss):
-        boss_label.text="Boss du royaume • %d / %d PV • Phase %d"%[boss.hp,Boss.MAX_HP,boss.phase]
+        boss_label.text=L10n.display("Boss du royaume • %d / %d PV • Phase %d"%[boss.hp,Boss.MAX_HP,boss.phase])
         boss_bar.value=boss.hp
         boss_label.visible=boss.unlocked and not boss_defeated
         boss_bar.visible=boss_label.visible
@@ -526,7 +526,7 @@ func _quest_changed(_count:int,_state:String) -> void:
     _save_quest()
 
 func _say(message:String) -> void:
-    if message_label!=null:message_label.text=message
+    if message_label!=null:message_label.text=L10n.display(message)
     notice_time=4.0
 
 func _on_actor(id:String) -> void:
@@ -643,19 +643,19 @@ func _process(delta:float) -> void:
         if mobile_controls.consume_interact():interact()
         if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_timer<=0.0):attack()
     if film.active or leaving or departure_active:return
-    if target!=null:objective_label.text="À proximité : "+str(target.get_meta("title"))
+    if target!=null:objective_label.text=L10n.display("À proximité : "+str(target.get_meta("title")))
     else:
         var goal:=_main_objective()
-        if goal!=null:objective_label.text="Objectif : %s · %d m"%[str(goal.get_meta("title","Boss du royaume")),roundi(player.position.distance_to(goal.position))]
-        elif chapter_complete:objective_label.text="Chapitre terminé — exploration libre"
+        if goal!=null:objective_label.text=L10n.display("Objectif : %s · %d m"%[str(goal.get_meta("title","Boss du royaume")),roundi(player.position.distance_to(goal.position))])
+        elif chapter_complete:objective_label.text=L10n.display("Chapitre terminé — exploration libre")
     _update_compasses()
     _check_portals()
     if leaving or completion_layer!=null:return
     notice_time=maxf(0,notice_time-delta)
     if notice_time==0.0 and message_label!=null:
-        if boss_defeated:message_label.text="Avance ou touche PORTAIL pour passer au chapitre %d."%(CHAPTER+1)
-        elif target==return_portal:message_label.text="PORTAIL pour revenir au chapitre %d."%(CHAPTER-1)
-        else:message_label.text="Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons."
+        if boss_defeated:message_label.text=L10n.display("Avance ou touche PORTAIL pour passer au chapitre %d."%(CHAPTER+1))
+        elif target==return_portal:message_label.text=L10n.display("PORTAIL pour revenir au chapitre %d."%(CHAPTER-1))
+        else:message_label.text=L10n.display("Évite les zones rouges du boss." if boss.unlocked and not boss_defeated else "Explore le Royaume des Bonbons.")
     save_timer+=delta
     if save_timer>12.0:save_timer=0;_save_quest()
 
@@ -732,7 +732,7 @@ func _check_portals():
     if boss_defeated:
         if absf(forward.x)<2.8 and forward.y>-.6 and forward.y<4.6 and forward.z>.22 and forward.z<3.6:exit_armed=true
         if absf(forward.x)>3.4 or absf(forward.z)>5.0:exit_armed=false
-        if exit_armed and prev_z>portal.position.z-.08 and player.position.z<=portal.position.z-.08 and absf(forward.x)<2.65 and forward.y>-.6 and forward.y<4.6:
+        if exit_armed and (absf(forward.z)<=.40 or (prev_z>portal.position.z and forward.z<=0.0)) and absf(forward.x)<2.65 and forward.y>-.6 and forward.y<4.6:
             _complete_chapter()
     prev_z=player.position.z
 
@@ -904,3 +904,4 @@ func _tick_residents(delta:float):
         body.move_and_slide()
         if dir.length_squared()>.01:body.rotation.y=lerp_angle(body.rotation.y,atan2(dir.x,dir.z),minf(1,delta*4))
         Models.play_preferred(Models.animation_player(r.model),["walk","idle"] if dir.length_squared()>.01 else ["idle","look_around"])
+

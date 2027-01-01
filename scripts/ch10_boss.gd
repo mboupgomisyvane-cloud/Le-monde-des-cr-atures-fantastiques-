@@ -83,7 +83,7 @@ func play(clip:String,loop:bool=false):
 func set_unlocked(value:bool):
     unlocked=value
     if defeated:return
-    marker.text=str(get_meta("title")) if value else "Dragon • libère les 5 créatures"
+    marker.text=L10n.display(str(get_meta("title")) if value else "Dragon • libère les 5 créatures")
     if state=="locked" and value:
         state="idle"
         cooldown=1.3
@@ -189,3 +189,4 @@ func tick(delta:float,target:CharacterBody3D):
     velocity.z=dir.z*(2.5+.45*stage)
     velocity.y=0 if is_on_floor() else velocity.y-9.8*delta
     move_and_slide()
+

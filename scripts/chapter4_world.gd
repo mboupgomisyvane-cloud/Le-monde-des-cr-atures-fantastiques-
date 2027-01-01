@@ -266,7 +266,7 @@ func _sign(p: Vector3,title: String) -> void:
     _batch(p+Vector3(0,1.6,0),Vector3(.24,3.2,.24),roof)
     _batch(p+Vector3(0,3.15,0),Vector3(7,.85,.25),roof)
     var l:=Label3D.new()
-    l.text=title
+    l.text=L10n.display(title)
     l.font_size=40
     l.pixel_size=.012
     l.outline_size=8
@@ -287,10 +287,11 @@ func _interactive(p: Vector3,title: String,description: String) -> void:
     b.world.add_child(n)
     n.add_to_group("interactables")
     var label:=Label3D.new()
-    label.text="◇ "+title
+    label.text=L10n.display("◇ "+title)
     label.position.y=1.6
     label.font_size=34
     label.modulate=Color("#e3d4ff")
     label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
     label.visibility_range_end=24
     n.add_child(label)
+

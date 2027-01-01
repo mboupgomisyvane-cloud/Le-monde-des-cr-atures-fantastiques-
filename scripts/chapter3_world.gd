@@ -52,7 +52,7 @@ func _sign(title: String,p: Vector3) -> void:
     b.box(Vector3(0,.95,0),Vector3(.18,1.9,.18),wood,false,s)
     b.box(Vector3(0,2.1,0),Vector3(4.4,.75,.19),wood,false,s)
     var label:=Label3D.new()
-    label.text=title
+    label.text=L10n.display(title)
     label.font_size=42
     label.outline_size=9
     label.pixel_size=.012
@@ -222,7 +222,7 @@ func _secret_cemetery() -> void:
         _box(p.x,p.y,.8,Vector3(2.2,1.6,1.0),stone_dark,true)
     # The reveal label is only visible once the player reaches the gateway.
     var title := Label3D.new()
-    title.text = "Cimetière hanté secret"
+    title.text = L10n.display("Cimetière hanté secret")
     title.font_size = 52
     title.pixel_size = .012
     title.outline_size = 9
@@ -283,3 +283,4 @@ func _distance_budget() -> void:
         if longest>200: continue
         mesh.visibility_range_end=75.0 if longest<3.0 else (120.0 if longest<10.0 else 210.0)
         mesh.visibility_range_end_margin=8.0
+

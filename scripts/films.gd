@@ -77,6 +77,7 @@ func setup(game,number:int=0) -> void:
     layer.layer=45
     add_child(layer)
     var base:=Control.new()
+    base.layout_direction=Control.LAYOUT_DIRECTION_LTR
     layer.add_child(base)
     base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     base.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -141,7 +142,7 @@ func _label(parent:Control,l:float,t:float,r:float,b:float,x:float,y:float,u:flo
 func _button(parent:Control,l:int,r:int,caption:String) -> Button:
     var b:=Button.new()
     _attach(parent,b,1,0,1,0,l,6,r,59)
-    b.text=caption
+    b.text=L10n.display(caption)
     b.focus_mode=Control.FOCUS_NONE
     b.add_theme_font_size_override("font_size",19)
     b.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -163,7 +164,7 @@ func _mute() -> void:
     _sound_label()
 
 func _sound_label() -> void:
-    mute_button.text="Voix coupées" if muted else "Voix activées"
+    mute_button.text=L10n.display("Voix coupées" if muted else "Voix activées")
 
 func _input(e:InputEvent) -> void:
     if active and (e.is_action_pressed("ui_cancel") or e.is_action_pressed("ui_accept") or (e is InputEventKey and e.pressed and e.keycode==KEY_SPACE)):
@@ -182,7 +183,7 @@ func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:St
     total=0.0
     var ch:int=g.chapter
     var name_ch:String=g.NAMES[ch-1]
-    title.text="CHAPITRE %d    /    %s"%[ch,name_ch.to_upper()]
+    title.text=L10n.display("CHAPITRE %d    /    %s"%[ch,name_ch.to_upper()])
     var narration:="Narratrice"
     rows.clear()
     if kind in ["intro","rescue","outro","bonus_rescue"]:
@@ -203,21 +204,21 @@ func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:St
         "intro":
             for k in range(3): rows.append(["i%d_%d"%[ch,k],narration,Lines.INTRO[ch-1][k]])
         "outro":
-            title.text="CHAPITRE %d    /    MONDE LIBÉRÉ"%ch
+            title.text=L10n.display("CHAPITRE %d    /    MONDE LIBÉRÉ"%ch)
             for k in [0,1 if g.side_done else 2,3]:
                 rows.append(["o%d_%d"%[ch,k],narration,Lines.OUTRO[ch-1][k]])
         "rescue":
             var rank:=clampi(int(g.replay.get("rank",g.rescue_count())),1,5)
-            title.text="%s    /    %d SUR 5"%[String(actor.name).to_upper(),rank]
+            title.text=L10n.display("%s    /    %d SUR 5"%[String(actor.name).to_upper(),rank])
             rows.append(["h%d"%rank,"John",Lines.HERO[rank-1]])
             var key:String=actor.get_meta("species")
             rows.append(["a_"+key,String(actor.name),Lines.THANKS[key]])
         "bonus_rescue":
-            title.text="CRABE DE LA RIVIÈRE    /    LIBÉRATION"
+            title.text=L10n.display("CRABE DE LA RIVIÈRE    /    LIBÉRATION")
             rows.append(["h1","John",Lines.HERO[0]])
             rows.append(["a_crabe","Crabe","Merci, John ! Je peux enfin rejoindre mes amis dans la rivière."])
         "departure":
-            title.text="LA GARE GIGANTESQUE    /    LE LEVIER PERDU"
+            title.text=L10n.display("LA GARE GIGANTESQUE    /    LE LEVIER PERDU")
             for k in range(3): rows.append(["d%d"%k,"John",Lines.DEPART[k]])
             rows.append(["q7_1","Conducteur","L’Express et le train rouge reprennent du service !"])
     old_camera=get_viewport().get_camera_3d()
@@ -282,9 +283,10 @@ func _stop_audio() -> void:
 
 func _speak() -> void:
     if muted or voiced: return
-    var path:="res://assets/dialogues/"+current_key+".ogg"
+    var folder:="res://assets/dialogues/"+("" if L10n.language=="fr" else L10n.language+"/")
+    var path:=folder+current_key+".ogg"
     if chapter_no>=8 or kind=="quest" or current_key=="q7_1":
-        var dubbing:="res://assets/dialogues/late_"+subtitle.text.md5_text()+".ogg"
+        var dubbing:=folder+"late_"+String(rows[idx][2]).md5_text()+".ogg"
         if ResourceLoader.exists(dubbing):path=dubbing
     if ResourceLoader.exists(path):
         var stream:=load(path) as AudioStream
@@ -296,26 +298,38 @@ func _speak() -> void:
             voiced=true
             return
     if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+        if _fallback_speech():return
         voiced=true
-        mute_button.text="Sous-titres"
+        mute_button.text=L10n.display("Sous-titres")
         return
     # Some Android TTS engines return their voice list asynchronously at startup.
-    var voices:=DisplayServer.tts_get_voices_for_language("fr")
+    var voices:=L10n.voice_ids()
     if voices.is_empty():
         if timer<1.6:
             wait_voice=timer+.18
             return
+        if _fallback_speech():return
         voiced=true
-        mute_button.text="Sous-titres"
+        mute_button.text=L10n.display("Sous-titres")
         return
-    var role:=2 if current_key.begins_with("a_") else (1 if speaker.text=="JOHN" else (0 if speaker.text=="NARRATRICE" else 3))
+    var role:=2 if current_key.begins_with("a_") else (1 if String(rows[idx][1]).to_upper()=="JOHN" else (0 if String(rows[idx][1]).to_upper()=="NARRATRICE" else 3))
     var pitch:float=[1.0,.94,1.12,[.87,1.12,.92,.99,.90,.96,.91,1.04,.82,.86][chapter_no-1]][role]
-    if speaker.text=="LE TISSEUR":pitch=.95
+    if String(rows[idx][1]).to_upper()=="LE TISSEUR":pitch=.95
     var voice:String=voices[role%voices.size()]
     _sound_label()
     DisplayServer.tts_speak(subtitle.text,voice,97,pitch,1.0,idx+1,true)
     native_voice=true
     voiced=true
+
+func _fallback_speech() -> bool:
+    var stream := L10n.fallback_speech(String(rows[idx][2]))
+    if stream == null:return false
+    _sound_label()
+    audio_player.stream=stream
+    hold=maxf(1.7,stream.get_length()+.38)
+    audio_player.play()
+    voiced=true
+    return true
 
 func next_line() -> void:
     if not active: return
@@ -327,8 +341,10 @@ func next_line() -> void:
         return
     timer=0
     current_key=rows[idx][0]
-    speaker.text=String(rows[idx][1]).to_upper()
-    subtitle.text=rows[idx][2]
+    subtitle.text_direction=Control.TEXT_DIRECTION_RTL if L10n.is_rtl() else Control.TEXT_DIRECTION_AUTO
+    speaker.text_direction=subtitle.text_direction
+    speaker.text=L10n.display(String(rows[idx][1]).to_upper())
+    subtitle.text=L10n.display(rows[idx][2])
     hold=clampf(subtitle.text.length()/15.2+.65,2.25,8.0)
     shade.color=Color(0,0,0,1.0 if idx==0 else .44)
     if chapter_no<8 and _is_rescue() and idx==1:
@@ -351,6 +367,11 @@ func step(dt:float) -> void:
     if timer>=maxf(.14,wait_voice): _speak()
     var talking:=native_voice and DisplayServer.tts_is_speaking()
     if talking: tts_started=true
+    # Some phone voice engines report a voice but fail to start an utterance.
+    if native_voice and not tts_started and timer>1.90 and not L10n.language=="fr":
+        DisplayServer.tts_stop()
+        native_voice=false
+        _fallback_speech()
     if tts_started and not talking and timer>1.3: hold=minf(hold,timer+.26)
     var v:=clampf(timer/hold,0.0,1.0)
     bar.anchor_right=(float(idx)+v)/rows.size()
@@ -605,4 +626,5 @@ func skip() -> void:
 
 func _exit_tree() -> void:
     if active: _stop_audio()
+
 

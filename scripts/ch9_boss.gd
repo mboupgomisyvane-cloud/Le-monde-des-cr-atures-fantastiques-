@@ -69,7 +69,7 @@ func play(name:String,loop:bool=false):
 func set_unlocked(value:bool):
     unlocked=value
     if defeated:return
-    marker.text="Ours en peluche" if value else "Boss • libère les 5 créatures"
+    marker.text=L10n.display("Ours en peluche" if value else "Boss • libère les 5 créatures")
     if state=="locked" and value:
         state="idle"
         cooldown=.8
@@ -81,7 +81,7 @@ func restore(victory:bool):
         state="defeated"
         telegraph.hide()
         collider.disabled=true
-        marker.text="Boss vaincu"
+        marker.text=L10n.display("Boss vaincu")
         play("defeat")
     else:
         hp=MAX_HP
@@ -107,7 +107,7 @@ func receive_hit(damage:int=1)->bool:
         velocity=Vector3.ZERO
         telegraph.hide()
         collider.set_deferred("disabled",true)
-        marker.text="Boss vaincu"
+        marker.text=L10n.display("Boss vaincu")
         play("defeat")
         conquered.emit()
     else:
@@ -169,3 +169,4 @@ func tick(delta:float,target:CharacterBody3D):
     velocity.z=dir.z*(3.25 if phase==2 else 2.45)
     velocity.y=0 if is_on_floor() else velocity.y-9.8*delta
     move_and_slide()
+

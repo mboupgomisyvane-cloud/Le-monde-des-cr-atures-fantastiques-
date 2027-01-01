@@ -300,22 +300,22 @@ func show_settings(parent: Node) -> void:
     box.add_theme_constant_override("separation", 8)
     panel.add_child(box)
     var title := Label.new()
-    title.text = "RÉGLAGES"
+    title.text = L10n.display("RÉGLAGES")
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     title.add_theme_font_size_override("font_size", 32)
     title.add_theme_color_override("font_color", Color("#f4cd70"))
     box.add_child(title)
     var version := Label.new()
-    version.text = "Version actuelle : " + current_version
+    version.text = L10n.display("Version actuelle : " + current_version)
     version.add_theme_font_size_override("font_size", 23)
     box.add_child(version)
     var last := Label.new()
-    last.text = "Dernière vérification : " + last_check
+    last.text = L10n.display("Dernière vérification : " + last_check)
     last.add_theme_color_override("font_color", Color("#b7d5e8"))
     last.visible = not is_play_distribution()
     box.add_child(last)
     var toggle := CheckButton.new()
-    toggle.text = "Mise à jour automatique"
+    toggle.text = L10n.display("Mise à jour automatique")
     toggle.button_pressed = automatic
     toggle.toggled.connect(set_automatic)
     toggle.custom_minimum_size.y = 46
@@ -323,7 +323,7 @@ func show_settings(parent: Node) -> void:
     toggle.visible = not is_play_distribution()
     box.add_child(toggle)
     var label := Label.new()
-    label.text = status
+    label.text = L10n.display(status)
     label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     label.custom_minimum_size = Vector2(610, 56)
     label.add_theme_font_size_override("font_size", 21)
@@ -334,40 +334,40 @@ func show_settings(parent: Node) -> void:
     bar.visible = progress >= 0
     box.add_child(bar)
     var verify := Button.new()
-    verify.text = "Vérifier les mises à jour"
+    verify.text = L10n.display("Vérifier les mises à jour")
     verify.custom_minimum_size.y = 54
     verify.pressed.connect(check)
     verify.visible = not is_play_distribution()
     box.add_child(verify)
     var download := Button.new()
-    download.text = "Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer"
+    download.text = L10n.display("Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer")
     download.custom_minimum_size.y = 54
     download.visible = available_url != ""
     download.disabled = download_id >= 0
     download.pressed.connect(install)
     box.add_child(download)
     var browser := Button.new()
-    browser.text = "Télécharger via le navigateur"
+    browser.text = L10n.display("Télécharger via le navigateur")
     browser.custom_minimum_size.y = 46
     browser.visible = available_url != ""
     browser.pressed.connect(open_browser_download)
     box.add_child(browser)
     var cancel := Button.new()
-    cancel.text = "Annuler le téléchargement"
+    cancel.text = L10n.display("Annuler le téléchargement")
     cancel.custom_minimum_size.y = 42
     cancel.visible = download_id >= 0
     cancel.pressed.connect(cancel_download)
     box.add_child(cancel)
     var close := Button.new()
-    close.text = "Retour"
+    close.text = L10n.display("Retour")
     close.custom_minimum_size.y = 54
     box.add_child(close)
     if is_play_distribution():
         close.grab_focus()
     var refresh := func():
         if is_instance_valid(label):
-            label.text = status
-            last.text = "Dernière vérification : " + last_check
+            label.text = L10n.display(status)
+            last.text = L10n.display("Dernière vérification : " + last_check)
             bar.visible = progress >= 0
             bar.value = max(0, progress)
             browser.visible = available_url != ""
@@ -376,7 +376,7 @@ func show_settings(parent: Node) -> void:
             verify.disabled = checking or download_id >= 0
             download.visible = available_url != ""
             download.disabled = download_id >= 0
-            download.text = "Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer"
+            download.text = L10n.display("Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer")
     status_changed.connect(refresh)
     close.pressed.connect(func():
         if status_changed.is_connected(refresh):
@@ -384,3 +384,4 @@ func show_settings(parent: Node) -> void:
         overlay.queue_free()
         get_tree().paused = was_paused
         Input.mouse_mode = previous_mouse)
+

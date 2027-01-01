@@ -184,7 +184,7 @@ func _grant(purchase: Dictionary) -> void:
 func _set_status(message: String) -> void:
     _status = message
     if is_instance_valid(_status_label):
-        _status_label.text = message
+        _status_label.text = L10n.display(message)
     if is_instance_valid(_dialog):
         _dialog.get_ok_button().disabled = not _product_available
 
@@ -197,18 +197,18 @@ func show_unlock(parent: Node) -> void:
         return
     _dialog = ConfirmationDialog.new()
     _dialog.process_mode = Node.PROCESS_MODE_ALWAYS
-    _dialog.title = "Débloquer l'aventure"
-    _dialog.dialog_text = "Chapitre 1 gratuit • Chapitres 2 à 10 avec un achat unique."
-    _dialog.ok_button_text = "Voir le prix et acheter"
-    _dialog.cancel_button_text = "Plus tard"
+    _dialog.title = L10n.display("Débloquer l'aventure")
+    _dialog.dialog_text = L10n.display("Chapitre 1 gratuit • Chapitres 2 à 10 avec un achat unique.")
+    _dialog.ok_button_text = L10n.display("Voir le prix et acheter")
+    _dialog.cancel_button_text = L10n.display("Plus tard")
     _dialog.get_ok_button().disabled = not _product_available
     _dialog.dialog_hide_on_ok = false
     _status_label = Label.new()
-    _status_label.text = _status
+    _status_label.text = L10n.display(_status)
     _status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _status_label.custom_minimum_size = Vector2(420, 42)
     _dialog.add_child(_status_label)
-    _restore_button = _dialog.add_button("Restaurer", true, "restore")
+    _restore_button = _dialog.add_button(L10n.display("Restaurer"), true, "restore")
     _dialog.custom_action.connect(func(action): if action == "restore": _connect_billing())
     _dialog.confirmed.connect(func():
         if _client != null and _client.is_ready() and _product_available:
@@ -235,3 +235,4 @@ func _show_dialog() -> void:
     get_tree().paused = true
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     _dialog.popup_centered()
+

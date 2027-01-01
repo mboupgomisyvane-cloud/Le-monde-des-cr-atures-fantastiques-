@@ -261,7 +261,7 @@ func _guard_tick(delta:float) -> void:
 
 func _nameplate(n:Node3D,title:String,height:float) -> void:
     var label:=Label3D.new()
-    label.text=title
+    label.text=L10n.display(title)
     label.position.y=height
     label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
     label.font_size=42
@@ -297,7 +297,7 @@ func _make_ui() -> void:
     var column:=VBoxContainer.new()
     panel.add_child(column)
     var title:=Label.new()
-    title.text="CHAPITRE 10 • SANCTUAIRE DE CRISTAL"
+    title.text=L10n.display("CHAPITRE 10 • SANCTUAIRE DE CRISTAL")
     title.add_theme_font_size_override("font_size",23)
     column.add_child(title)
     life_label=Label.new()
@@ -325,7 +325,7 @@ func _make_ui() -> void:
     message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     column.add_child(message_label)
     var back:=Button.new()
-    back.text="Accueil"
+    back.text=L10n.display("Accueil")
     back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     back.offset_left=-130
     back.offset_right=-16
@@ -356,22 +356,22 @@ func _make_ui() -> void:
 
 
 func _refresh_quest():
-    life_label.text="JOHN • Niv. %d • XP %d • Créatures %d/5 • Vie %d/%d"%[hero_level(),xp,freed.size(),life,max_health()]
-    region_label.text=_district()
-    status_label.text="Éclats d’aurore • %d / 3"%quest.collected.size()
-    if quest.state=="completed":status_label.text="✓ Les trois éclats d’aurore"+(" • Protection" if shield else "")
-    elif quest.state=="available":status_label.text="Parle à Maître Sélian"
-    elif quest.collected.size()==3:status_label.text="Rapporte les éclats à Maître Sélian"
-    boss_label.text="%s • %d / %d PV"%[boss.get_meta("title"),boss.hp,boss.max_hp]
+    life_label.text=L10n.display("JOHN • Niv. %d • XP %d • Créatures %d/5 • Vie %d/%d"%[hero_level(),xp,freed.size(),life,max_health()])
+    region_label.text=L10n.display(_district())
+    status_label.text=L10n.display("Éclats d’aurore • %d / 3"%quest.collected.size())
+    if quest.state=="completed":status_label.text=L10n.display("✓ Les trois éclats d’aurore"+(" • Protection" if shield else ""))
+    elif quest.state=="available":status_label.text=L10n.display("Parle à Maître Sélian")
+    elif quest.collected.size()==3:status_label.text=L10n.display("Rapporte les éclats à Maître Sélian")
+    boss_label.text=L10n.display("%s • %d / %d PV"%[boss.get_meta("title"),boss.hp,boss.max_hp])
     boss_bar.max_value=boss.max_hp
     boss_bar.value=boss.hp
     boss_label.visible=boss.unlocked and not boss_defeated
     boss_bar.visible=boss_label.visible
     var target:=_nearest()
     var goal:=_main_objective()
-    if target!=null:objective_label.text="À proximité • "+str(target.get_meta("title"))
-    elif goal!=null:objective_label.text="%s • %d m"%[goal.get_meta("title"),roundi(player.position.distance_to(goal.position))]
-    elif chapter_complete:objective_label.text="Monde libéré • Exploration libre"
+    if target!=null:objective_label.text=L10n.display("À proximité • "+str(target.get_meta("title")))
+    elif goal!=null:objective_label.text=L10n.display("%s • %d m"%[goal.get_meta("title"),roundi(player.position.distance_to(goal.position))])
+    elif chapter_complete:objective_label.text=L10n.display("Monde libéré • Exploration libre")
     if mobile_controls!=null:
         var caption:="PARLER"
         if target==portal or target==return_portal:caption="PORTAIL"
@@ -381,7 +381,7 @@ func _refresh_quest():
         mobile_controls.set_attack_ready((boss.in_range(player.global_position) or not _near_guard().is_empty()) and attack_timer<=0)
 
 func _say(message:String):
-    message_label.text=message
+    message_label.text=L10n.display(message)
     notice_time=4.0
 
 func _on_actor(id:String):
@@ -518,7 +518,7 @@ func _process(delta:float):
     _update_compasses()
     notice_time=maxf(0,notice_time-delta)
     if notice_time==0.:
-        message_label.text="Évite les cercles rouges ou saute à l’impact." if boss.unlocked and not boss_defeated else ("Revois la fin au portail d’aurore." if boss_defeated else "Approche chaque créature après le combat.")
+        message_label.text=L10n.display("Évite les cercles rouges ou saute à l’impact." if boss.unlocked and not boss_defeated else ("Revois la fin au portail d’aurore." if boss_defeated else "Approche chaque créature après le combat."))
     save_timer+=delta
     if save_timer>12.:
         save_timer=0
@@ -726,4 +726,5 @@ func _make_seal(actor:Node3D,height:float):
     seal.material_override=mat
     seal.position.y=.09
     actor.add_child(seal)
+
 

@@ -20,7 +20,8 @@ func update_target(direction: Vector3, distance: float, title: String, color: Co
     queue_redraw()
 
 func _center_text(value: String,y: float,requested: int,color: Color) -> void:
-    var font:=ThemeDB.fallback_font
+    value=L10n.display(value)
+    var font:=L10n.font()
     var fs:=requested
     var w:=font.get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x
     while w>size.x-16 and fs>11:
@@ -48,3 +49,4 @@ func _draw() -> void:
     draw_polyline(border,Color.WHITE,1.7,true)
     _center_text(target_name,115,17,Color.WHITE)
     _center_text("À proximité" if meters<=3 else str(meters)+" m",132,14,tint)
+

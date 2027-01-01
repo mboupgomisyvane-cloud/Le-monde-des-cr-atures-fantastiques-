@@ -418,7 +418,7 @@ func _attach_or_fallback(parent: Node3D,path: String,kind: String,height: float,
 
 func _label_3d(parent: Node3D,caption: String,y: float=2.4,color: Color=Color("#fff0b0")) -> Label3D:
     var l:=Label3D.new()
-    l.text=caption
+    l.text=L10n.display(caption)
     l.position.y=y
     l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
     l.font_size=42
@@ -533,7 +533,7 @@ func _make_rescue(data: Dictionary) -> void:
     creatures.append(n)
     if id in rescued:
         seal.hide()
-        label.text=String(data.name)+" • LIBÉRÉ"
+        label.text=L10n.display(String(data.name)+" • LIBÉRÉ")
         label.modulate=Color("#8af4c2")
         _start_wildlife(n)
     else:
@@ -711,7 +711,7 @@ func _make_enemy(p: Vector3,title: String,boss: bool,guard_id: String="") -> voi
         boss_max=enemy_max_hp(true)
         boss_hp=boss_max if boss_hp<=0 else clampi(boss_hp,1,boss_max)
         boss_awake=false
-        label.text=title+" • niv. "+str(enemy_level())
+        label.text=L10n.display(title+" • niv. "+str(enemy_level()))
     else:
         var hp:=enemy_max_hp(false)+(1 if guard_id!="" else 0)
         enemies.append({"node":n,"origin":p,"hp":hp,"max_hp":hp,"cooldown":1.5,"aggro":false,"defeated":false,"label":label,"guard_id":guard_id,"anim":Models.animation_player(model),"motion":"","windup":false})
@@ -781,7 +781,7 @@ func _hud_style(color: Color, fill: Color = Color("#091427e6")) -> StyleBoxFlat:
 
 func _hud_label(text_value: String, color: Color, font_size: int) -> Label:
     var label := Label.new()
-    label.text = text_value
+    label.text = L10n.display(text_value)
     label.add_theme_color_override("font_color", color)
     label.add_theme_color_override("font_outline_color", Color("#081224"))
     label.add_theme_constant_override("outline_size", 4)
@@ -861,7 +861,7 @@ func _build_ui() -> void:
     interact_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     interaction_panel.add_child(interact_label)
     var settings_button := Button.new()
-    settings_button.text = "⚙  Réglages"
+    settings_button.text = L10n.display("⚙  Réglages")
     settings_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     settings_button.offset_left = -175
     settings_button.offset_right = -16
@@ -871,7 +871,7 @@ func _build_ui() -> void:
     settings_button.pressed.connect(func(): Updater.show_settings(self))
     layer.add_child(settings_button)
     var menu_button := Button.new()
-    menu_button.text = "Accueil"
+    menu_button.text = L10n.display("Accueil")
     menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     menu_button.offset_left = -175
     menu_button.offset_right = -16
@@ -948,7 +948,7 @@ func _release_crab() -> void:
     var seal:=crab.get_node_or_null("Sceau") as Node3D
     if seal:seal.hide()
     var label: Label3D=crab.get_meta("label")
-    label.text="Crabe • LIBÉRÉ"
+    label.text=L10n.display("Crabe • LIBÉRÉ")
     label.modulate=Color("#8af4c2")
     var brain:=WildlifeBrain.new()
     var visual:=crab.get_node_or_null("ModeleGLB") as Node3D
@@ -1253,7 +1253,7 @@ func _enemy_tick(delta: float) -> void:
             e.hp+=new_max-int(e.max_hp)
             e.max_hp=new_max
         var label: Label3D=e.label
-        label.text=n.name+" • niv. "+str(enemy_level())+" • "+str(e.hp)
+        label.text=L10n.display(n.name+" • niv. "+str(enemy_level())+" • "+str(e.hp))
         # Short detection radius and bounded pursuit, always allowing disengagement.
         var guard:=String(e.guard_id)!=""
         var motion:="idle"
@@ -1416,31 +1416,31 @@ func _interaction_caption() -> String:
 
 func _update_ui() -> void:
     if status_label==null: return
-    status_label.text="CHAPITRE %d • %s"%[chapter,String(NAMES[chapter-1]).to_upper()]
+    status_label.text=L10n.display("CHAPITRE %d • %s"%[chapter,String(NAMES[chapter-1]).to_upper()])
     var target_name: String=""
     var tint:=Color("#68f0bd")
     var objective:=_objective()
     if _chapter8_unlocked():
-        quest_label.text="Chapitre 8 ouvert • Royaume des Bonbons"
+        quest_label.text=L10n.display("Chapitre 8 ouvert • Royaume des Bonbons")
         target_name="Chapitre 8"
         tint=Color("#ffd99f")
     elif rescue_count()<5:
-        quest_label.text="Créatures libérées : %d / 5"%rescue_count()
+        quest_label.text=L10n.display("Créatures libérées : %d / 5"%rescue_count())
         if is_instance_valid(objective):
             target_name=String(objective.name)
             if objective.has_meta("guard_id"): tint=Color("#ffb069")
     elif not boss_defeated:
-        quest_label.text="Boss : %d / %d PV • niv. %d"%[boss_hp,boss_max,enemy_level()]
+        quest_label.text=L10n.display("Boss : %d / %d PV • niv. %d"%[boss_hp,boss_max,enemy_level()])
         target_name="Scarabée" if chapter==5 else "Gardien"
         tint=Color("#ff8891")
     else:
-        quest_label.text="Monde libéré • explore ou retourne en arrière" if chapter_complete else "Traverse la porte lumineuse"
+        quest_label.text=L10n.display("Monde libéré • explore ou retourne en arrière" if chapter_complete else "Traverse la porte lumineuse")
         target_name="Retour" if chapter_complete and chapter>=PLAYABLE_CHAPTERS else "Portail"
         tint=Color("#78dcff")
-    progress_label.text="JOHN  •  NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()]
-    side_label.text=_side_goal()
+    progress_label.text=L10n.display("JOHN  •  NIV. %d   •   XP %d / %d   •   Libérées : %d"%[hero_level(),xp%XP_PER_LEVEL,XP_PER_LEVEL,rescued.size()])
+    side_label.text=L10n.display(_side_goal())
     side_label.visible=not side_label.text.is_empty()
-    health_label.text="VIE %d / %d"%[player_hp,max_health()]
+    health_label.text=L10n.display("VIE %d / %d"%[player_hp,max_health()])
     health_bar.max_value=max_health()
     health_bar.value=player_hp
     if is_instance_valid(objective):
@@ -1466,11 +1466,11 @@ func _update_ui() -> void:
     var attack_target:=_combat_target()
     interaction_panel.visible=message_time>0 or is_instance_valid(interact_target) or is_instance_valid(attack_target)
     if player.is_driving():
-        interact_label.text="%d km/h • "%roundi(absf(player.driving_vehicle.speed)*3.6)+(message if message_time>0 else ("Arrête le cheval puis DESCENDRE • Portails à pied." if player.is_riding() else "Freine puis SORTIR • Les portails se traversent à pied."))
-    elif message_time>0: interact_label.text=message
+        interact_label.text=L10n.display("%d km/h • "%roundi(absf(player.driving_vehicle.speed)*3.6)+(message if message_time>0 else ("Arrête le cheval puis DESCENDRE • Portails à pied." if player.is_riding() else "Freine puis SORTIR • Les portails se traversent à pied.")))
+    elif message_time>0: interact_label.text=L10n.display(message)
     elif is_instance_valid(interact_target):
-        interact_label.text=(("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir")))
-    elif is_instance_valid(attack_target): interact_label.text=("F • " if not is_instance_valid(mobile_controls) else "")+"ATTAQUE — "+String(attack_target.name)
+        interact_label.text=L10n.display((("E • " if not is_instance_valid(mobile_controls) else "")+caption+" — "+str(interact_target.get_meta("hint","Interagir"))))
+    elif is_instance_valid(attack_target): interact_label.text=L10n.display(("F • " if not is_instance_valid(mobile_controls) else "")+"ATTAQUE — "+String(attack_target.name))
 
 func _gain_xp(amount: int) -> void:
     var old_level:=hero_level()
@@ -1536,7 +1536,7 @@ func interact() -> void:
             n.remove_from_group("interactables")
             n.get_node("Sceau").hide()
             var label: Label3D=n.get_meta("label")
-            label.text=n.name+" • LIBÉRÉ"
+            label.text=L10n.display(n.name+" • LIBÉRÉ")
             label.modulate=Color("#79ffb5")
             if n==golden_cat: cat_captured=true
             if film.enabled: film.play("rescue",n)
@@ -1874,7 +1874,7 @@ func _show_completion() -> void:
     v.add_child(detail)
     v.add_child(_hud_label("Tu as atteint la porte du chapitre %d."%(chapter+1),Color("#d0e7f2"),19))
     var explore:=Button.new()
-    explore.text="Continuer à explorer"
+    explore.text=L10n.display("Continuer à explorer")
     explore.custom_minimum_size.y=54
     v.add_child(explore)
     explore.pressed.connect(func():
@@ -1889,7 +1889,7 @@ func _show_completion() -> void:
         prev_z=player.position.z
         _save_progress())
     var back:=Button.new()
-    back.text="Retour à l'accueil"
+    back.text=L10n.display("Retour à l'accueil")
     back.custom_minimum_size.y=54
     v.add_child(back)
     back.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/menu.tscn"))
@@ -2007,3 +2007,4 @@ func _enter_chapter8():
     transitioning=true
     if is_instance_valid(mobile_controls):mobile_controls.clear_all()
     get_tree().call_deferred("change_scene_to_file",Chapter8Access.CH8_SCENE)
+

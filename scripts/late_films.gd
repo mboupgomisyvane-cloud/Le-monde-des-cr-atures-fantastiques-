@@ -73,23 +73,23 @@ func play(event:String,subject:Node3D=null,done:Callable=Callable(),words:String
     hide_hero=not lead.visible
     before_clip=g.player.anim.current_animation if is_instance_valid(g.player.anim) else ""
     rows.clear()
-    title.text="CHAPITRE %d    /    %s"%[chapter_no,WORLDS[c].to_upper()]
+    title.text=L10n.display("CHAPITRE %d    /    %s"%[chapter_no,WORLDS[c].to_upper()])
     match event:
         "intro":
             for k in range(3):rows.append(["i%d_%d"%[chapter_no,k],label if k==2 else "Narratrice",BEGIN[c][k]])
         "outro":
-            title.text="CHAPITRE %d    /    MONDE LIBÉRÉ"%chapter_no
+            title.text=L10n.display("CHAPITRE %d    /    MONDE LIBÉRÉ"%chapter_no)
             for k in [0,1 if g.quest.state=="completed" else 2,3]:
                 var role:String=(["Le Tisseur",label,"John"][rows.size()] if c==2 else ["John",label,"Narratrice"][rows.size()])
                 rows.append(["o%d_%d"%[chapter_no,k],role,END[c][k]])
         "finale":
-            title.text="ÉPILOGUE    /    LE CHEMIN DU RETOUR"
+            title.text=L10n.display("ÉPILOGUE    /    LE CHEMIN DU RETOUR")
             for k in range(RETURN_HOME.size()):rows.append(["f%d"%k,RETURN_HOME[k][0],RETURN_HOME[k][1]])
         "rescue":
             var rank:=clampi(int(g.replay.get("rank",g.freed.size())),1,5)
             var key:=clampi(g.actors.find(subject),0,4)
             var creature_name:String=subject.get_meta("title","Créature")
-            title.text="%s    /    %d SUR 5"%[creature_name.to_upper(),rank]
+            title.text=L10n.display("%s    /    %d SUR 5"%[creature_name.to_upper(),rank])
             rows.append(["h%d"%rank,"John",Lines.HERO[rank-1]])
             rows.append(["a_"+String(subject.name),creature_name,RESCUED[c][key]])
         "boss":
@@ -157,7 +157,7 @@ func _prepare_shot() -> void:
     lead.visible=not hide_hero
     if kind=="finale":
         framing="home"
-        if idx==4:title.text="LE MONDE DES CRÉATURES FANTASTIQUES    /    FIN"
+        if idx==4:title.text=L10n.display("LE MONDE DES CRÉATURES FANTASTIQUES    /    FIN")
         return
     if chapter_no==9 and kind=="intro" and idx==0 and is_instance_valid(g.sleigh):
         # The opening dialogue is about the waiting sleigh: film the exact
@@ -330,3 +330,4 @@ func skip() -> void:
     var callback:=on_end
     on_end=Callable()
     if callback.is_valid():callback.call()
+

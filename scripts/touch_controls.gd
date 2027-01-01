@@ -171,7 +171,7 @@ func _move_stick(point: Vector2) -> void:
 func _draw() -> void:
     if button_centers.is_empty():
         return
-    var font := ThemeDB.fallback_font
+    var font := L10n.font()
     draw_circle(joystick_center, JOYSTICK_RADIUS + 4.0, Color(0.01, 0.025, 0.06, 0.45))
     draw_circle(joystick_center, JOYSTICK_RADIUS, Color(0.04, 0.095, 0.17, 0.56))
     draw_arc(joystick_center, JOYSTICK_RADIUS, 0.0, TAU, 64, Color(0.72, 0.87, 0.98, 0.80), 3.0, true)
@@ -219,6 +219,8 @@ func _draw() -> void:
         var caption: String = interaction_caption if action == "interact" else CAPTIONS[action]
         if (driving and not riding and action=="jump") or (riding and action=="crouch"): caption="FREIN"
         if driving and action=="sprint": caption="GALOP" if riding else "BOOST"
+        caption=L10n.display(caption)
         var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
         draw_string(font, center + Vector2(-width * 0.5, 28), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, icon_color)
+
 

@@ -89,9 +89,9 @@ func _ready() -> void:
         cue_fx.play()
     audio_player=AudioStreamPlayer.new()
     add_child(audio_player)
-    if narration!=null:
+    if L10n.language=="fr" and narration!=null:
         audio_player.stream=narration
-    elif ResourceLoader.exists("res://narration.ogg"):
+    elif L10n.language=="fr" and ResourceLoader.exists("res://narration.ogg"):
         audio_player.stream=load("res://narration.ogg")
     full_track=audio_player.stream!=null
     if full_track and not muted:audio_player.play()
@@ -106,7 +106,7 @@ func _mute() -> void:
     if not muted:
         if full_track:audio_player.play(clock)
         else:speech_pending=true
-    voice_button.text="Voix coupées" if muted else "Voix activées"
+    voice_button.text=L10n.display("Voix coupées" if muted else "Voix activées")
 
 func _stop() -> void:
     audio_player.stop()
@@ -117,14 +117,15 @@ func _stop() -> void:
 
 func _dialogue() -> void:
     if muted or full_track or not speech_pending:return
-    var path:="res://assets/dialogues/late_"+sub.text.md5_text()+".ogg"
+    var folder:="res://assets/dialogues/"+("" if L10n.language=="fr" else L10n.language+"/")
+    var path:=folder+"late_"+String(LINES[line_index]).md5_text()+".ogg"
     if ResourceLoader.exists(path):
         audio_player.stream=load(path)
         audio_player.play()
         speech_pending=false
         return
-    if play_device_tts and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-        var voices:=DisplayServer.tts_get_voices_for_language("fr")
+    if (play_device_tts or L10n.language!="fr") and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+        var voices:=L10n.voice_ids()
         if not voices.is_empty():
             tts_id=voices[0]
             DisplayServer.tts_speak(sub.text,tts_id,95,1.0,1.0,line_index+1,true)
@@ -132,13 +133,20 @@ func _dialogue() -> void:
             speech_pending=false
             return
         if clock-TIMES[line_index]<1.4:return
-    voice_button.text="Sous-titres"
+    var fallback := L10n.fallback_speech(String(LINES[line_index]))
+    if fallback != null:
+        audio_player.stream=fallback
+        audio_player.play()
+        speech_pending=false
+        return
+    voice_button.text=L10n.display("Sous-titres")
     speech_pending=false
 
 func build_ui() -> void:
     var canvas:=CanvasLayer.new()
     add_child(canvas)
     var ctl:=Control.new()
+    ctl.layout_direction=Control.LAYOUT_DIRECTION_LTR
     ctl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     canvas.add_child(ctl)
     var bar_top:=ColorRect.new()
@@ -189,7 +197,7 @@ func build_ui() -> void:
     shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
     ctl.add_child(shade)
     skip=Button.new()
-    skip.text="Passer ▶"
+    skip.text=L10n.display("Passer ▶")
     skip.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     skip.offset_left=-122
     skip.offset_right=-14
@@ -198,7 +206,7 @@ func build_ui() -> void:
     ctl.add_child(skip)
     skip.pressed.connect(finish)
     voice_button=Button.new()
-    voice_button.text="Voix coupées" if muted else "Voix activées"
+    voice_button.text=L10n.display("Voix coupées" if muted else "Voix activées")
     voice_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     voice_button.offset_left=-296
     voice_button.offset_right=-134
@@ -210,7 +218,7 @@ func build_ui() -> void:
     sub.mouse_filter=Control.MOUSE_FILTER_IGNORE
     heading.add_theme_constant_override("outline_size",6)
     heading.add_theme_color_override("font_outline_color",Color("#101422b0"))
-    cue.text="PROLOGUE   /   LA CLAIRIÈRE"
+    cue.text=L10n.display("PROLOGUE   /   LA CLAIRIÈRE")
 
 func _process(delta:float) -> void:
     if finished:return
@@ -235,7 +243,7 @@ func update_frame() -> void:
     if ix!=line_index:
         if not full_track:_stop()
         line_index=ix
-        sub.text=LINES[ix]
+        sub.text=L10n.display(LINES[ix])
         speech_pending=true
     _dialogue()
     var current:=ix
@@ -366,9 +374,9 @@ func _cut() -> void:
     portal.visible=shot>=2
     portal.scale=Vector3.ONE
     portal.position=Vector3(0,0,-6)
-    heading.text=""
+    heading.text=L10n.display("")
     heading.modulate.a=1
-    cue.text="PROLOGUE    /    JOHN"
+    cue.text=L10n.display("PROLOGUE    /    JOHN")
     if is_instance_valid(vision):vision.queue_free()
     vision=null
     if shot in [2,3,14]:
@@ -380,8 +388,8 @@ func _cut() -> void:
         Models.play_preferred(Models.animation_player(pet),["walk","run"] if shot in [0,14] else ["idle","repos"])
     if shot>=4 and shot<14:
         var n:=shot-4
-        cue.text="LES DIX MONDES    /    %02d"%[n+1]
-        heading.text=WORLD_NAMES[n]
+        cue.text=L10n.display("LES DIX MONDES    /    %02d"%[n+1])
+        heading.text=L10n.display(WORLD_NAMES[n])
         heading.offset_top=128
         heading.offset_bottom=207
         heading.add_theme_font_size_override("font_size",37)
@@ -405,12 +413,12 @@ func _cut() -> void:
         glen.Wardrobe.apply(glen.john,1)
         portal.light.light_color=Color("#60eaff")
     elif shot==15:
-        cue.text="UNE AVENTURE D’YVANE"
+        cue.text=L10n.display("UNE AVENTURE D’YVANE")
         heading.offset_top=-112
         heading.offset_bottom=65
         heading.add_theme_font_size_override("font_size",58)
         heading.add_theme_color_override("font_color",Color("#fff0c7"))
-        heading.text="LE MONDE DES\nCRÉATURES FANTASTIQUES"
+        heading.text=L10n.display("LE MONDE DES\nCRÉATURES FANTASTIQUES")
 
 func finish() -> void:
     if finished:return
@@ -423,11 +431,12 @@ func finish() -> void:
     elif next_scene!=null:
         get_tree().change_scene_to_packed(next_scene)
     else:
-        heading.text="L’aventure commence maintenant…"
-        sub.text=""
-        skip.text="Rejouer"
+        heading.text=L10n.display("L’aventure commence maintenant…")
+        sub.text=L10n.display("")
+        skip.text=L10n.display("Rejouer")
         skip.pressed.disconnect(finish)
         skip.pressed.connect(func():get_tree().reload_current_scene())
 
 func _exit_tree() -> void:
     if spoken and not tts_id.is_empty():DisplayServer.tts_stop()
+

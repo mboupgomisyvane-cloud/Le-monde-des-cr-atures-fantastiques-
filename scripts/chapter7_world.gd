@@ -202,7 +202,7 @@ func _sign(p:Vector3,caption:String,width:float,scale:float,side:=0.0) -> void:
     _box(p,Vector3(width,1.08,.24),BRASS,METAL,frame)
     _box(p+frame.z*.13,Vector3(width-.16,.92,.07),INK,PLAIN,frame)
     var t := Label3D.new()
-    t.text = caption
+    t.text = L10n.display(caption)
     t.font_size = 60
     t.pixel_size = scale/60.0
     t.outline_size = 0
@@ -857,3 +857,4 @@ func tick(delta:float) -> void:
     _roll(red_drive_wheels,red_piston,red_distance)
     _steam_tick(steam,speed,0.0)
     _steam_tick(red_steam,red_speed,.37)
+
