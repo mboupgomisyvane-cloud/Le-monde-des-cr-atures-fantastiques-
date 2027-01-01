@@ -32,6 +32,10 @@ static func set_active(index:int,value:bool)->Error:
     return save.save(path)
 
 static func travel(owner:Node,to:int)->bool:
+    var access:=owner.get_tree().root.get_node_or_null("PlayAccess")
+    if access!=null and not access.can_access_chapter(to):
+        access.show_unlock(owner)
+        return false
     if not SCENES.has(to) or not ResourceLoader.exists(SCENES[to]):return false
     var tree:=owner.get_tree()
     var origin:int=SCENES.find_key(owner.scene_file_path) if SCENES.values().has(owner.scene_file_path) else 7

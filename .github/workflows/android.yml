@@ -303,7 +303,7 @@ jobs:
           export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
           echo "::add-mask::$SIGNING_PASSWORD"
           tools="${ANDROID_HOME:-/usr/lib/android-sdk}/build-tools/34.0.0"
-          version="$(sed -n 's/^version\/name="\(.*\)"/\1/p' export_presets.cfg)"
+          version="$(sed -n 's/^version\/name="\(.*\)"/\1/p' export_presets.cfg | head -n 1)"
           test -n "$version"
           apk="build/Le-Monde-des-Creatures-Fantastiques-$version.apk"
           "$tools/zipalign" -f -p 4 build/creatures-unsigned.apk "$secure/aligned.apk"

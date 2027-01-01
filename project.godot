@@ -18,6 +18,7 @@ window/handheld/orientation=0
 [autoload]
 InputSetup="*res://scripts/input_setup.gd"
 Updater="*res://scripts/updater.gd"
+PlayAccess="*res://scripts/play_access.gd"
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

@@ -1,0 +1,151 @@
+name: Google Play internal AAB candidate
+on:
+  push:
+    branches: [play-publication]
+    paths:
+      - '.github/workflows/play-internal.yml'
+      - 'scripts/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: creatures-play-internal
+  cancel-in-progress: true
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CHK_SKIP_FILMS: '1'
+    steps:
+      - name: Fetch exact source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --connect-timeout 20 --max-time 300 "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -s project.godot
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK 36 and Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          sdkmanager --sdk_root="$sdk" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          mkdir -p "$HOME/.local/bin"
+          ln -sf /tmp/godot/Godot_v4.8-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          t="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$t" "$HOME/.config/godot"
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -jo /tmp/templates.tpz 'templates/android_source.zip' 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' -d "$t"
+          test -s "$t/android_source.zip"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+          cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Install official Play Billing addon and configure candidate
+        shell: bash
+        env:
+          PLAY_PUBLIC_KEY: ${{ vars.PLAY_BILLING_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 'https://api.github.com/repos/godot-sdk-integrations/godot-google-play-billing/releases/tags/3.3.0' -o /tmp/billing-release.json
+          asset_url=$(python3 - <<'PY'
+          import json
+          data=json.load(open('/tmp/billing-release.json'))
+          candidates=[a['browser_download_url'] for a in data.get('assets',[]) if a['name'].lower().endswith('.zip')]
+          assert len(candidates)==1, candidates
+          print(candidates[0])
+          PY
+          )
+          curl -fL --retry 3 "$asset_url" -o /tmp/billing.zip
+          unzip -q /tmp/billing.zip -d /tmp/billing-addon
+          addon="$(find /tmp/billing-addon -type d -name GodotGooglePlayBilling -print -quit)"
+          test -s "$addon/plugin.cfg"
+          mkdir -p addons
+          cp -a "$addon" addons/
+          python3 - <<'PY'
+          import os, pathlib, re
+          p=pathlib.Path('project.godot')
+          s=p.read_text().replace('config/version="2.0.0"','config/version="2.0.1"')
+          key=os.environ.get('PLAY_PUBLIC_KEY','').strip()
+          assert not key or re.fullmatch(r'[A-Za-z0-9+/=]+',key)
+          if key:
+              s=s.replace('[application]','[application]\nplay_billing/public_key="'+key+'"')
+          else:
+              print('INTERNAL TEST ONLY: purchase disabled until Play public key supplied')
+          s+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n'
+          p.write_text(s)
+          PY
+      - name: Prepare and test game
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/prepare_assets.py
+          python3 tools/prepare_ch8_assets.py
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
+          if grep -q 'SCRIPT ERROR' /tmp/import.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --script res://tests/play_entitlement.gd 2>&1 | tee /tmp/entitlement.log
+          grep -q 'LOCK / SIGNED RECEIPT / TAMPER / RESTORE / REVOKE / DIALOG / DIRECT PASS' /tmp/entitlement.log
+          if grep -q 'SCRIPT ERROR' /tmp/entitlement.log; then exit 1; fi
+      - name: Export internal AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-Internal-2.0.1-unsigned.aab
+          test -s build/Creatures-Play-Internal-2.0.1-unsigned.aab
+          unzip -tq build/Creatures-Play-Internal-2.0.1-unsigned.aab
+      - name: Sign internal AAB and verify permanent key
+        shell: bash
+        env:
+          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_BUNDLE"
+          umask 077
+          secure="$(mktemp -d)"
+          trap 'rm -rf "$secure"' EXIT
+          printf '%s' "$SIGNING_BUNDLE" | base64 -d > "$secure/signature.zip"
+          unzip -q "$secure/signature.zip" -d "$secure"
+          export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
+          echo "::add-mask::$SIGNING_PASSWORD"
+          aab="build/Creatures-Play-Internal-2.0.1-vc33.aab"
+          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-Internal-2.0.1-unsigned.aab creatures-release
+          jarsigner -verify "$aab"
+          keytool -printcert -jarfile "$aab" | tr -d ':' | grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539'
+          sha256sum "$aab" > "$aab.sha256"
+          python3 - "$aab" <<'PY'
+          import sys, zipfile, collections
+          z=zipfile.ZipFile(sys.argv[1])
+          sizes=collections.Counter()
+          for f in z.infolist():
+              sizes[f.filename.split('/')[0]]+=f.compress_size
+          print('Preliminary compressed AAB module sizes:',dict(sizes))
+          assert sizes['base']<200_000_000, 'Base exceeds the target; inspect asset delivery'
+          assert any(n.startswith('base/lib/arm64-v8a/') for n in z.namelist()),'ARM64 missing'
+          PY
+      - name: Keep candidate in CI only
+        uses: actions/upload-artifact@v4
+        with:
+          name: creatures-play-internal-candidate
+          path: |
+            build/Creatures-Play-Internal-2.0.1-vc33.aab
+            build/Creatures-Play-Internal-2.0.1-vc33.aab.sha256
+          compression-level: 0
+          if-no-files-found: error

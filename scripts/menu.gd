@@ -90,7 +90,14 @@ func _continue_game() -> void:
         add_child(dialog)
         dialog.popup_centered()
         return
+    var cfg := ConfigFile.new()
+    if cfg.load(SAVE)==OK and not PlayAccess.can_access_chapter(int(cfg.get_value("chapter", "index", 1))):
+        PlayAccess.show_unlock(self)
+        return
     var path:=Campaign.resume_path()
+    if not path.is_empty() and not PlayAccess.can_access_chapter(8):
+        PlayAccess.show_unlock(self)
+        return
     if not path.is_empty() and ResourceLoader.exists(path):
         if get_tree().change_scene_to_file(path)==OK:return
     _launch(true)

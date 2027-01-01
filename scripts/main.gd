@@ -153,6 +153,12 @@ func _ready() -> void:
         _load_state()
     else:
         player_hp=max_health()
+    # Never overwrite existing paid-progress saves while entitlement is unavailable.
+    if not PlayAccess.can_access_chapter(chapter):
+        set_process(false)
+        set_physics_process(false)
+        get_tree().call_deferred("change_scene_to_file", "res://scenes/menu.tscn")
+        return
     _build_world()
     _build_ui()
     _spawn_player()
@@ -1779,6 +1785,9 @@ func _restore_chapter(index: int) -> void:
     legacy_side_reward_unknown=bool(data.get("legacy_reward_unknown",false))
 
 func _travel_to(destination: int) -> void:
+    if not PlayAccess.can_access_chapter(destination):
+        PlayAccess.show_unlock(self)
+        return
     if transitioning or destination<1 or destination>min(PLAYABLE_CHAPTERS,highest_chapter) or abs(destination-chapter)!=1: return
     transitioning=true
     player.set_physics_process(false)
@@ -1822,6 +1831,14 @@ func _finish_chapter() -> void:
 
 func _commit_completion() -> void:
     chapter_complete=true
+    if chapter == 1 and not PlayAccess.can_access_chapter(2):
+        portal_armed=false
+        player.position=portal.position+Vector3(0,.25,6.0)
+        player.velocity=Vector3.ZERO
+        prev_z=player.position.z
+        _save_progress()
+        PlayAccess.show_unlock(self)
+        return
     if chapter<PLAYABLE_CHAPTERS:
         highest_chapter=maxi(highest_chapter,chapter+1)
         _travel_to(chapter+1)
@@ -1977,6 +1994,9 @@ func _chapter8_unlocked()->bool:
     return chapter==7 and chapter_complete and boss_defeated
 
 func _enter_chapter8():
+    if not PlayAccess.can_access_chapter(8):
+        PlayAccess.show_unlock(self)
+        return
     if chapter8_loading or not _chapter8_unlocked():return
     if Chapter8Access.mark_campaign()!=OK:
         _say("Impossible d’enregistrer la progression. Réessaie.",4.0)

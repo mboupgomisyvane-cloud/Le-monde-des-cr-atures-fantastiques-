@@ -75,6 +75,10 @@ static func read_catalogue()->Array[Dictionary]:
 
 static func start(owner:Node,ch:int,event:String,subject:String="")->bool:
     if ch<1 or ch>10 or active(owner):return false
+    var access:=owner.get_tree().root.get_node_or_null("PlayAccess")
+    if access!=null and not access.can_access_chapter(ch):
+        access.show_unlock(owner)
+        return false
     var entry:=read_catalogue()[ch-1]
     if not entry.completed:return false
     for f in entry.films:
