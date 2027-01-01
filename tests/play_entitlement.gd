@@ -1,14 +1,13 @@
 extends SceneTree
 # Run only under an isolated XDG_DATA_HOME. Synthetic key/receipt; no real charge.
 const Receipt=preload("res://scripts/play_receipt.gd")
-class TestPlayAccess extends "res://scripts/play_access.gd":
-    func is_play_distribution() -> bool:
-        return true
 func _initialize():
     call_deferred("_test")
 func _test():
     var direct = root.get_node("PlayAccess")
     assert(direct.can_access_chapter(1) and direct.can_access_chapter(10))
+    var TestPlayAccess = load("res://tests/play_access_fixture.gd")
+    assert(TestPlayAccess != null)
     var u = TestPlayAccess.new()
     root.add_child(u)
     assert(u.can_access_chapter(1) and not u.can_access_chapter(2) and not u.can_access_chapter(10))

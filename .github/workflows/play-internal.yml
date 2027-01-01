@@ -1,4 +1,4 @@
-name: Google Play internal AAB candidate
+name: Google Play AAB 2.0.5 (signed candidate)
 on:
   push:
     branches: [play-publication]
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 35
     env:
       CHK_SKIP_FILMS: '1'
     steps:
@@ -86,7 +86,11 @@ jobs:
           python3 - <<'PY'
           import base64, pathlib, re, subprocess
           p=pathlib.Path('project.godot')
-          s=p.read_text().replace('config/version="2.0.0"','config/version="2.0.4"')
+          s=p.read_text()
+          assert 'config/version="2.0.5"' in s
+          preset=pathlib.Path('export_presets.cfg').read_text().split('[preset.1]',1)[1]
+          assert 'custom_features="google_play"' in preset and 'version/code=37' in preset and 'version/name="2.0.5"' in preset
+          assert 'gradle_build/use_gradle_build=true' in preset and 'gradle_build/export_format=1' in preset
           key=re.search(r'^play_billing/public_key="([A-Za-z0-9+/=]+)"$',s,re.M)
           assert key, 'Missing app-specific RSA licensing public key'
           subprocess.run(['openssl','pkey','-pubin','-inform','DER','-noout'],input=base64.b64decode(key.group(1),validate=True),check=True)
@@ -94,6 +98,23 @@ jobs:
           s+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n'
           p.write_text(s)
           PY
+      - name: Build identical 2.0.5 catalogue, fonts and offline voices
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '0f88b9d0534e0dce451fc9e5a16c41338672afb009c28de16cdf133a07fc8f8e  assets/i18n/catalog.json' | sha256sum --check
+          python3 - <<'PY'
+          import json,pathlib
+          c=json.loads(pathlib.Path('assets/i18n/catalog.json').read_text())
+          assert c['source']==json.loads(pathlib.Path('tools/i18n_source.json').read_text())
+          assert set(c['translations'])==set('en es ja zh ko pt de ar'.split())
+          assert all(set(v)==set(c['source']) for v in c['translations'].values())
+          print('COMPLETE CATALOGUE VERIFIED',len(c['source']))
+          PY
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk python3-fonttools espeak-ng ffmpeg
+          /usr/bin/python3 tools/build_i18n_fonts.py
+          /usr/bin/python3 tools/build_i18n_dialogue.py
       - name: Prepare and test game
         shell: bash
         run: |
@@ -106,21 +127,34 @@ jobs:
           /usr/bin/python3 tools/prepare_assets.py
           /usr/bin/python3 tools/prepare_ch8_assets.py
           echo '27e41c20d07b3170bd024237d9d8fe66a34c0e41000699d97edd5efdc94ba9af  assets/ch9/CHK-Traineau-Noel-v1.0.glb' | sha256sum --check
-          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
+          timeout 900 godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
           if grep -q 'SCRIPT ERROR' /tmp/import.log; then exit 1; fi
-          XDG_DATA_HOME="$(mktemp -d)" godot --headless --path . --script res://tests/play_entitlement.gd 2>&1 | tee /tmp/entitlement.log
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/play_entitlement.gd 2>&1 | tee /tmp/entitlement.log
           grep -q 'LOCK / SIGNED RECEIPT / TAMPER / RESTORE / REVOKE / DIALOG / DIRECT PASS' /tmp/entitlement.log
           grep -q 'REVIEW CODE / INVALID / SESSION ONLY / BILLING ISOLATION / PASS' /tmp/entitlement.log
           grep -q 'PRIVACY DIALOG / OFFLINE SUMMARY / FIXED OFFICIAL URL / PASS' /tmp/entitlement.log
           if grep -q 'SCRIPT ERROR' /tmp/entitlement.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 60 godot --headless --path . --script res://tests/save_migration.gd 2>&1 | tee /tmp/migration.log
+          grep -q 'SCHEMA 2 TO 3 / PREVIOUS BOSSES AND RESCUES / CURRENT QUEST / NO DUPLICATE XP PASS' /tmp/migration.log
+          if grep -q 'SCRIPT ERROR' /tmp/migration.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/localization_205.gd 2>&1 | tee /tmp/l10n.log
+          grep -q 'ALL NINE LOCALES / CATALOG / MENU / PREFERENCES / FONT PASS' /tmp/l10n.log
+          if grep -q 'SCRIPT ERROR' /tmp/l10n.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/language_selector_205.gd 2>&1 | tee /tmp/selector.log
+          grep -q 'ACTUAL LANGUAGE BUTTON CALLBACK / RELOAD / PERSISTENCE PASS' /tmp/selector.log
+          grep -q 'ARABIC BUTTON CALLBACK PASS' /tmp/selector.log
+          if grep -q 'ERROR:' /tmp/selector.log; then exit 1; fi
+          CHK_SKIP_FILMS=0 XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --audio-driver Dummy --path . --script res://tests/cinematic_205.gd 2>&1 | tee /tmp/cinema.log
+          grep -q 'CHAPTER 8 PORTAL / LOCALIZED OUTRO / SINGLE TRANSITION / CHAPTER 9 LOCALIZED INTRO PASS' /tmp/cinema.log
+          if grep -q 'SCRIPT ERROR' /tmp/cinema.log; then exit 1; fi
       - name: Export internal AAB
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-Internal-2.0.4-unsigned.aab
-          test -s build/Creatures-Play-Internal-2.0.4-unsigned.aab
-          unzip -tq build/Creatures-Play-Internal-2.0.4-unsigned.aab
+          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-2.0.5-unsigned.aab
+          test -s build/Creatures-Play-2.0.5-unsigned.aab
+          unzip -tq build/Creatures-Play-2.0.5-unsigned.aab
       - name: Sign internal AAB and verify permanent key
         shell: bash
         env:
@@ -135,8 +169,8 @@ jobs:
           unzip -q "$secure/signature.zip" -d "$secure"
           export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
           echo "::add-mask::$SIGNING_PASSWORD"
-          aab="build/Creatures-Play-Internal-2.0.4-vc36.aab"
-          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-Internal-2.0.4-unsigned.aab creatures-release
+          aab="build/Creatures-Play-2.0.5-vc37.aab"
+          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-2.0.5-unsigned.aab creatures-release
           jarsigner -verify "$aab"
           keytool -printcert -jarfile "$aab" | tr -d ':' | grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539'
           sha256sum "$aab" > "$aab.sha256"
@@ -154,7 +188,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aab="build/Creatures-Play-Internal-2.0.4-vc36.aab"
+          aab="build/Creatures-Play-2.0.5-vc37.aab"
           curl -fL --retry 3 "https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar" -o /tmp/bundletool.jar
           java -jar /tmp/bundletool.jar validate --bundle="$aab"
           java -jar /tmp/bundletool.jar dump manifest --bundle="$aab" --module=base > /tmp/manifest.xml
@@ -163,7 +197,8 @@ jobs:
           manifest=ET.parse('/tmp/manifest.xml').getroot()
           android='{http://schemas.android.com/apk/res/android}'
           assert manifest.attrib['package']=='org.godotengine.creatures'
-          assert manifest.attrib[android+'versionCode']=='36'
+          assert manifest.attrib[android+'versionCode']=='37'
+          assert manifest.attrib[android+'versionName']=='2.0.5'
           assert manifest.find('uses-sdk').attrib[android+'targetSdkVersion']=='36'
           permissions={x.get(android+'name') for x in manifest.findall('uses-permission')}
           assert 'com.android.vending.BILLING' in permissions
@@ -179,17 +214,31 @@ jobs:
                   load=[struct.unpack_from('<Q',data,phoff+i*phentsize+48)[0] for i in range(phnum) if struct.unpack_from('<I',data,phoff+i*phentsize)[0]==1]
                   assert load and min(load)>=16384, (n,load)
                   print('ELF 16KB PASS', n, min(load))
+              import hashlib,re,collections
+              names=z.namelist()
+              catalogue=[n for n in names if n.endswith('/assets/i18n/catalog.json')]
+              assert len(catalogue)==1, catalogue
+              assert hashlib.sha256(z.read(catalogue[0])).hexdigest()=='0f88b9d0534e0dce451fc9e5a16c41338672afb009c28de16cdf133a07fc8f8e'
+              voices=collections.defaultdict(set)
+              for n in names:
+                  m=re.search(r'/assets/dialogues/(en|es|ja|zh|ko|pt|de|ar)/fallback_([0-9a-f]+)',n)
+                  if m: voices[m[1]].add(m[2])
+              assert all(len(voices[lang])==257 for lang in 'en es ja zh ko pt de ar'.split()), {k:len(v) for k,v in voices.items()}
+              print('BUNDLE CATALOGUE AND 2056 OFFLINE VOICE REFERENCES VERIFIED')
+              assert z.testzip() is None
           print('BUNDLE / MANIFEST / BILLING / SDK 36 / NO DIRECT INSTALL / 16KB ELF PASS')
           VALIDATE
+          stat -c 'AAB_SIZE=%s' "$aab"
+          sha256sum "$aab"
       - name: Keep raw signed AAB in CI only (no ZIP extraction)
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-Internal-2.0.4-vc36.aab
+          path: build/Creatures-Play-2.0.5-vc37.aab
           archive: false
           if-no-files-found: error
       - name: Keep separate SHA-256 receipt
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-Internal-2.0.4-vc36.aab.sha256
+          path: build/Creatures-Play-2.0.5-vc37.aab.sha256
           archive: false
           if-no-files-found: error
