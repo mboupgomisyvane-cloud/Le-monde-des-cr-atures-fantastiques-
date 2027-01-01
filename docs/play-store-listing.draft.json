@@ -1,0 +1,62 @@
+{
+  "status": "DRAFT — publication non autorisée avant validation AAB, achat, langues et tests",
+  "defaultLocale": "fr-FR",
+  "proposedPackage": "org.godotengine.creatures",
+  "appType": "game",
+  "category": "Adventure",
+  "pricing": {
+    "download": "free",
+    "chapter1": "free",
+    "fullUnlockFranceEUR": 1.99,
+    "productType": "non-consumable",
+    "proposedProductId": "unlock_full_adventure",
+    "directApk": "all chapters free"
+  },
+  "locales": {
+    "fr-FR": {
+      "title": "Créatures Fantastiques",
+      "short": "Explore 10 mondes, sauve des créatures et affronte des gardiens en 3D.",
+      "description": "Pars à l’aventure dans Le Monde des Créatures Fantastiques. Incarne John, traverse des forêts, des cités et des royaumes merveilleux, libère les créatures et accomplis des quêtes. Affronte les gardiens, gagne de l’expérience et découvre de nouveaux mondes au fil de dix chapitres. Retrouve les cinématiques débloquées et poursuis ta progression. Le premier chapitre est gratuit ; un achat unique débloque la suite de l’aventure."
+    },
+    "en-US": {
+      "title": "Fantastic Creatures World",
+      "short": "Explore 10 worlds, rescue creatures and face guardians in a 3D adventure.",
+      "description": "Embark on a 3D adventure as John. Explore forests, cities and wondrous kingdoms, rescue fantastic creatures, complete quests and face guardians. Gain experience and discover new worlds across ten chapters. Revisit unlocked cutscenes and continue your journey. The first chapter is free; a single purchase unlocks the rest of the adventure."
+    },
+    "es-ES": {
+      "title": "Criaturas Fantásticas",
+      "short": "Explora 10 mundos, rescata criaturas y desafía a los guardianes en 3D.",
+      "description": "Vive una aventura en 3D con John. Explora bosques, ciudades y reinos maravillosos, rescata criaturas fantásticas, completa misiones y enfréntate a guardianes. Gana experiencia y descubre nuevos mundos en diez capítulos. Vuelve a ver las escenas desbloqueadas y continúa tu viaje. El primer capítulo es gratuito; una compra única desbloquea el resto de la aventura."
+    },
+    "ja-JP": {
+      "title": "幻獣たちの世界",
+      "short": "10の世界を冒険し、幻獣を救い、守護者に挑む3Dアドベンチャー。",
+      "description": "ジョンと一緒に3Dの冒険へ。森や街、不思議な王国を探索し、幻獣を救出してクエストに挑み、守護者と戦おう。経験を重ね、全10章で新しい世界を発見しよう。解放したムービーを見返し、冒険を続けよう。第1章は無料で、残りの冒険は1回の購入で解放されます。"
+    },
+    "zh-CN": {
+      "title": "奇幻生灵世界",
+      "short": "探索十个世界，解救奇幻生灵，在3D冒险中挑战守护者。",
+      "description": "与约翰一起开启3D冒险。探索森林、城市和奇妙王国，解救奇幻生灵，完成任务并挑战守护者。积累经验，在十个章节中发现新世界。重温已解锁的过场动画，继续你的旅程。第一章免费，一次购买即可解锁其余冒险内容。"
+    },
+    "ko-KR": {
+      "title": "환상 생명체의 세계",
+      "short": "10개의 세계를 탐험하고 생명체를 구하며 수호자에게 도전하는 3D 모험.",
+      "description": "존과 함께 3D 모험을 시작하세요. 숲, 도시, 신비한 왕국을 탐험하고 환상 생명체를 구하며 퀘스트를 완료하고 수호자와 맞서세요. 경험을 쌓고 열 개의 챕터에서 새로운 세계를 발견하세요. 해금한 영상도 다시 볼 수 있습니다. 첫 챕터는 무료이며 한 번의 구매로 나머지 모험을 해금할 수 있습니다."
+    },
+    "pt-BR": {
+      "title": "Criaturas Fantásticas",
+      "short": "Explore 10 mundos, resgate criaturas e desafie guardiões em uma aventura 3D.",
+      "description": "Embarque em uma aventura 3D com John. Explore florestas, cidades e reinos maravilhosos, resgate criaturas fantásticas, conclua missões e enfrente guardiões. Ganhe experiência e descubra novos mundos ao longo de dez capítulos. Reveja as cenas desbloqueadas e continue sua jornada. O primeiro capítulo é gratuito; uma compra única libera o restante da aventura."
+    },
+    "de-DE": {
+      "title": "Fantastische Kreaturen",
+      "short": "Erkunde 10 Welten, rette Kreaturen und stelle dich Wächtern in 3D.",
+      "description": "Begib dich mit John auf ein 3D-Abenteuer. Erkunde Wälder, Städte und wundersame Königreiche, rette fantastische Kreaturen, erfülle Quests und stelle dich Wächtern. Sammle Erfahrung und entdecke in zehn Kapiteln neue Welten. Sieh dir freigeschaltete Zwischensequenzen erneut an und setze deine Reise fort. Das erste Kapitel ist kostenlos; ein einmaliger Kauf schaltet das übrige Abenteuer frei."
+    },
+    "ar": {
+      "title": "عالم المخلوقات الخيالية",
+      "short": "استكشف عشرة عوالم وأنقذ المخلوقات وواجه الحراس في مغامرة ثلاثية الأبعاد.",
+      "description": "انطلق مع جون في مغامرة ثلاثية الأبعاد. استكشف الغابات والمدن والممالك العجيبة، وأنقذ المخلوقات الخيالية وأكمل المهام وواجه الحراس. اكتسب الخبرة واكتشف عوالم جديدة عبر عشرة فصول. شاهد المشاهد السينمائية التي فتحتها وتابع مغامرتك. الفصل الأول مجاني، وتتيح عملية شراء واحدة فتح بقية المغامرة."
+    }
+  }
+}
