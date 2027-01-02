@@ -111,9 +111,19 @@ static func open_bonus(owner:Node)->bool:
     if access!=null and not access.can_access_chapter(11):
         access.show_unlock(owner)
         return false
+    # Legacy saves already in the bonus keep their progress. If the player has
+    # never entered it, restore the missing narrative first, in chapter 10.
+    var finale:=ConfigFile.new()
+    var bonus:=ConfigFile.new()
+    if finale.load(SAVES[10])==OK and not bool(finale.get_value("chapter","ending_finale_seen",false)) and (bonus.load(SAVES[11])!=OK or not bonus.has_section("chapter")):
+        if set_active(10,true)!=OK:return false
+        if owner.get_tree().change_scene_to_file(SCENES[10])!=OK:return false
+        for i in [8,9,11]:set_active(i,false)
+        return true
     if not ResourceLoader.exists(SCENES[11]) or set_active(11,true)!=OK:return false
     if owner.get_tree().change_scene_to_file(SCENES[11])!=OK:
         set_active(11,false)
         return false
     for i in [8,9,10]:set_active(i,false)
     return true
+

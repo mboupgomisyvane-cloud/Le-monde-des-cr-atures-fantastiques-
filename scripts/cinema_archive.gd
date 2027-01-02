@@ -58,6 +58,7 @@ static func read_catalogue()->Array[Dictionary]:
         if completed:
             films.append({"event":"intro","label":"Introduction"})
             films.append({"event":"outro","label":"Fin du chapitre"})
+            if ch==10:films.append({"event":"finale","label":"Épilogue • Le chemin du retour"})
             var title_map:Dictionary=TITLES[ch-1]
             # Older campaigns might have no rescue order, but completion implies the five rescues.
             for id in title_map.keys():
@@ -69,7 +70,6 @@ static func read_catalogue()->Array[Dictionary]:
                 rank+=1
                 films.append({"event":"rescue","subject":id,"rank":rank,"label":"Libération • "+String(title_map[id])})
             if ch==2 and side:films.append({"event":"bonus_rescue","subject":"crabe","label":"Libération • Crabe"})
-            if ch==10:films.append({"event":"finale","label":"Épilogue • Le chemin du retour"})
         result.append({"chapter":ch,"name":NAMES[ch-1],"completed":completed,"side_done":side,"rescued":ids,"films":films})
     var bonus:=ConfigFile.new()
     if result[9].completed and bonus.load("user://chapter_bonus.cfg")==OK and bool(bonus.get_value("chapter","completed",false)):
@@ -108,3 +108,4 @@ static func finish(owner:Node)->void:
     owner.set_process(false)
     owner.set_physics_process(false)
     owner.get_tree().call_deferred("change_scene_to_file","res://scenes/menu.tscn")
+

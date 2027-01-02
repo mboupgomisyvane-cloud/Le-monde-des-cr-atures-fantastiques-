@@ -53,6 +53,10 @@ var boss:CharacterBody3D
 var stage:=0
 var boss_defeated:=false
 var chapter_complete:=false
+# Persist each film independently; an interrupted finale resumes at the missing film.
+var ending_outro_seen:=false
+var ending_finale_seen:=false
+var ending_chain:=false
 var intro_seen:=false
 var campaign_active:=true
 var portal:Node3D
@@ -112,8 +116,8 @@ func _ready():
         return
     if not intro_seen and not chapter_complete:
         film.play("intro",null,_finish_intro)
-    elif boss_defeated and not chapter_complete:
-        _ending()
+    elif boss_defeated and (not ending_outro_seen or not ending_finale_seen or not chapter_complete):
+        _ending.call_deferred()
     elif chapter_complete:
         _say(BonusWords.get_text(L10n.language,10))
 
@@ -136,7 +140,7 @@ func _replay_film()->void:
 func _finish_intro():
     intro_seen=true
     _save_quest()
-    if boss_defeated and not chapter_complete:_ending.call_deferred()
+    if boss_defeated and (not ending_outro_seen or not ending_finale_seen or not chapter_complete):_ending.call_deferred()
 
 func _make_player() -> void:
     player=CharacterBody3D.new()
@@ -495,21 +499,21 @@ func attack() -> void:
 
 func _physics_process(delta:float):
     if not replay.is_empty():return
-    if leaving or film.active:return
+    if leaving or film.active or ending_chain:return
     hurt_cooldown=maxf(0,hurt_cooldown-delta)
     _guard_tick(delta)
     boss.tick(delta,player)
 
 func _process(delta:float):
     if not replay.is_empty():return
-    if leaving or film.active:return
+    if leaving or film.active or ending_chain:return
     elapsed+=delta
     attack_timer=maxf(0,attack_timer-delta)
     interaction_timer=maxf(0,interaction_timer-delta)
     if mobile_controls!=null:
         if mobile_controls.consume_interact():interact()
         if mobile_controls.consume_attack() or (mobile_controls.held("attack") and attack_timer<=0.0):attack()
-    if leaving or film.active:return
+    if leaving or film.active or ending_chain:return
     # Le gorille et la panthère sont des GLB sans ossature. Respiration
     # légère du volume, sans leur attribuer les clips d’un autre animal.
     for i in [1,2]:
@@ -542,6 +546,8 @@ func _save_quest(exact:bool=false):
     cfg.set_value("boss","stage",stage)
     cfg.set_value("chapter","completed",chapter_complete)
     cfg.set_value("chapter","intro_seen",intro_seen)
+    cfg.set_value("chapter","ending_outro_seen",ending_outro_seen)
+    cfg.set_value("chapter","ending_finale_seen",ending_finale_seen)
     cfg.set_value("campaign","active",campaign_active)
     if is_instance_valid(player):cfg.set_value("john","position",player.position)
     if exact:Checkpoint.capture(cfg,player,10,{"life":life,"boss_hp":boss.hp,"shield":shield})
@@ -563,6 +569,8 @@ func _load_quest():
     boss_defeated=stage==2 and bool(cfg.get_value("boss","defeated",false))
     chapter_complete=boss_defeated and bool(cfg.get_value("chapter","completed",false))
     intro_seen=bool(cfg.get_value("chapter","intro_seen",false))
+    ending_outro_seen=boss_defeated and bool(cfg.get_value("chapter","ending_outro_seen",false))
+    ending_finale_seen=ending_outro_seen and bool(cfg.get_value("chapter","ending_finale_seen",false))
     saved_position=cfg.get_value("john","position",Vector3.INF)
 
 func _sync_progress():
@@ -652,26 +660,50 @@ func _boss_won():
         _ending()
 
 func _ending():
-    if not boss_defeated or film.active:return
-    if chapter_complete:
-        _go_bonus()
+    if not boss_defeated or film.active or ending_chain or leaving or not replay.is_empty():return
+    ending_chain=true
+    if not ending_outro_seen:
+        film.play("outro",null,_outro_finished)
+    elif not ending_finale_seen:
+        _epilogue()
+    else:
+        _complete_chapter()
+
+func _outro_finished():
+    ending_outro_seen=true
+    if _save_quest()!=OK:
+        ending_chain=false
+        ending_outro_seen=false
         return
-    film.play("outro",null,_epilogue)
+    _epilogue.call_deferred()
 
 func _epilogue():
-    film.play("finale",null,_complete_chapter)
+    if leaving or not ending_chain or film.active:return
+    film.play("finale",null,_finale_finished)
+
+func _finale_finished():
+    ending_finale_seen=true
+    _complete_chapter.call_deferred()
 
 func _complete_chapter():
+    if not ending_outro_seen or not ending_finale_seen:
+        ending_chain=false
+        return
     chapter_complete=true
     player.position=Vector3(0,.15,-59)
     player.velocity=Vector3.ZERO
-    _save_quest()
+    if _save_quest()!=OK:
+        chapter_complete=false
+        ending_finale_seen=false
+        ending_chain=false
+        return
     _refresh_quest()
     _say(BonusWords.get_text(L10n.language,10))
     _go_bonus.call_deferred()
 
 func _go_bonus()->void:
-    if leaving or not replay.is_empty() or not chapter_complete:return
+    ending_chain=false
+    if leaving or not replay.is_empty() or not chapter_complete or not ending_outro_seen or not ending_finale_seen:return
     leaving=true
     if _save_quest()!=OK or not Campaign.travel(self,11):
         leaving=false
@@ -752,7 +784,7 @@ func _make_seal(actor:Node3D,height:float):
 
 
 func can_save_and_quit()->bool:
-    return replay.is_empty() and not leaving and not film.active and is_instance_valid(player)
+    return replay.is_empty() and not leaving and not film.active and not ending_chain and is_instance_valid(player)
 
 func save_and_quit()->bool:
     if not can_save_and_quit():return false

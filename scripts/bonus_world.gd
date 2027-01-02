@@ -17,6 +17,8 @@ const ANIMALS=[
 ]
 var maze:=Maze.new()
 var wildlife:Array[Dictionary]=[]
+var farm_model:Node3D
+var windmill:AnimationPlayer
 var rng:=RandomNumberGenerator.new()
 var hedge_mat:StandardMaterial3D
 var meadow:StandardMaterial3D
@@ -208,62 +210,33 @@ func _sign(p:Vector3,title:String)->void:
     label.position=p+Vector3(0,2.18,.10)
     add_child(label)
 
-func _fence(center:Vector3,extent:Vector2)->void:
-    for side in [-1,1]:
-        var x:float=center.x+float(side)*extent.x
-        var z:float=center.z+float(side)*extent.y
-        for y in [.65,1.13]:
-            _box(Vector3(x,y,center.z),Vector3(.12,.14,extent.y*2),fence_mat)
-            _box(Vector3(center.x,y,z),Vector3(extent.x*2,.14,.12),fence_mat)
-        for q in range(5):
-            var ratio:=float(q)/4
-            _box(Vector3(x,.65,center.z-extent.y+ratio*extent.y*2),Vector3(.16,1.35,.16),wood)
-            _box(Vector3(center.x-extent.x+ratio*extent.x*2,.65,z),Vector3(.16,1.35,.16),wood)
-
-func _building(p:Vector3,w:float,d:float,h:float,wall:Color)->void:
-    var surface:=_mat(wall)
-    _box(p+Vector3(0,h*.5,0),Vector3(w,h,d),surface,true)
-    for side in [-1,1]:
-        var slope:=_box(p+Vector3(side*w*.25,h+1.05,0),Vector3(w*.58,.35,d+.8),roof_mat)
-        slope.rotation.z=side*-.38
-    _box(p+Vector3(0,1.5,d*.5+.035),Vector3(w*.26,3,.12),wood)
-    for x in [-w*.32,w*.32]:
-        _box(p+Vector3(x,h*.58,d*.5+.045),Vector3(.95,.90,.12),_mat(Color("#dce5d2")))
-        _box(p+Vector3(x,h*.58,d*.5+.13),Vector3(.08,.90,.08),wood)
-        _box(p+Vector3(x,h*.58,d*.5+.13),Vector3(.95,.08,.08),wood)
-    for s in [-1,1]:
-        _box(p+Vector3(s*w*.5,h*.5,d*.5),Vector3(.2,h,.21),wood)
-
 func _farm()->void:
-    _building(Vector3(0,0,-81),10,7,5,Color("#e6d3ad"))
-    _building(Vector3(-29,0,-48),13,10,5.6,Color("#a45d43"))
-    _building(Vector3(28,0,-44),9,7,3.8,Color("#c3a276"))
-    _box(Vector3(0,.03,-73),Vector3(7,.09,7),dirt_mat)
-    _fence(Vector3(-19,0,-58),Vector2(8,6))
-    _fence(Vector3(-21,0,-71),Vector2(7,5))
-    _fence(Vector3(-6,0,-59),Vector2(4.4,4.7))
-    _fence(Vector3(-5,0,-70),Vector2(4,3.7))
-    _fence(Vector3(7,0,-60),Vector2(4,10))
-    _fence(Vector3(20,0,-72),Vector2(6,5))
-    _fence(Vector3(20,0,-57),Vector2(6,6))
-    _box(Vector3(20,.04,-56),Vector3(7,.05,5),_mat(Color("#70a6ac")))
-    for i in range(8):
-        var bale:=CylinderMesh.new()
-        bale.top_radius=.61
-        bale.bottom_radius=.61
-        bale.height=1.15
-        bale.radial_segments=14
-        var n:=MeshInstance3D.new()
-        n.mesh=bale
-        n.material_override=hay_mat
-        add_child(n)
-        n.position=Vector3(-31+(i%4)*1.5,.65,-56+(i/4)*1.6)
-        n.rotation.z=PI*.5
-    for i in range(8):
-        _box(Vector3(30,.025,-65+i*1.35),Vector3(10,.12,.62),dirt_mat)
-        for j in range(10):
-            _box(Vector3(25+j,.24,-65+i*1.35),Vector3(.20,.42,.24),leaf_mat)
-    _sign(Vector3(0,0,-40),"LA FERME")
+    var scene:=load("res://assets/bonus/farm_environment.glb") as PackedScene
+    assert(scene!=null,"Missing detailed farm GLB")
+    farm_model=scene.instantiate() as Node3D
+    farm_model.name="FermeModelee"
+    add_child(farm_model)
+    farm_model.position=Vector3(0,0,-80)
+    windmill=Models.animation_player(farm_model)
+    if windmill:
+        for clip in windmill.get_animation_list():
+            if clip=="RESET":continue
+            windmill.get_animation(clip).loop_mode=Animation.LOOP_LINEAR
+            windmill.play(clip)
+            break
+    # Colliders only for substantial objects; never cover the farm entrance,
+    # maze exit, existing animal movement areas or the central dirt path.
+    _collision(Vector3(0,2.0,-81),Vector3(10,4,7))
+    _collision(Vector3(6.9,3.8,-81.7),Vector3(3.2,7.6,3.2))
+    _collision(Vector3(-7.2,1.3,-81.65),Vector3(2.4,2.6,2.4))
+    _collision(Vector3(-29,1.5,-48),Vector3(7.8,3,5.46))
+    _collision(Vector3(28,1.4,-44),Vector3(6.9,2.8,4.83))
+    for pos in [Vector3(-10.6,1.5,-80.6),Vector3(10.6,1.5,-80.7),Vector3(-34,1.5,-63),Vector3(33,1.5,-58),Vector3(-32,1.5,-75),Vector3(32,1.5,-75),Vector3(-15,1.5,-79),Vector3(15,1.5,-80),Vector3(-33,1.5,-42),Vector3(32,1.5,-40)]:
+        _collision(pos,Vector3(.58,3.,.58))
+    _collision(Vector3(-6.48,.65,-75.65),Vector3(3.4,1.3,1.08))
+    _collision(Vector3(7.5,1.05,-75.8),Vector3(2.65,2.1,1.6))
+    _collision(Vector3(4.55,.65,-76.05),Vector3(.9,1.3,.9))
+    _sign(Vector3(0,0,-40),Words.get_text(L10n.language,3).to_upper())
 
 func _spawn_animals()->void:
     for data in ANIMALS:
@@ -305,3 +278,4 @@ func tick(delta:float,hero:Vector3)->void:
             a.target=h+Vector3(rng.randf_range(-e.x,e.x),0,rng.randf_range(-e.y,e.y))
             a.walking=true
             Models.play_preferred(ap,["walk"])
+

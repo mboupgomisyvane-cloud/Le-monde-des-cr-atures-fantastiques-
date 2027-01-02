@@ -34,7 +34,6 @@ var film_camera:Camera3D
 var last_camera:Camera3D
 var film_layer:CanvasLayer
 var film_voice:AudioStreamPlayer
-var speech_native:=false
 var next_cell:=Vector2i(-1,-1)
 var hint_route:Array[Vector2i]=[]
 
@@ -216,8 +215,8 @@ func _process(delta:float)->void:
             film_camera.position=Vector3(12-8*t,8-3*t,56-10*t)
             film_camera.look_at(Vector3(0,1.8,34),Vector3.UP)
         else:
-            film_camera.position=Vector3(11-6*t,7-3*t,-65-4*t)
-            film_camera.look_at(Vector3(0,2,-80),Vector3.UP)
+            film_camera.position=Vector3(17-10*t,10-3.5*t,-60-3*t)
+            film_camera.look_at(Vector3(0,4.0,-80),Vector3.UP)
         if film_time>=film_duration:_end_film()
         return
     if not replay.is_empty():return
@@ -252,8 +251,8 @@ func _cinematic(kind:String)->void:
         mobile_controls.hide()
     film_camera=Camera3D.new()
     add_child(film_camera)
-    film_camera.position=Vector3(12,8,56) if kind=="intro" else Vector3(11,7,-65)
-    film_camera.look_at(Vector3(0,1.8,34) if kind=="intro" else Vector3(0,2,-80),Vector3.UP)
+    film_camera.position=Vector3(12,8,56) if kind=="intro" else Vector3(17,10,-60)
+    film_camera.look_at(Vector3(0,1.8,34) if kind=="intro" else Vector3(0,4.0,-80),Vector3.UP)
     film_camera.make_current()
     film_layer=CanvasLayer.new()
     film_layer.layer=45
@@ -293,11 +292,10 @@ func _cinematic(kind:String)->void:
         film_voice.stream=load(track)
         film_voice.play()
         film_duration=maxf(9.0,film_voice.stream.get_length()+1.5)
-    elif DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
-        var voices:PackedStringArray=L10n.voice_ids()
-        if not voices.is_empty():
-            DisplayServer.tts_speak(text.text,voices[0],AudioDirector.voice_percent(97),1.0,1.0,0,true)
-            speech_native=true
+    else:
+        # Never substitute a device's robotic system voice for a recorded narration.
+        push_warning("Missing recorded bonus narration: "+track)
+        film_duration=maxf(12.,text.text.length()/12.+2.)
 
 func _end_film()->void:
     if not film_active:return
@@ -305,9 +303,6 @@ func _end_film()->void:
     if is_instance_valid(film_voice):
         film_voice.stop()
         film_voice.queue_free()
-    if speech_native:
-        DisplayServer.tts_stop()
-        speech_native=false
     AudioDirector.end_cinema(self)
     if is_instance_valid(last_camera):last_camera.make_current()
     if is_instance_valid(film_camera):film_camera.queue_free()
@@ -359,7 +354,6 @@ func _leave()->void:
 func _exit_tree()->void:
     if film_active:
         if is_instance_valid(film_voice):film_voice.stop()
-        if speech_native:DisplayServer.tts_stop()
         AudioDirector.end_cinema(self)
 
 
