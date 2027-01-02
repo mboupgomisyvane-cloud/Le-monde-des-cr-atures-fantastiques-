@@ -378,6 +378,11 @@ func show_settings(parent: Node) -> void:
     cancel.visible = download_id >= 0
     cancel.pressed.connect(cancel_download)
     box.add_child(cancel)
+    var audio_settings := Button.new()
+    audio_settings.text = AudioDirector.audio_label(0)
+    audio_settings.custom_minimum_size.y = 48
+    audio_settings.pressed.connect(func(): AudioDirector.show_settings(overlay))
+    box.add_child(audio_settings)
     var close := Button.new()
     close.text = L10n.display("Retour")
     close.custom_minimum_size.y = 54

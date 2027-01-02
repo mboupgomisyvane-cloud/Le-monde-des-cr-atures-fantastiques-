@@ -7,6 +7,7 @@ const SAVE := "user://chapter1.cfg"
 var options: CanvasLayer
 
 func _ready() -> void:
+    AudioDirector.enter_menu()
     layout_direction = Control.LAYOUT_DIRECTION_LTR
     Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
     var art := TextureRect.new()

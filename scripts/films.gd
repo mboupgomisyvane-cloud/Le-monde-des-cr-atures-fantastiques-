@@ -68,10 +68,12 @@ func setup(game,number:int=0) -> void:
     var cfg:=ConfigFile.new()
     if cfg.load(PREFS)==OK: muted=cfg.get_value("dialogue","mute",false)
     audio_player=AudioStreamPlayer.new()
+    audio_player.bus=&"Voice"
     audio_player.volume_db=-1.5
     add_child(audio_player)
     cue=AudioStreamPlayer.new()
-    cue.volume_db=-11.0
+    cue.bus=&"SoundFX"
+    cue.volume_db=-24.0
     add_child(cue)
     layer=CanvasLayer.new()
     layer.layer=45
@@ -177,6 +179,7 @@ func _is_rescue()->bool:
 func play(event:String,subject:Node3D=null,_on_end:Callable=Callable(),_words:String="") -> void:
     if active or not enabled: return
     active=true
+    AudioDirector.begin_cinema(self,audio_player)
     kind=event
     actor=subject
     idx=-1
@@ -317,7 +320,7 @@ func _speak() -> void:
     if String(rows[idx][1]).to_upper()=="LE TISSEUR":pitch=.95
     var voice:String=voices[role%voices.size()]
     _sound_label()
-    DisplayServer.tts_speak(subtitle.text,voice,97,pitch,1.0,idx+1,true)
+    DisplayServer.tts_speak(subtitle.text,voice,AudioDirector.voice_percent(97),pitch,1.0,idx+1,true)
     native_voice=true
     voiced=true
 
@@ -594,6 +597,7 @@ func skip() -> void:
     _reset_face()
     _stop_audio()
     cue.stop()
+    AudioDirector.end_cinema(self)
     layer.hide()
     if is_instance_valid(flash): flash.queue_free()
     if is_instance_valid(seal):
@@ -625,6 +629,8 @@ func skip() -> void:
     g._film_finished(kind,previous)
 
 func _exit_tree() -> void:
-    if active: _stop_audio()
+    if active:
+        _stop_audio()
+        AudioDirector.end_cinema(self)
 
 

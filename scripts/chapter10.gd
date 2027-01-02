@@ -97,6 +97,7 @@ func _ready():
     if replay.is_empty() and Campaign.from_chapter(self)!=9 and saved_position.is_finite() and absf(saved_position.x)<35 and saved_position.z>-73 and saved_position.z<68 and saved_position.y>=-.2 and saved_position.y<4:
         player.position=saved_position
     Quality.attach_life(world,player,10)
+    AudioDirector.enter_chapter(self,10,player)
     add_child(film)
     film.setup(self,10)
     world.sunrise(1. if boss_defeated else (.63 if quest.state=="completed" else 0.),true)
@@ -191,6 +192,7 @@ func _make_creatures():
         actor.interacted.connect(_on_actor)
         actor.set_meta("title",TITLES[i])
         _nameplate(actor,TITLES[i],float(HEIGHTS[i])+.44)
+        actor.add_to_group("ambient_fauna")
         actors.append(actor)
         if i<5 and id not in freed:
             _make_seal(actor,float(HEIGHTS[i]))

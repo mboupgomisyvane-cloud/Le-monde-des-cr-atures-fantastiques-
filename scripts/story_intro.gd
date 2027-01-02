@@ -83,12 +83,15 @@ func _ready() -> void:
     build_ui()
     cue_fx=AudioStreamPlayer.new()
     add_child(cue_fx)
-    cue_fx.volume_db=-12
+    cue_fx.bus=&"SoundFX"
+    cue_fx.volume_db=-24
     if ResourceLoader.exists("res://assets/cinema/intro.ogg"):
         cue_fx.stream=load("res://assets/cinema/intro.ogg")
         cue_fx.play()
     audio_player=AudioStreamPlayer.new()
+    audio_player.bus=&"Voice"
     add_child(audio_player)
+    AudioDirector.begin_cinema(self,audio_player)
     if L10n.language=="fr" and narration!=null:
         audio_player.stream=narration
     elif L10n.language=="fr" and ResourceLoader.exists("res://narration.ogg"):
@@ -128,7 +131,7 @@ func _dialogue() -> void:
         var voices:=L10n.voice_ids()
         if not voices.is_empty():
             tts_id=voices[0]
-            DisplayServer.tts_speak(sub.text,tts_id,95,1.0,1.0,line_index+1,true)
+            DisplayServer.tts_speak(sub.text,tts_id,AudioDirector.voice_percent(95),1.0,1.0,line_index+1,true)
             spoken=true
             speech_pending=false
             return
@@ -425,6 +428,7 @@ func finish() -> void:
     finished=true
     _stop()
     cue_fx.stop()
+    AudioDirector.end_cinema(self)
     intro_finished.emit()
     if not next_scene_path.is_empty():
         get_tree().change_scene_to_file(next_scene_path)
@@ -438,5 +442,6 @@ func finish() -> void:
         skip.pressed.connect(func():get_tree().reload_current_scene())
 
 func _exit_tree() -> void:
+    AudioDirector.end_cinema(self)
     if spoken and not tts_id.is_empty():DisplayServer.tts_stop()
 

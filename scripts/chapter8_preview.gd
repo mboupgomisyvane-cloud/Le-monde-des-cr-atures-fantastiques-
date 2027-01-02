@@ -110,6 +110,7 @@ func _ready() -> void:
         if absf(off.x)<3.6 and absf(off.z)<3.2:
             player.position=portal.position+Vector3(0,.15,3.8)
     Quality.attach_life(world,player,CHAPTER)
+    AudioDirector.enter_chapter(self,CHAPTER,player)
     prev_z=player.position.z
     if chapter_complete:_say("Portail ouvert ! Avance ou touche PORTAIL pour poursuivre.")
     elif boss_defeated:_say("John, franchis le portail du château !")
@@ -345,6 +346,7 @@ func _make_creatures() -> void:
         actor.set_meta("title",profile.nom)
         _nameplate(actor,profile.nom,float(heights[i])+0.65)
         if i<5 and id not in freed:_make_seal(actor,float(heights[i]))
+        actor.add_to_group("ambient_fauna")
         actors.append(actor)
         if i<5 and id not in freed and id not in defeated:
             _make_guard(id,Vector3(locations[i].x+3.0,.05,locations[i].z+2.0))

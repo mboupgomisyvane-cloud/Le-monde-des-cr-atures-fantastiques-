@@ -59,6 +59,7 @@ func play(event:String,subject:Node3D=null,done:Callable=Callable(),words:String
         if done.is_valid():done.call()
         return
     active=true
+    AudioDirector.begin_cinema(self,audio_player)
     kind=event
     actor=subject
     on_end=done
@@ -299,6 +300,7 @@ func skip() -> void:
     _reset_face()
     _stop_audio()
     cue.stop()
+    AudioDirector.end_cinema(self)
     layer.hide()
     if is_instance_valid(glen):glen.queue_free()
     glen=null

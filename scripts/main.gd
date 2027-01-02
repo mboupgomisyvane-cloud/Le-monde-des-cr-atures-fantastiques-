@@ -162,6 +162,7 @@ func _ready() -> void:
     _build_world()
     _build_ui()
     _spawn_player()
+    AudioDirector.enter_chapter(self,chapter,player)
     if saved_position!=Vector3.INF:
         if chapter!=2: saved_position.y=maxf(saved_position.y,builder.height_at(saved_position.x,saved_position.z)+.20)
         player.position=saved_position
@@ -463,6 +464,7 @@ func _make_npc(p: Vector3) -> void:
 func _make_rescue(data: Dictionary) -> void:
     var n:=Node3D.new()
     n.name=String(data.name)
+    n.add_to_group("ambient_fauna")
     n.position=builder.place(data.x,data.z)
     add_child(n)
     var animal:=Node3D.new()
@@ -1068,6 +1070,7 @@ func _olympus_boss_tick(delta:float) -> void:
 
 func _station_sound(anchor:Node3D, effect:String, db:float, reach:float) -> AudioStreamPlayer3D:
     var sound:=AudioStreamPlayer3D.new()
+    sound.bus=&"SoundFX"
     sound.stream=load("res://assets/gare/"+effect+".wav")
     sound.unit_size=8.0
     sound.max_distance=reach
