@@ -1,4 +1,5 @@
 extends Node3D
+const Checkpoint=preload("res://scripts/session_checkpoint.gd")
 ## The farm is a separate, optional epilogue after the ten campaign chapters.
 const Archive=preload("res://scripts/cinema_archive.gd")
 const Campaign=preload("res://scripts/late_campaign.gd")
@@ -48,7 +49,9 @@ func _ready()->void:
     add_child(world)
     world.build()
     _make_player()
-    if replay.is_empty():_load()
+    if replay.is_empty():
+        _load()
+        Checkpoint.restore(SAVE,11,player)
     elif replay.get("event","")=="outro":
         stage=1
         player.position=FARM
@@ -146,7 +149,7 @@ func _make_ui()->void:
     compass.offset_top=78
     compass.offset_bottom=215
     var back:=Button.new()
-    back.text=trb(4)
+    back.text=preload("res://scripts/immersion_words.gd").label(L10n.language,2)
     back.add_theme_font_override("font",L10n.font())
     back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     back.offset_left=-142
@@ -154,7 +157,7 @@ func _make_ui()->void:
     back.offset_top=14
     back.offset_bottom=64
     hud.add_child(back)
-    back.pressed.connect(_leave)
+    back.pressed.connect(func():Updater.show_settings(self))
     if OS.has_feature("mobile") or DisplayServer.is_touchscreen_available():
         var touch:=CanvasLayer.new()
         touch.layer=5
@@ -319,7 +322,7 @@ func _end_film()->void:
     if film_kind=="intro":intro_seen=true
     _save()
 
-func _save()->Error:
+func _save(exact:bool=false)->Error:
     if not replay.is_empty():return OK
     var cfg:=ConfigFile.new()
     if FileAccess.file_exists(SAVE):
@@ -330,6 +333,10 @@ func _save()->Error:
     cfg.set_value("chapter","intro_seen",intro_seen)
     cfg.set_value("campaign","active",true)
     cfg.set_value("john","position",player.position)
+    if exact:
+        Checkpoint.capture(cfg,player,11)
+        return Checkpoint.atomic_save(cfg,SAVE)
+    if cfg.has_section(Checkpoint.SECTION):cfg.erase_section(Checkpoint.SECTION)
     return cfg.save(SAVE)
 
 func _load()->void:
@@ -354,3 +361,10 @@ func _exit_tree()->void:
         if is_instance_valid(film_voice):film_voice.stop()
         if speech_native:DisplayServer.tts_stop()
         AudioDirector.end_cinema(self)
+
+
+func can_save_and_quit()->bool:
+    return replay.is_empty() and not film_active and not leaving and is_instance_valid(player)
+
+func save_and_quit()->bool:
+    return can_save_and_quit() and _save(true)==OK

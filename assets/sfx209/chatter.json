@@ -1,0 +1,776 @@
+{
+  "fr": {
+    "generic": [
+      "Bonjour John !",
+      "Comment ça va, John ?"
+    ],
+    "1": [
+      "Salut John, la forêt est pleine de secrets.",
+      "Les créatures de ces bois ont besoin de toi.",
+      "Les cinq créatures sont libres ! Courage pour le gardien.",
+      "Le gardien de la forêt t'attend, John.",
+      "Merci John, les murmures de la forêt se sont apaisés.",
+      "Les animaux peuvent enfin vivre en paix !"
+    ],
+    "2": [
+      "Salut John ! Fais attention près de la rivière.",
+      "Les créatures des eaux comptent sur toi.",
+      "Les cinq créatures sont sauvées. Le gardien reste à vaincre.",
+      "Le courant est plus paisible, mais le gardien veille encore.",
+      "La rivière est enfin libre, merci John !",
+      "On peut traverser les rives tranquillement."
+    ],
+    "3": [
+      "Bonsoir John, garde ta lumière près de toi.",
+      "Les créatures hantées attendent d'être libérées.",
+      "Les créatures sont libres ! Le gardien des ombres reste à affronter.",
+      "Courage John, la lumière te guidera jusqu'au gardien.",
+      "La nuit est moins effrayante depuis ton passage.",
+      "Les ombres se calment. Merci, John."
+    ],
+    "4": [
+      "Bonjour John ! Bienvenue dans notre cité magique.",
+      "Les quartiers cachent encore des créatures à sauver.",
+      "Les cinq créatures sont libres. Il reste le gardien de la cité.",
+      "Les habitants comptent sur toi pour la dernière épreuve.",
+      "La cité te remercie, John !",
+      "Nos rues sont enfin redevenues paisibles."
+    ],
+    "5": [
+      "Salut John, le sable peut cacher bien des surprises.",
+      "Les créatures du désert ont besoin de ton aide.",
+      "Les cinq créatures sont libres, mais le gardien des sables demeure.",
+      "Prends courage pour affronter le gardien du désert.",
+      "Merci ! Les caravanes peuvent voyager plus sereinement.",
+      "Le vent du désert porte de bonnes nouvelles."
+    ],
+    "6": [
+      "Bienvenue John, dans le domaine des dieux.",
+      "Les créatures célestes attendent ton secours.",
+      "Les cinq créatures ont été libérées. Le gardien te défiera encore.",
+      "Que le ciel te protège dans la dernière épreuve.",
+      "Le domaine des dieux a retrouvé sa sérénité.",
+      "Même les nuages semblent plus lumineux grâce à toi."
+    ],
+    "7": [
+      "Bonjour John, bienvenue dans la grande gare.",
+      "Les créatures de la gare sont encore en danger.",
+      "Les cinq créatures sont libres. Il reste le gardien de la gare.",
+      "Prends garde en approchant du dernier gardien !",
+      "Merci John ! Les voyageurs sont rassurés.",
+      "La gare peut enfin retrouver son animation."
+    ],
+    "8": [
+      "Salut John ! Tu as vu toutes ces maisons en sucre ?",
+      "Les créatures sucrées ont besoin de toi.",
+      "Les cinq créatures sont libres, le gardien des bonbons t'attend.",
+      "Le royaume compte sur toi pour le dernier combat.",
+      "Merci John, le royaume des bonbons est en fête !",
+      "On peut enfin profiter des douceurs en paix."
+    ],
+    "9": [
+      "Bonjour John ! Quel travail dans cet atelier !",
+      "Les créatures de l'usine doivent retrouver leur liberté.",
+      "Les cinq créatures sont libres. Il reste l'ours en peluche.",
+      "Le Père Noël compte sur toi pour la dernière épreuve.",
+      "Merci John, l'atelier a retrouvé sa tranquillité.",
+      "Les lutins peuvent reprendre leur travail en paix."
+    ],
+    "10": [
+      "John, quelle lumière dans ce sanctuaire !",
+      "Les créatures de cristal attendent encore ta venue.",
+      "Les cinq créatures sont libres, mais le Tisseur retient la lumière.",
+      "Courage John, l'ultime épreuve approche.",
+      "Le sanctuaire est enfin libéré, merci John.",
+      "Grâce à toi, la lumière revient dans tous les mondes."
+    ]
+  },
+  "en": {
+    "generic": [
+      "Hello, John!",
+      "How are you, John?"
+    ],
+    "1": [
+      "Hi John, the forest is full of secrets.",
+      "The creatures of these woods need your help.",
+      "All five creatures are free! Good luck with the guardian.",
+      "The forest guardian awaits you, John.",
+      "Thank you, John. The forest whispers have quieted.",
+      "The animals can finally live in peace!"
+    ],
+    "2": [
+      "Hi John! Be careful near the river.",
+      "The creatures of the water are counting on you.",
+      "All five creatures are safe. The guardian still stands.",
+      "The current is calmer, but the guardian is still watching.",
+      "The river is finally free. Thank you, John!",
+      "We can cross the banks in peace now."
+    ],
+    "3": [
+      "Good evening, John. Keep your light close.",
+      "The haunted creatures are waiting to be freed.",
+      "The creatures are free! The shadow guardian still awaits.",
+      "Take heart, John. The light will guide you to the guardian.",
+      "The night feels less frightening since you came.",
+      "The shadows are calming. Thank you, John."
+    ],
+    "4": [
+      "Hello, John! Welcome to our magical city.",
+      "There are still creatures to rescue in the neighbourhoods.",
+      "All five creatures are free. The city guardian remains.",
+      "The people are counting on you for the final trial.",
+      "The city thanks you, John!",
+      "Our streets are peaceful again."
+    ],
+    "5": [
+      "Hi John, the sand hides many surprises.",
+      "The desert creatures need your help.",
+      "All five creatures are free, but the sand guardian remains.",
+      "Be brave when you face the desert guardian.",
+      "Thank you! Caravans can travel more peacefully.",
+      "The desert wind carries good news."
+    ],
+    "6": [
+      "Welcome to the realm of the gods, John.",
+      "The celestial creatures are waiting for your help.",
+      "All five creatures are free. The guardian will still challenge you.",
+      "May the heavens protect you in the final trial.",
+      "The realm of the gods is peaceful once more.",
+      "Even the clouds seem brighter thanks to you."
+    ],
+    "7": [
+      "Hello, John. Welcome to the grand station.",
+      "The creatures of the station are still in danger.",
+      "All five creatures are free. The station guardian remains.",
+      "Be careful when you approach the last guardian!",
+      "Thank you, John! The passengers feel safer.",
+      "The station can finally come alive again."
+    ],
+    "8": [
+      "Hi John! Have you seen all these sugar houses?",
+      "The sweet creatures need you.",
+      "All five creatures are free. The candy guardian awaits.",
+      "The kingdom is counting on you in the final fight.",
+      "Thank you, John! The candy kingdom is celebrating.",
+      "We can finally enjoy our sweets in peace."
+    ],
+    "9": [
+      "Hello, John! It's busy in this workshop!",
+      "The factory creatures need their freedom back.",
+      "All five creatures are free. The teddy bear remains.",
+      "Santa is counting on you for the final trial.",
+      "Thank you, John. The workshop is peaceful again.",
+      "The elves can get back to work in peace."
+    ],
+    "10": [
+      "John, look at the light in this sanctuary!",
+      "The crystal creatures are still waiting for you.",
+      "All five creatures are free, but the Weaver holds the light.",
+      "Be brave, John. The final trial is near.",
+      "The sanctuary is finally free. Thank you, John.",
+      "Thanks to you, light returns to every world."
+    ]
+  },
+  "es": {
+    "generic": [
+      "¡Hola, John!",
+      "¿Cómo estás, John?"
+    ],
+    "1": [
+      "Hola John, el bosque está lleno de secretos.",
+      "Las criaturas del bosque necesitan tu ayuda.",
+      "¡Las cinco criaturas están libres! Ánimo con el guardián.",
+      "El guardián del bosque te espera, John.",
+      "Gracias, John. Los murmullos del bosque se han calmado.",
+      "¡Los animales por fin viven en paz!"
+    ],
+    "2": [
+      "Hola John, ten cuidado cerca del río.",
+      "Las criaturas del agua cuentan contigo.",
+      "Las cinco criaturas están a salvo. Falta el guardián.",
+      "La corriente está más tranquila, pero el guardián aún vigila.",
+      "¡El río es libre, gracias John!",
+      "Ya podemos recorrer las orillas en paz."
+    ],
+    "3": [
+      "Buenas noches, John. Mantén tu luz cerca.",
+      "Las criaturas embrujadas esperan ser liberadas.",
+      "¡Las criaturas son libres! Falta el guardián de las sombras.",
+      "Ánimo John, la luz te guiará hasta el guardián.",
+      "La noche da menos miedo desde que llegaste.",
+      "Las sombras se calman. Gracias, John."
+    ],
+    "4": [
+      "¡Hola John! Bienvenido a nuestra ciudad mágica.",
+      "Aún hay criaturas que rescatar en los barrios.",
+      "Las cinco criaturas están libres. Falta el guardián de la ciudad.",
+      "Los vecinos cuentan contigo para la última prueba.",
+      "¡La ciudad te lo agradece, John!",
+      "Nuestras calles vuelven a estar tranquilas."
+    ],
+    "5": [
+      "Hola John, la arena esconde muchas sorpresas.",
+      "Las criaturas del desierto necesitan tu ayuda.",
+      "Las cinco criaturas están libres, pero queda el guardián de las arenas.",
+      "Sé valiente ante el guardián del desierto.",
+      "¡Gracias! Las caravanas pueden viajar tranquilas.",
+      "El viento del desierto trae buenas noticias."
+    ],
+    "6": [
+      "Bienvenido al reino de los dioses, John.",
+      "Las criaturas celestiales esperan tu ayuda.",
+      "Las cinco criaturas están libres. El guardián aún te desafía.",
+      "Que el cielo te proteja en la última prueba.",
+      "El reino de los dioses ha recuperado la calma.",
+      "Hasta las nubes brillan más gracias a ti."
+    ],
+    "7": [
+      "Hola John, bienvenido a la gran estación.",
+      "Las criaturas de la estación siguen en peligro.",
+      "Las cinco criaturas están libres. Falta el guardián de la estación.",
+      "¡Cuidado al acercarte al último guardián!",
+      "¡Gracias John! Los viajeros están tranquilos.",
+      "La estación puede recuperar su actividad."
+    ],
+    "8": [
+      "¡Hola John! ¿Has visto las casas de azúcar?",
+      "Las criaturas dulces te necesitan.",
+      "Las cinco criaturas están libres. El guardián de los dulces te espera.",
+      "El reino cuenta contigo en el último combate.",
+      "¡Gracias John! El reino de los dulces está de fiesta.",
+      "Por fin disfrutamos de los dulces en paz."
+    ],
+    "9": [
+      "¡Hola John! ¡Cuánto trabajo en el taller!",
+      "Las criaturas de la fábrica necesitan ser libres.",
+      "Las cinco criaturas están libres. Falta el oso de peluche.",
+      "Papá Noel cuenta contigo para la última prueba.",
+      "Gracias John, el taller vuelve a estar tranquilo.",
+      "Los elfos pueden trabajar en paz."
+    ],
+    "10": [
+      "¡John, mira la luz de este santuario!",
+      "Las criaturas de cristal aún te esperan.",
+      "Las cinco criaturas están libres, pero el Tejedor retiene la luz.",
+      "Ánimo John, se acerca la última prueba.",
+      "El santuario es libre. Gracias, John.",
+      "Gracias a ti, la luz vuelve a todos los mundos."
+    ]
+  },
+  "ja": {
+    "generic": [
+      "こんにちは、ジョン！",
+      "ジョン、元気？"
+    ],
+    "1": [
+      "ジョン、森にはたくさんの秘密があるよ。",
+      "森の生き物たちが君の助けを待っている。",
+      "五匹の生き物が自由になったね。守護者との戦いも頑張って！",
+      "森の守護者が君を待っているよ。",
+      "ありがとう、ジョン。森のささやきが静まったよ。",
+      "動物たちがやっと平和に暮らせるね。"
+    ],
+    "2": [
+      "ジョン、川の近くでは気をつけてね。",
+      "水辺の生き物たちが君を頼りにしているよ。",
+      "五匹は救われたね。あとは守護者だ。",
+      "川の流れは穏やかになったけど、守護者はまだいるよ。",
+      "川が自由になったね。ありがとう、ジョン！",
+      "これで安心して川辺を歩けるね。"
+    ],
+    "3": [
+      "こんばんは、ジョン。灯りを忘れないで。",
+      "呪われた生き物が解放を待っているよ。",
+      "生き物は自由になったね。影の守護者がまだ残っている。",
+      "勇気を出して、ジョン。光が守護者へ導くよ。",
+      "君が来てから夜が怖くなくなったよ。",
+      "影が静まったね。ありがとう、ジョン。"
+    ],
+    "4": [
+      "こんにちは、ジョン！魔法の街へようこそ。",
+      "街のあちこちに救うべき生き物がいるよ。",
+      "五匹が自由になった。あとは街の守護者だ。",
+      "住民は最後の試練も君を頼りにしているよ。",
+      "街のみんなが感謝しているよ、ジョン！",
+      "通りに平和が戻ったね。"
+    ],
+    "5": [
+      "ジョン、砂の中にはいろんな秘密があるよ。",
+      "砂漠の生き物が助けを待っているよ。",
+      "五匹は自由になったけど、砂の守護者が残っている。",
+      "砂漠の守護者に立ち向かう勇気を忘れずに。",
+      "ありがとう！隊商も安心して旅ができるよ。",
+      "砂漠の風が良い知らせを運んでいるね。"
+    ],
+    "6": [
+      "ジョン、神々の領域へようこそ。",
+      "天の生き物が君の助けを待っているよ。",
+      "五匹が自由になったね。守護者との試練が残っている。",
+      "最後の試練で天が君を守りますように。",
+      "神々の領域に静けさが戻ったよ。",
+      "君のおかげで雲まで明るく見えるね。"
+    ],
+    "7": [
+      "こんにちは、ジョン。大きな駅へようこそ。",
+      "駅の生き物たちはまだ危険にさらされているよ。",
+      "五匹が自由になった。駅の守護者が残っているよ。",
+      "最後の守護者に近づく時は気をつけて！",
+      "ありがとう、ジョン！乗客も安心しているよ。",
+      "駅ににぎわいが戻るね。"
+    ],
+    "8": [
+      "ジョン、砂糖でできた家を見た？",
+      "お菓子の生き物が君を必要としているよ。",
+      "五匹が自由になった。お菓子の守護者が待っている。",
+      "最後の戦いも王国は君を頼りにしているよ。",
+      "ありがとう、ジョン！お菓子の王国はお祭りだよ。",
+      "安心してお菓子を楽しめるね。"
+    ],
+    "9": [
+      "こんにちは、ジョン！工房は大忙しだよ。",
+      "工場の生き物を自由にしてあげて。",
+      "五匹は自由になったね。残るはぬいぐるみのクマだ。",
+      "サンタさんは最後の試練も君を頼りにしているよ。",
+      "ありがとう、ジョン。工房に平和が戻ったよ。",
+      "妖精たちも安心して仕事に戻れるね。"
+    ],
+    "10": [
+      "ジョン、この聖域の光を見て！",
+      "水晶の生き物がまだ君を待っているよ。",
+      "五匹は自由になったけど、織り手が光を閉じ込めている。",
+      "勇気を出して、ジョン。最後の試練が近いよ。",
+      "聖域は自由になったね。ありがとう、ジョン。",
+      "君のおかげで全ての世界に光が戻るよ。"
+    ]
+  },
+  "zh": {
+    "generic": [
+      "你好，约翰！",
+      "约翰，你好吗？"
+    ],
+    "1": [
+      "约翰，森林里藏着许多秘密。",
+      "森林里的生灵需要你的帮助。",
+      "五只生灵都自由了！对付守护者要加油。",
+      "森林守护者正在等你，约翰。",
+      "谢谢你，约翰。森林的低语平息了。",
+      "动物终于可以平静地生活了！"
+    ],
+    "2": [
+      "约翰，在河边要小心。",
+      "水里的生灵都指望你呢。",
+      "五只生灵安全了，守护者还在。",
+      "水流变平静了，但守护者仍在看守。",
+      "河流终于自由了，谢谢你！",
+      "现在可以安心走过河岸了。"
+    ],
+    "3": [
+      "晚上好，约翰。别忘了带着光。",
+      "被诅咒的生灵正在等待解救。",
+      "生灵自由了！影子守护者还等着你。",
+      "加油，约翰。光会指引你找到守护者。",
+      "自从你来了，夜晚没那么可怕了。",
+      "影子平静下来，谢谢你，约翰。"
+    ],
+    "4": [
+      "你好，约翰！欢迎来到魔法城市。",
+      "街区里还有生灵需要拯救。",
+      "五只生灵都自由了，只剩城市守护者。",
+      "居民们都指望你通过最后的考验。",
+      "整座城市都感谢你，约翰！",
+      "街道终于恢复了平静。"
+    ],
+    "5": [
+      "约翰，沙子里藏着许多惊喜。",
+      "沙漠生灵需要你的帮助。",
+      "五只生灵都自由了，但沙之守护者还在。",
+      "勇敢面对沙漠守护者吧。",
+      "谢谢！商队现在可以安心旅行了。",
+      "沙漠的风带来了好消息。"
+    ],
+    "6": [
+      "约翰，欢迎来到众神领域。",
+      "天上的生灵期待你的援助。",
+      "五只生灵自由了，守护者仍会挑战你。",
+      "愿天空保护你通过最后的考验。",
+      "众神领域恢复了宁静。",
+      "多亏了你，连云朵都更明亮了。"
+    ],
+    "7": [
+      "你好，约翰。欢迎来到大车站。",
+      "车站的生灵仍然处于危险中。",
+      "五只生灵自由了，只剩车站守护者。",
+      "接近最后的守护者时要小心！",
+      "谢谢你，约翰！旅客放心了。",
+      "车站终于可以恢复热闹了。"
+    ],
+    "8": [
+      "约翰，你看到这些糖做的房子了吗？",
+      "糖果世界的生灵需要你。",
+      "五只生灵都自由了，糖果守护者在等你。",
+      "王国指望你完成最后的战斗。",
+      "谢谢你，约翰！糖果王国正在庆祝。",
+      "我们终于能安心享受甜点了。"
+    ],
+    "9": [
+      "你好，约翰！工坊里真忙啊。",
+      "工厂里的生灵需要重获自由。",
+      "五只生灵自由了，只剩泰迪熊。",
+      "圣诞老人指望你完成最后的考验。",
+      "谢谢你，约翰。工坊恢复了平静。",
+      "小精灵可以安心工作了。"
+    ],
+    "10": [
+      "约翰，看看圣殿里的光！",
+      "水晶生灵仍在等待你。",
+      "五只生灵自由了，但编织者还困住了光。",
+      "加油，约翰，最后的考验近了。",
+      "圣殿终于自由了，谢谢你。",
+      "多亏了你，光回到了每个世界。"
+    ]
+  },
+  "ko": {
+    "generic": [
+      "안녕, 존!",
+      "존, 잘 지내?"
+    ],
+    "1": [
+      "존, 숲에는 비밀이 가득해.",
+      "숲의 생물들이 네 도움을 기다려.",
+      "다섯 생물이 자유로워졌어! 수호자도 힘내.",
+      "숲의 수호자가 널 기다리고 있어.",
+      "고마워, 존. 숲의 속삭임이 잦아들었어.",
+      "동물들이 드디어 평화롭게 살 수 있어!"
+    ],
+    "2": [
+      "존, 강가에서는 조심해.",
+      "물의 생물들이 너를 믿고 있어.",
+      "다섯 생물이 안전해졌어. 수호자가 남았어.",
+      "물살은 잔잔하지만 수호자가 아직 지켜보고 있어.",
+      "강이 드디어 자유로워졌어. 고마워!",
+      "이제 안심하고 강가를 걸을 수 있겠어."
+    ],
+    "3": [
+      "좋은 저녁이야, 존. 빛을 가까이 두렴.",
+      "유령에 홀린 생물들이 구원을 기다려.",
+      "생물들이 자유로워졌어! 그림자 수호자가 남았어.",
+      "힘내, 존. 빛이 수호자에게 안내할 거야.",
+      "네가 온 뒤로 밤이 덜 무서워졌어.",
+      "그림자가 잠잠해졌어. 고마워, 존."
+    ],
+    "4": [
+      "안녕, 존! 마법 도시로 온 것을 환영해.",
+      "거리에는 아직 구해야 할 생물이 있어.",
+      "다섯 생물이 자유로워졌어. 도시 수호자가 남았어.",
+      "주민들은 마지막 시험도 너를 믿고 있어.",
+      "도시가 너에게 감사해, 존!",
+      "우리 거리가 다시 평화로워졌어."
+    ],
+    "5": [
+      "존, 모래에는 놀라운 비밀이 숨어 있어.",
+      "사막 생물들이 네 도움을 기다려.",
+      "다섯 생물이 자유로워졌지만 모래 수호자가 남았어.",
+      "사막의 수호자 앞에서 용기를 내.",
+      "고마워! 상인들도 안심하고 여행할 수 있어.",
+      "사막 바람이 좋은 소식을 전해."
+    ],
+    "6": [
+      "존, 신들의 영역에 온 걸 환영해.",
+      "하늘의 생물들이 네 도움을 기다려.",
+      "다섯 생물이 자유로워졌어. 수호자의 도전이 남았어.",
+      "마지막 시험에서 하늘이 너를 지켜 주길.",
+      "신들의 영역에 평온이 돌아왔어.",
+      "네 덕분에 구름도 밝아 보여."
+    ],
+    "7": [
+      "안녕, 존. 큰 기차역에 온 걸 환영해.",
+      "역의 생물들이 아직 위험에 처했어.",
+      "다섯 생물이 자유로워졌어. 역의 수호자가 남았어.",
+      "마지막 수호자에게 다가갈 때 조심해!",
+      "고마워, 존! 승객들이 안심하고 있어.",
+      "역에 다시 활기가 돌아오겠어."
+    ],
+    "8": [
+      "존, 설탕으로 만든 집을 봤어?",
+      "과자 세계의 생물들이 너를 필요로 해.",
+      "다섯 생물이 자유로워졌어. 사탕 수호자가 기다려.",
+      "왕국은 마지막 싸움도 너를 믿고 있어.",
+      "고마워, 존! 과자 왕국이 축제를 열고 있어.",
+      "이제 안심하고 단것을 즐길 수 있어."
+    ],
+    "9": [
+      "안녕, 존! 작업장이 정말 바빠.",
+      "공장의 생물들이 자유를 되찾아야 해.",
+      "다섯 생물이 자유로워졌어. 곰 인형이 남았어.",
+      "산타도 마지막 시험에서 널 믿고 있어.",
+      "고마워, 존. 작업장에 평화가 돌아왔어.",
+      "요정들이 안심하고 일할 수 있어."
+    ],
+    "10": [
+      "존, 이 성소의 빛을 봐!",
+      "수정 생물들이 아직 너를 기다려.",
+      "다섯 생물이 자유로워졌지만 직조자가 빛을 가두고 있어.",
+      "힘내, 존. 마지막 시험이 가까워.",
+      "성소가 드디어 자유로워졌어. 고마워, 존.",
+      "네 덕분에 모든 세계에 빛이 돌아와."
+    ]
+  },
+  "ar": {
+    "generic": [
+      "مرحباً يا جون!",
+      "كيف حالك يا جون؟"
+    ],
+    "1": [
+      "مرحباً جون، الغابة مليئة بالأسرار.",
+      "مخلوقات الغابة تحتاج إلى مساعدتك.",
+      "تحررت المخلوقات الخمسة! بالتوفيق مع الحارس.",
+      "حارس الغابة ينتظرك يا جون.",
+      "شكراً جون، هدأت همسات الغابة.",
+      "أخيراً تستطيع الحيوانات العيش بسلام!"
+    ],
+    "2": [
+      "مرحباً جون، انتبه قرب النهر.",
+      "مخلوقات الماء تعتمد عليك.",
+      "المخلوقات الخمسة بأمان، لكن الحارس لا يزال هناك.",
+      "أصبح التيار أهدأ، لكن الحارس ما زال يراقب.",
+      "تحرر النهر أخيراً، شكراً يا جون!",
+      "يمكننا الآن السير على الضفاف بسلام."
+    ],
+    "3": [
+      "مساء الخير جون، أبق ضوءك قريباً.",
+      "المخلوقات المسكونة تنتظر التحرير.",
+      "تحررت المخلوقات! بقي حارس الظلال.",
+      "تشجع يا جون، النور سيرشدك إلى الحارس.",
+      "صار الليل أقل خوفاً منذ مجيئك.",
+      "تهدأ الظلال. شكراً جون."
+    ],
+    "4": [
+      "مرحباً جون! أهلاً بك في مدينتنا السحرية.",
+      "لا تزال في الأحياء مخلوقات تحتاج إلى الإنقاذ.",
+      "تحررت المخلوقات الخمسة، وبقي حارس المدينة.",
+      "السكان يعتمدون عليك في الاختبار الأخير.",
+      "المدينة تشكرك يا جون!",
+      "عادت شوارعنا هادئة من جديد."
+    ],
+    "5": [
+      "مرحباً جون، الرمال تخفي مفاجآت كثيرة.",
+      "مخلوقات الصحراء تحتاج إلى مساعدتك.",
+      "تحررت المخلوقات الخمسة، لكن حارس الرمال بقي.",
+      "كن شجاعاً أمام حارس الصحراء.",
+      "شكراً! تستطيع القوافل السفر بطمأنينة.",
+      "رياح الصحراء تحمل أخباراً طيبة."
+    ],
+    "6": [
+      "أهلاً بك يا جون في عالم الآلهة.",
+      "المخلوقات السماوية تنتظر مساعدتك.",
+      "تحررت المخلوقات الخمسة، وما زال الحارس يتحداك.",
+      "لتحمك السماء في الاختبار الأخير.",
+      "استعاد عالم الآلهة سكينته.",
+      "حتى الغيوم تبدو أكثر إشراقاً بفضلك."
+    ],
+    "7": [
+      "مرحباً جون، أهلاً بك في المحطة الكبرى.",
+      "مخلوقات المحطة لا تزال في خطر.",
+      "تحررت المخلوقات الخمسة، وبقي حارس المحطة.",
+      "انتبه عند الاقتراب من الحارس الأخير!",
+      "شكراً جون! أصبح المسافرون مطمئنين.",
+      "يمكن للمحطة أن تستعيد نشاطها."
+    ],
+    "8": [
+      "مرحباً جون! هل رأيت بيوت السكر؟",
+      "مخلوقات الحلوى تحتاج إليك.",
+      "تحررت المخلوقات الخمسة، وحارس الحلوى ينتظرك.",
+      "المملكة تعتمد عليك في المواجهة الأخيرة.",
+      "شكراً جون! مملكة الحلوى تحتفل.",
+      "أخيراً نستمتع بالحلوى بسلام."
+    ],
+    "9": [
+      "مرحباً جون! الورشة مليئة بالعمل.",
+      "مخلوقات المصنع تحتاج إلى استعادة حريتها.",
+      "تحررت المخلوقات الخمسة، وبقي الدب اللعبة.",
+      "سانتا يعتمد عليك في الاختبار الأخير.",
+      "شكراً جون، عادت السكينة للورشة.",
+      "يمكن للأقزام العمل بسلام."
+    ],
+    "10": [
+      "جون، انظر إلى نور هذا المعبد!",
+      "مخلوقات البلور لا تزال تنتظرك.",
+      "تحررت المخلوقات الخمسة، لكن الحائك يحبس النور.",
+      "تشجع يا جون، الاختبار الأخير يقترب.",
+      "تحرر المعبد أخيراً، شكراً جون.",
+      "بفضلك يعود النور إلى جميع العوالم."
+    ]
+  },
+  "pt": {
+    "generic": [
+      "Olá, John!",
+      "Como estás, John?"
+    ],
+    "1": [
+      "Olá John, a floresta está cheia de segredos.",
+      "As criaturas da floresta precisam da tua ajuda.",
+      "As cinco criaturas estão livres! Coragem para o guardião.",
+      "O guardião da floresta espera por ti, John.",
+      "Obrigado, John. Os murmúrios da floresta acalmaram.",
+      "Os animais podem finalmente viver em paz!"
+    ],
+    "2": [
+      "Olá John, tem cuidado junto ao rio.",
+      "As criaturas da água contam contigo.",
+      "As cinco criaturas estão seguras. Falta o guardião.",
+      "A corrente está mais calma, mas o guardião ainda vigia.",
+      "O rio finalmente foi libertado. Obrigado, John!",
+      "Podemos percorrer as margens em paz."
+    ],
+    "3": [
+      "Boa noite, John. Mantém a luz por perto.",
+      "As criaturas assombradas esperam ser libertadas.",
+      "As criaturas estão livres! Falta o guardião das sombras.",
+      "Coragem, John. A luz vai guiar-te até ao guardião.",
+      "A noite ficou menos assustadora desde a tua chegada.",
+      "As sombras acalmam. Obrigado, John."
+    ],
+    "4": [
+      "Olá John! Bem-vindo à nossa cidade mágica.",
+      "Ainda há criaturas para salvar nos bairros.",
+      "As cinco criaturas estão livres. Falta o guardião da cidade.",
+      "Os habitantes contam contigo na última prova.",
+      "A cidade agradece-te, John!",
+      "As nossas ruas voltaram à tranquilidade."
+    ],
+    "5": [
+      "Olá John, a areia esconde muitas surpresas.",
+      "As criaturas do deserto precisam da tua ajuda.",
+      "As cinco criaturas estão livres, mas resta o guardião das areias.",
+      "Tem coragem diante do guardião do deserto.",
+      "Obrigado! As caravanas podem viajar tranquilamente.",
+      "O vento do deserto traz boas notícias."
+    ],
+    "6": [
+      "Bem-vindo ao domínio dos deuses, John.",
+      "As criaturas celestes esperam a tua ajuda.",
+      "As cinco criaturas estão livres. O guardião ainda te desafia.",
+      "Que o céu te proteja na última prova.",
+      "O domínio dos deuses recuperou a serenidade.",
+      "Até as nuvens parecem mais luminosas graças a ti."
+    ],
+    "7": [
+      "Olá John, bem-vindo à grande estação.",
+      "As criaturas da estação ainda estão em perigo.",
+      "As cinco criaturas estão livres. Falta o guardião da estação.",
+      "Tem cuidado ao aproximar-te do último guardião!",
+      "Obrigado John! Os passageiros estão mais tranquilos.",
+      "A estação pode voltar à sua atividade."
+    ],
+    "8": [
+      "Olá John! Viste estas casas de açúcar?",
+      "As criaturas doces precisam de ti.",
+      "As cinco criaturas estão livres. O guardião dos doces espera por ti.",
+      "O reino conta contigo no último combate.",
+      "Obrigado John, o reino dos doces está em festa!",
+      "Finalmente podemos desfrutar dos doces em paz."
+    ],
+    "9": [
+      "Olá John! Quanto trabalho nesta oficina!",
+      "As criaturas da fábrica precisam de recuperar a liberdade.",
+      "As cinco criaturas estão livres. Falta o urso de peluche.",
+      "O Pai Natal conta contigo na última prova.",
+      "Obrigado John, a oficina voltou a estar tranquila.",
+      "Os duendes podem trabalhar em paz."
+    ],
+    "10": [
+      "John, olha para a luz deste santuário!",
+      "As criaturas de cristal ainda esperam por ti.",
+      "As cinco criaturas estão livres, mas o Tecelão prendeu a luz.",
+      "Coragem John, a última prova aproxima-se.",
+      "O santuário está livre. Obrigado, John.",
+      "Graças a ti, a luz regressa a todos os mundos."
+    ]
+  },
+  "de": {
+    "generic": [
+      "Hallo, John!",
+      "Wie geht es dir, John?"
+    ],
+    "1": [
+      "Hallo John, der Wald steckt voller Geheimnisse.",
+      "Die Wesen des Waldes brauchen deine Hilfe.",
+      "Alle fünf Wesen sind frei! Viel Mut für den Wächter.",
+      "Der Waldwächter wartet auf dich, John.",
+      "Danke, John. Das Flüstern des Waldes ist verstummt.",
+      "Die Tiere können endlich in Frieden leben!"
+    ],
+    "2": [
+      "Hallo John, sei vorsichtig am Fluss.",
+      "Die Wasserwesen zählen auf dich.",
+      "Alle fünf Wesen sind gerettet. Der Wächter bleibt.",
+      "Die Strömung ist ruhiger, aber der Wächter passt noch auf.",
+      "Der Fluss ist endlich frei. Danke, John!",
+      "Wir können wieder sorglos am Ufer entlanggehen."
+    ],
+    "3": [
+      "Guten Abend, John. Halte dein Licht bereit.",
+      "Die verzauberten Wesen warten auf ihre Befreiung.",
+      "Die Wesen sind frei! Der Schattenwächter bleibt.",
+      "Nur Mut, John. Das Licht führt dich zum Wächter.",
+      "Seit du hier bist, ist die Nacht weniger unheimlich.",
+      "Die Schatten beruhigen sich. Danke, John."
+    ],
+    "4": [
+      "Hallo John! Willkommen in unserer magischen Stadt.",
+      "In den Vierteln warten noch Wesen auf Rettung.",
+      "Alle fünf Wesen sind frei. Der Stadtwächter bleibt.",
+      "Die Bewohner zählen bei der letzten Prüfung auf dich.",
+      "Die Stadt dankt dir, John!",
+      "Unsere Straßen sind endlich wieder friedlich."
+    ],
+    "5": [
+      "Hallo John, der Sand birgt viele Überraschungen.",
+      "Die Wüstenwesen brauchen deine Hilfe.",
+      "Alle fünf Wesen sind frei, aber der Sandwächter bleibt.",
+      "Sei mutig vor dem Wächter der Wüste.",
+      "Danke! Die Karawanen können beruhigt reisen.",
+      "Der Wüstenwind bringt gute Nachrichten."
+    ],
+    "6": [
+      "Willkommen im Reich der Götter, John.",
+      "Die Himmelswesen warten auf deine Hilfe.",
+      "Alle fünf Wesen sind frei. Der Wächter fordert dich noch.",
+      "Möge der Himmel dich bei der letzten Prüfung beschützen.",
+      "Das Reich der Götter hat seinen Frieden wiedergefunden.",
+      "Dank dir leuchten sogar die Wolken heller."
+    ],
+    "7": [
+      "Hallo John, willkommen am großen Bahnhof.",
+      "Die Wesen des Bahnhofs sind noch in Gefahr.",
+      "Alle fünf Wesen sind frei. Der Bahnhofswächter bleibt.",
+      "Pass auf, wenn du dich dem letzten Wächter näherst!",
+      "Danke, John! Die Reisenden sind erleichtert.",
+      "Am Bahnhof kann endlich wieder Leben einkehren."
+    ],
+    "8": [
+      "Hallo John! Hast du die Zuckerhäuser gesehen?",
+      "Die süßen Wesen brauchen dich.",
+      "Alle fünf Wesen sind frei. Der Süßigkeitenwächter wartet.",
+      "Das Königreich zählt im letzten Kampf auf dich.",
+      "Danke, John! Das Süßigkeitenreich feiert.",
+      "Wir können endlich in Ruhe Süßigkeiten genießen."
+    ],
+    "9": [
+      "Hallo John! In der Werkstatt ist viel los!",
+      "Die Fabrikwesen müssen ihre Freiheit zurückbekommen.",
+      "Alle fünf Wesen sind frei. Der Teddybär bleibt.",
+      "Der Weihnachtsmann zählt bei der letzten Prüfung auf dich.",
+      "Danke, John. Die Werkstatt ist wieder friedlich.",
+      "Die Wichtel können in Ruhe weiterarbeiten."
+    ],
+    "10": [
+      "John, sieh dir das Licht in diesem Heiligtum an!",
+      "Die Kristallwesen warten noch auf dich.",
+      "Alle fünf Wesen sind frei, doch der Weber hält das Licht fest.",
+      "Nur Mut, John. Die letzte Prüfung naht.",
+      "Das Heiligtum ist endlich frei. Danke, John.",
+      "Dank dir kehrt das Licht in alle Welten zurück."
+    ]
+  }
+}

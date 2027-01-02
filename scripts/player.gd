@@ -296,6 +296,7 @@ func _physics_process(delta: float) -> void:
     real_speed=Vector2(get_real_velocity().x,get_real_velocity().z).length()
     if (was_airborne or last_airborne) and is_on_floor() and attack_motion<=0.0 and interaction_motion<=0.0:
         landing_motion=.28
+        AudioDirector.effect(self,"land")
     last_airborne=not is_on_floor()
 
     if camera_pivot != null:
@@ -320,6 +321,7 @@ func play_attack(target: Vector3) -> void:
     attack_variant=motion.choose_attack(is_on_floor(),crouched) if motion_ready else "punch_right"
     attack_clip=motion.path(attack_variant) if motion_ready else _clip(["attack_melee","attack","slash","punch","hit"])
     attack_motion=motion.duration(attack_variant) if motion_ready else .46
+    AudioDirector.effect(self,"swing")
     # A fresh button press always starts a fresh strike, even if a fallback clip repeats.
     if not attack_clip.is_empty(): _play_clip(attack_clip,.055,1.0,true)
 
@@ -714,5 +716,6 @@ func _procedural_pose(delta: float, horizontal: float) -> void:
         var origin: Vector3 = rest_positions["Hips"]
         var offset := Vector3(0, -0.165 * crouch_amount + (0.012 * absf(sin(phase)) * mag if not airborne else 0.0), 0)
         skeleton.set_bone_pose_position(hip, skeleton.get_bone_pose_position(hip).lerp(origin + offset, 1.0 - exp(-18.0 * delta)))
+
 
 

@@ -1,4 +1,5 @@
 extends Node
+const ImmersionWords=preload("res://scripts/immersion_words.gd")
 signal status_changed
 signal update_available
 
@@ -304,7 +305,7 @@ func show_settings(parent: Node) -> void:
     center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     overlay.add_child(center)
     var panel := PanelContainer.new()
-    panel.custom_minimum_size = Vector2(680, 480)
+    panel.custom_minimum_size = Vector2(680, 610)
     var style := StyleBoxFlat.new()
     style.bg_color = Color("#10284b")
     style.border_color = Color("#49aef5")
@@ -316,9 +317,14 @@ func show_settings(parent: Node) -> void:
     style.content_margin_bottom = 25
     panel.add_theme_stylebox_override("panel", style)
     center.add_child(panel)
+    var scroll := ScrollContainer.new()
+    scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.custom_minimum_size=Vector2(610,550)
+    panel.add_child(scroll)
     var box := VBoxContainer.new()
+    box.size_flags_horizontal=Control.SIZE_EXPAND_FILL
     box.add_theme_constant_override("separation", 8)
-    panel.add_child(box)
+    scroll.add_child(box)
     var title := Label.new()
     title.text = L10n.display("RÉGLAGES")
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -383,6 +389,14 @@ func show_settings(parent: Node) -> void:
     audio_settings.custom_minimum_size.y = 48
     audio_settings.pressed.connect(func(): AudioDirector.show_settings(overlay))
     box.add_child(audio_settings)
+    var save_exit := Button.new()
+    save_exit.name="SaveAndQuit"
+    save_exit.text=ImmersionWords.label(L10n.language,0)
+    save_exit.add_theme_font_override("font",L10n.font())
+    save_exit.custom_minimum_size.y=54
+    save_exit.visible=parent.has_method("save_and_quit")
+    save_exit.disabled=save_exit.visible and not parent.can_save_and_quit()
+    box.add_child(save_exit)
     var close := Button.new()
     close.text = L10n.display("Retour")
     close.custom_minimum_size.y = 54
@@ -403,10 +417,25 @@ func show_settings(parent: Node) -> void:
             download.disabled = download_id >= 0
             download.text = L10n.display("Installer la mise à jour" if ready_download_id >= 0 else "Télécharger et installer")
     status_changed.connect(refresh)
+    overlay.tree_exited.connect(func():
+        if status_changed.is_connected(refresh):status_changed.disconnect(refresh))
+    save_exit.pressed.connect(func():
+        if not parent.save_and_quit():
+            label.text=ImmersionWords.label(L10n.language,1)
+            return
+        if status_changed.is_connected(refresh):status_changed.disconnect(refresh)
+        save_exit.disabled=true
+        parent.set_process(false)
+        parent.set_physics_process(false)
+        resume_game=true
+        get_tree().paused=false
+        Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+        get_tree().call_deferred("change_scene_to_file","res://scenes/menu.tscn"))
     close.pressed.connect(func():
         if status_changed.is_connected(refresh):
             status_changed.disconnect(refresh)
         overlay.queue_free()
         get_tree().paused = was_paused
         Input.mouse_mode = previous_mouse)
+
 

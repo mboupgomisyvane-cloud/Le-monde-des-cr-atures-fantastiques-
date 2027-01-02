@@ -1,4 +1,5 @@
 extends Node3D
+const Checkpoint=preload("res://scripts/session_checkpoint.gd")
 const PLAYER_SCRIPT = preload("res://scripts/player.gd")
 const Models = preload("res://scripts/model_assets.gd")
 const Wardrobe = preload("res://scripts/chapter_wardrobe.gd")
@@ -166,6 +167,7 @@ func _ready() -> void:
     if saved_position!=Vector3.INF:
         if chapter!=2: saved_position.y=maxf(saved_position.y,builder.height_at(saved_position.x,saved_position.z)+.20)
         player.position=saved_position
+    if replay.is_empty() and Updater.resume_game:Checkpoint.restore(SAVE_PATH,chapter,player,player_car,player_horse)
     prev_z=player.position.z
     _update_gate()
     _update_ui()
@@ -1308,6 +1310,7 @@ func _enemy_tick(delta: float) -> void:
                 e.motion=motion
 
 func _damage_player(n: int) -> void:
+    AudioDirector.effect(player,"hit")
     player_hp=maxi(0,player_hp-n)
     _say("Impact ! Éloigne-toi pour éviter la prochaine attaque.",1.5)
     if player_hp<=0: _respawn()
@@ -1626,6 +1629,7 @@ func interact() -> void:
             if id in collected: return
             player.play_interaction("pickup" if chapter in [1,5,7] else "reach",n.global_position)
             collected.append(id)
+            AudioDirector.effect(n,"pickup")
             mushrooms_found=collected.size()
             if chapter==7:
                 var pickup_ap:=Models.animation_player(n)
@@ -1695,6 +1699,7 @@ func attack() -> void:
             if rescue_count()<5:
                 _say("Libère d'abord les cinq créatures. Le gardien est encore scellé.")
                 return
+            AudioDirector.effect(n,"hit")
             boss_awake=true
             boss_hp=maxi(0,boss_hp-hero_damage())
             if boss_hp==0:
@@ -1716,6 +1721,7 @@ func attack() -> void:
         "enemy":
             for e in enemies:
                 if e.node==n and not e.defeated:
+                    AudioDirector.effect(n,"hit")
                     e.hp-=hero_damage()
                     e.aggro=true
                     if e.hp<=0:
@@ -1897,8 +1903,8 @@ func _show_completion() -> void:
     v.add_child(back)
     back.pressed.connect(func():get_tree().change_scene_to_file("res://scenes/menu.tscn"))
 
-func _save_state(position: Vector3) -> void:
-    if not replay.is_empty():return
+func _save_state(position: Vector3,exact:bool=false) -> Error:
+    if not replay.is_empty():return ERR_UNAVAILABLE
     var cfg:=ConfigFile.new()
     _remember_chapter()
     cfg.set_value("chapter","schema",3)
@@ -1921,7 +1927,17 @@ func _save_state(position: Vector3) -> void:
     cfg.set_value("chapter","horse_position",saved_horse_position)
     cfg.set_value("chapter","horse_yaw",saved_horse_yaw)
     cfg.set_value("chapter","cat_captured","1:chat" in rescued)
-    cfg.save(SAVE_PATH)
+    if exact:
+        Checkpoint.capture(cfg,player,chapter)
+        return Checkpoint.atomic_save(cfg,SAVE_PATH)
+    return cfg.save(SAVE_PATH)
+
+func can_save_and_quit()->bool:
+    return replay.is_empty() and not transitioning and not film.active and is_instance_valid(player)
+
+func save_and_quit()->bool:
+    if not can_save_and_quit():return false
+    return _save_state(player.position,true)==OK
 
 func _save_progress() -> void:
     if not replay.is_empty() or not is_instance_valid(player): return
@@ -2010,4 +2026,5 @@ func _enter_chapter8():
     transitioning=true
     if is_instance_valid(mobile_controls):mobile_controls.clear_all()
     get_tree().call_deferred("change_scene_to_file",Chapter8Access.CH8_SCENE)
+
 

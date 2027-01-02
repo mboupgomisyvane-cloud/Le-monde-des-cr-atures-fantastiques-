@@ -4,7 +4,7 @@ config_version=5
 play_review/code_sha256="28292c3a4bbe34b16b3b0e04c75cfdd75745ef7097af31c541daeec8d3cbb4fb"
 play_billing/public_key="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA9kgKvsRSViyb3rLGuagGouJbO8gwcpJDtSqD8oiq0vO2QDFRgL5u05wUxXJjU/irVY/AhT/+kzOJlvv78xfrP1MXhyk/KvMiuYEW95+QVoTqmEvsnPeyxS1b57ZDWvBK9aYTmCs9wlie9YAtY4y2tyZGHgGji6YULwLqqWk26alPQgnrqTnLoTX5jkNvafcfvCsmQRSa1vYfNN9d9Pe2T8TNrOowNbpvCOoAjJFvUEBVtY4SUB0O+8O3L3rwTxqgRQ+S7yS/T3Gsg5iYc0x69UMz/VXleZa5YLJn1Qv9PV2DqEJaOFyaPx+UawZxf7zKq70WaVpcL0erRETbLi5VTwIDAQAB"
 config/name="Le monde des créatures fantastiques"
-config/version="2.0.8"
+config/version="2.0.9"
 config/icon="res://assets/ui/logo.webp"
 run/main_scene="res://scenes/menu.tscn"
 
@@ -37,4 +37,5 @@ textures/vram_compression/import_etc2_astc=true
 
 textures/default_filters/anisotropic_filtering_level=2
 lights_and_shadows/directional_shadow/size=2048
+
 

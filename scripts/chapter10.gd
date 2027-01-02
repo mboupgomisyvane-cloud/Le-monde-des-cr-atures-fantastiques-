@@ -1,4 +1,5 @@
 extends Node3D
+const Checkpoint=preload("res://scripts/session_checkpoint.gd")
 ## Chapitre 10 — Le Sanctuaire de cristal
 const Archive=preload("res://scripts/cinema_archive.gd")
 var replay:Dictionary={}
@@ -95,8 +96,10 @@ func _ready():
     _make_boss()
     _make_portal()
     _make_ui()
-    if replay.is_empty() and Campaign.from_chapter(self)!=9 and saved_position.is_finite() and absf(saved_position.x)<35 and saved_position.z>-73 and saved_position.z<68 and saved_position.y>=-.2 and saved_position.y<4:
+    var origin:=Campaign.from_chapter(self) if replay.is_empty() else 0
+    if replay.is_empty() and origin!=9 and saved_position.is_finite() and absf(saved_position.x)<35 and saved_position.z>-73 and saved_position.z<68 and saved_position.y>=-.2 and saved_position.y<4:
         player.position=saved_position
+    if replay.is_empty() and origin==0:_restore_manual_checkpoint()
     Quality.attach_life(world,player,10)
     AudioDirector.enter_chapter(self,10,player)
     add_child(film)
@@ -328,14 +331,14 @@ func _make_ui() -> void:
     message_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
     column.add_child(message_label)
     var back:=Button.new()
-    back.text=L10n.display("Accueil")
+    back.text=preload("res://scripts/immersion_words.gd").label(L10n.language,2)
     back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     back.offset_left=-130
     back.offset_right=-16
     back.offset_top=14
     back.offset_bottom=64
     hud.add_child(back)
-    back.pressed.connect(_leave)
+    back.pressed.connect(func():Updater.show_settings(self))
     primary_compass=Waypoint.new()
     primary_compass.heading="QUÊTE PRINCIPALE"
     hud.add_child(primary_compass)
@@ -455,6 +458,7 @@ func interact():
     elif node.has_meta("shard"):
         if quest.collect(node.get_meta("shard")):
             player.play_interaction("pickup",node.global_position)
+            AudioDirector.effect(node,"pickup")
             node.hide()
             world.release(node.position)
             _say(str(node.get_meta("title"))+" récupéré !")
@@ -470,7 +474,7 @@ func attack() -> void:
     attack_timer=.65
     if boss.in_range(player.global_position):
         player.play_attack(boss.global_position)
-        boss.receive_hit(hero_damage())
+        if boss.receive_hit(hero_damage()):AudioDirector.effect(boss,"hit")
         _refresh_quest()
         return
     var g:=_near_guard()
@@ -478,6 +482,7 @@ func attack() -> void:
         player.play_attack(player.global_position+player.camera_basis()*Vector3.FORWARD*2.0)
         return
     player.play_attack(g.body.global_position)
+    AudioDirector.effect(g.body,"hit")
     g.hp=int(g.hp)-hero_damage()
     if int(g.hp)<=0:
         defeated.append(str(g.id))
@@ -527,7 +532,7 @@ func _process(delta:float):
         save_timer=0
         _save_quest()
 
-func _save_quest():
+func _save_quest(exact:bool=false):
     if not replay.is_empty():return OK
     var cfg:=ConfigFile.new()
     cfg.set_value("quest","data",quest.save_data())
@@ -539,7 +544,8 @@ func _save_quest():
     cfg.set_value("chapter","intro_seen",intro_seen)
     cfg.set_value("campaign","active",campaign_active)
     if is_instance_valid(player):cfg.set_value("john","position",player.position)
-    var error:=cfg.save(SAVE)
+    if exact:Checkpoint.capture(cfg,player,10,{"life":life,"boss_hp":boss.hp,"shield":shield})
+    var error:=Checkpoint.atomic_save(cfg,SAVE) if exact else cfg.save(SAVE)
     if error!=OK:
         push_warning("Échec de la sauvegarde du sanctuaire : "+error_string(error))
         _say("Sauvegarde impossible. Vérifie l’espace disponible.")
@@ -611,6 +617,7 @@ func _back():
 func _damage_player():
     if hurt_cooldown>0 or chapter_complete:return
     hurt_cooldown=.85
+    AudioDirector.effect(player,"hit")
     if shield and boss.unlocked and player.position.distance_to(Boss.HOME)<15:
         shield=false
         world.release(player.position)
@@ -742,3 +749,19 @@ func _make_seal(actor:Node3D,height:float):
     actor.add_child(seal)
 
 
+
+
+func can_save_and_quit()->bool:
+    return replay.is_empty() and not leaving and not film.active and is_instance_valid(player)
+
+func save_and_quit()->bool:
+    if not can_save_and_quit():return false
+    campaign_active=true
+    return _save_quest(true)==OK
+
+func _restore_manual_checkpoint()->void:
+    var data:=Checkpoint.restore(SAVE,10,player)
+    if data.is_empty():return
+    life=clampi(int(data.get("life",max_health())),1,max_health())
+    if not boss_defeated and is_instance_valid(boss):boss.hp=clampi(int(data.get("boss_hp",boss.hp)),1,boss.max_hp)
+    shield=bool(data.get("shield",shield))

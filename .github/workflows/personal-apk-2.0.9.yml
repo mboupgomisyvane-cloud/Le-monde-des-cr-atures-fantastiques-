@@ -1,0 +1,400 @@
+name: APK personnel 2.0.9 (release publique signée)
+on:
+  push:
+    branches: [play-publication]
+    paths: ['.github/workflows/personal-apk-2.0.9.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: creatures-personal-2-0-9
+  cancel-in-progress: true
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CHK_SKIP_FILMS: '1'
+    steps:
+      - name: Fetch exact 2.0.9 reviewed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 --connect-timeout 20 --max-time 300 "https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/${GITHUB_SHA}" -o /tmp/source.tar.gz
+          tar -xzf /tmp/source.tar.gz --strip-components=1 -C "$GITHUB_WORKSPACE"
+          test -s project.godot
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Android SDK 36 and Godot 4.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          test -d "$sdk/platforms/android-36"
+          test -d "$sdk/build-tools/36.0.0"
+          sdkmanager --version
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          mkdir -p "$HOME/.local/bin"
+          ln -sf /tmp/godot/Godot_v4.8-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          t="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$t" "$HOME/.config/godot"
+          curl -fL --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -jo /tmp/templates.tpz 'templates/android_source.zip' 'templates/android_debug.apk' 'templates/android_release.apk' 'templates/version.txt' -d "$t"
+          test -s "$t/android_source.zip"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+          cp "$HOME/.config/godot/editor_settings-4.tres" "$HOME/.config/godot/editor_settings-4.8.tres"
+      - name: Configure direct APK only (full game, no Billing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re
+          p=pathlib.Path('project.godot')
+          s=p.read_text()
+          assert 'config/version="2.0.9"' in s
+          s=re.sub(r'^play_(?:billing/public_key|review/code_sha256)=.*\n','',s,flags=re.M)
+          p.write_text(s)
+          p=pathlib.Path('export_presets.cfg')
+          s=p.read_text().split('[preset.1]',1)[0]
+          assert 'custom_features=""' in s and 'version/code=41' in s and 'version/name="2.0.9"' in s
+          assert 'google_play' not in s and 'gradle_build/use_gradle_build=false' in s
+          p.write_text(s)
+          assert not pathlib.Path('addons/GodotGooglePlayBilling').exists()
+          PY
+          cat > tests/personal_206.gd <<'GDSCRIPT'
+          extends SceneTree
+          func _initialize():
+              call_deferred("_test")
+          func _test():
+              var access = root.get_node("PlayAccess")
+              assert(ProjectSettings.get_setting("application/config/version") == "2.0.9")
+              assert(not access.is_play_distribution() and not access.has_review_access_option())
+              for chapter in range(1,12):
+                  assert(access.can_access_chapter(chapter))
+              assert(not access.can_access_chapter(0) and not access.can_access_chapter(12))
+              assert(access._client == null and access._receipt.is_empty())
+              assert(not access.authorize_review("unused"))
+              assert(str(ProjectSettings.get_setting("application/play_billing/public_key", "")).is_empty())
+              assert(str(ProjectSettings.get_setting("application/play_review/code_sha256", "")).is_empty())
+              var menu = load("res://scenes/menu.tscn").instantiate()
+              root.add_child(menu)
+              assert(menu.get_node_or_null("ReviewAccess") == null)
+              print("PERSONAL 2.0.9 / ELEVEN CHAPTERS / NO BILLING / NO REVIEW ACCESS PASS")
+              quit()
+          GDSCRIPT
+      - name: Build reviewed offline translation catalogue, fonts and voices
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets/i18n
+          if [ ! -s assets/i18n/catalog.json ]; then
+            run=53191915465
+            for i in $(seq 1 100); do
+              status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .status)"
+              if [ "$status" = completed ]; then break; fi
+              sleep 10
+            done
+            test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion)" = success
+            artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" --jq '.artifacts[0].id')"
+            test -n "$artifact"
+            curl -fsSL --retry 3 -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" -o /tmp/i18n-download
+            python3 - <<'PY'
+          import zipfile,pathlib
+          p=pathlib.Path('/tmp/i18n-download')
+          if zipfile.is_zipfile(p):
+              with zipfile.ZipFile(p) as z:
+                  matches=[x for x in z.namelist() if x.endswith('catalog.json')]
+                  assert len(matches)==1
+                  data=z.read(matches[0])
+          else:data=p.read_bytes()
+          pathlib.Path('assets/i18n/catalog.json').write_bytes(data)
+          PY
+          fi
+          python3 - <<'PY'
+          import json,pathlib
+          c=json.loads(pathlib.Path('assets/i18n/catalog.json').read_text())
+          assert c['source']==json.loads(pathlib.Path('tools/i18n_source.json').read_text())
+          assert set(c['translations'])==set('en es ja zh ko pt de ar'.split())
+          assert all(set(v)==set(c['source']) for v in c['translations'].values())
+          print('COMPLETE CATALOGUE VERIFIED',len(c['source']))
+          PY
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk python3-fonttools espeak-ng ffmpeg
+          /usr/bin/python3 tools/build_i18n_fonts.py
+          /usr/bin/python3 tools/build_i18n_dialogue.py
+          /usr/bin/python3 tools/build_bonus_voices.py
+          /usr/bin/python3 tools/build_chatter_209.py
+      - name: Prepare identical game assets and test direct mode
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! /usr/bin/python3 -c "from PIL import Image" || ! command -v g++ >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends python3-pil g++
+          fi
+          /usr/bin/python3 tools/prepare_assets.py
+          /usr/bin/python3 tools/prepare_ch8_assets.py
+          echo '27e41c20d07b3170bd024237d9d8fe66a34c0e41000699d97edd5efdc94ba9af  assets/ch9/CHK-Traineau-Noel-v1.0.glb' | sha256sum --check
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/import.log
+          if grep -q 'SCRIPT ERROR' /tmp/import.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/personal_206.gd 2>&1 | tee /tmp/personal.log
+          grep -q 'PERSONAL 2.0.9 / ELEVEN CHAPTERS / NO BILLING / NO REVIEW ACCESS PASS' /tmp/personal.log
+          if grep -q 'SCRIPT ERROR' /tmp/personal.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 60 godot --headless --path . --script res://tests/save_migration.gd 2>&1 | tee /tmp/migration.log
+          grep -q 'SCHEMA 2 TO 3 / PREVIOUS BOSSES AND RESCUES / CURRENT QUEST / NO DUPLICATE XP PASS' /tmp/migration.log
+          if grep -q 'SCRIPT ERROR' /tmp/migration.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/localization_205.gd 2>&1 | tee /tmp/l10n.log
+          grep -q 'ALL NINE LOCALES / CATALOG / MENU / PREFERENCES / FONT PASS' /tmp/l10n.log
+          if grep -q 'SCRIPT ERROR' /tmp/l10n.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/language_selector_205.gd 2>&1 | tee /tmp/selector.log
+          grep -q 'ACTUAL LANGUAGE BUTTON CALLBACK / RELOAD / PERSISTENCE PASS' /tmp/selector.log
+          grep -q 'ARABIC BUTTON CALLBACK PASS' /tmp/selector.log
+          if grep -q 'ERROR:' /tmp/selector.log; then exit 1; fi
+          CHK_SKIP_FILMS=0 XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --audio-driver Dummy --path . --script res://tests/cinematic_205.gd 2>&1 | tee /tmp/cinema.log
+          grep -q 'CHAPTER 8 PORTAL / LOCALIZED OUTRO / SINGLE TRANSITION / CHAPTER 9 LOCALIZED INTRO PASS' /tmp/cinema.log
+          if grep -q 'SCRIPT ERROR' /tmp/cinema.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --path . --script res://tests/modular_npcs_206.gd 2>&1 | tee /tmp/modular.log
+          grep -q '20 MODULAR PNJ / SKELETON / FIVE ANIMATIONS / ISOLATED CLOTHING MATERIALS PASS' /tmp/modular.log
+          if grep -q 'SCRIPT ERROR' /tmp/modular.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 60 godot --headless --path . --script res://tests/updater_206.gd 2>&1 | tee /tmp/update.log
+          grep -q 'UPDATE 2.0.5 TO 2.0.6 / SIGNED PERSONAL ASSET SELECTION / VERSION ORDER / UNTRUSTED URL REJECTION PASS' /tmp/update.log
+          if grep -q 'SCRIPT ERROR' /tmp/update.log; then exit 1; fi
+          CHK_AUDIO_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/audio_207.gd 2>&1 | tee /tmp/audio207.log
+          grep -q 'TEN CHAPTER MUSIC / TEN AMBIENCES / CINEMA DUCK / WEATHER / SPATIAL FAUNA / MIX SETTINGS PASS' /tmp/audio207.log
+          if grep -q 'SCRIPT ERROR' /tmp/audio207.log; then exit 1; fi
+          CHK_SKIP_FILMS=1 CHK_AUDIO_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/bonus_208.gd 2>&1 | tee /tmp/bonus.log
+          grep -q 'BONUS 208 PASS' /tmp/bonus.log
+          if grep -q 'SCRIPT ERROR' /tmp/bonus.log; then exit 1; fi
+          CHK_SKIP_FILMS=1 CHK_AUDIO_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/immersion_209.gd 2>&1 | tee /tmp/immersion.log
+          grep -q 'IMMERSION 209 PASS' /tmp/immersion.log
+          if grep -q 'SCRIPT ERROR' /tmp/immersion.log; then exit 1; fi
+          CHK_SKIP_FILMS=1 XDG_DATA_HOME="$(mktemp -d)" timeout 150 godot --headless --audio-driver Dummy --path . --script res://tests/immersion_main_209.gd 2>&1 | tee /tmp/immersion-main.log
+          grep -q 'MAIN 209 PASS' /tmp/immersion-main.log
+          if grep -q 'SCRIPT ERROR' /tmp/immersion-main.log; then exit 1; fi
+      - name: Export direct APK and preserve the original update bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-release "Android" build/creatures-unsigned.apk
+          test -s build/creatures-unsigned.apk
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          mkdir -p /tmp/creatures-bridge/classes /tmp/creatures-bridge/dex
+          javac -source 8 -target 8 -encoding UTF-8 -classpath "$sdk/platforms/android-36/android.jar" -d /tmp/creatures-bridge/classes android_bridge/UpdateBridge.java
+          jar cf /tmp/creatures-bridge/bridge.jar -C /tmp/creatures-bridge/classes .
+          "$sdk/build-tools/36.0.0/d8" --min-api 24 --lib "$sdk/platforms/android-36/android.jar" --output /tmp/creatures-bridge/dex /tmp/creatures-bridge/bridge.jar
+          test -s /tmp/creatures-bridge/dex/classes.dex
+          n=2
+          while unzip -Z1 build/creatures-unsigned.apk | grep -Fxq "classes$n.dex"; do n=$((n+1)); done
+          cp /tmp/creatures-bridge/dex/classes.dex "/tmp/creatures-bridge/dex/classes$n.dex"
+          jar uf build/creatures-unsigned.apk -C /tmp/creatures-bridge/dex "classes$n.dex"
+          unzip -p build/creatures-unsigned.apk "classes$n.dex" | cmp - "/tmp/creatures-bridge/dex/classes$n.dex"
+          unzip -tq build/creatures-unsigned.apk
+      - name: Sign with permanent direct APK key and validate identity
+        shell: bash
+        env:
+          SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_BUNDLE"
+          umask 077
+          secure="$(mktemp -d)"
+          trap 'rm -rf "$secure"' EXIT
+          printf '%s' "$SIGNING_BUNDLE" | base64 -d > "$secure/signature.zip"
+          unzip -q "$secure/signature.zip" -d "$secure"
+          export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
+          echo "::add-mask::$SIGNING_PASSWORD"
+          tools="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools/36.0.0"
+          apk="build/Le-Monde-des-Creatures-Fantastiques-2.0.9-Personnel-arm64.apk"
+          "$tools/zipalign" -P 16 -f 4 build/creatures-unsigned.apk "$secure/aligned.apk"
+          # zipalign may retain inconsistent UTF-8 filename flags in local and
+          # central records for Godot resource paths containing accents.
+          # Normalize those metadata flags BEFORE signing, never APK contents
+          # or a signed archive. File sizes/offsets remain unchanged.
+          python3 - "$secure/aligned.apk" <<'ZIP_UTF8'
+          import sys,struct,zipfile
+          path=sys.argv[1]
+          with zipfile.ZipFile(path) as z:
+              start=z.start_dir
+              count=len(z.infolist())
+          changed=0
+          with open(path,'r+b') as f:
+              cursor=start
+              for _ in range(count):
+                  f.seek(cursor)
+                  central=f.read(46)
+                  assert central[:4]==b'PK\x01\x02'
+                  flags=struct.unpack_from('<H',central,8)[0]
+                  name_len,extra_len,comment_len=struct.unpack_from('<HHH',central,28)
+                  local_offset=struct.unpack_from('<I',central,42)[0]
+                  name=f.read(name_len)
+                  f.seek(local_offset)
+                  local=f.read(30)
+                  assert local[:4]==b'PK\x03\x04'
+                  local_flags=struct.unpack_from('<H',local,6)[0]
+                  local_name_len=struct.unpack_from('<H',local,26)[0]
+                  local_name=f.read(local_name_len)
+                  assert name==local_name, (name,local_name)
+                  if any(b>=128 for b in name):
+                      name.decode('utf-8',errors='strict')
+                      if (flags & 2048)==0 or (local_flags & 2048)==0:
+                          f.seek(cursor+8)
+                          f.write(struct.pack('<H',flags|2048))
+                          f.seek(local_offset+6)
+                          f.write(struct.pack('<H',local_flags|2048))
+                          changed+=1
+                  cursor+=46+name_len+extra_len+comment_len
+          print('UTF8 HEADER NORMALIZATION:',changed)
+          with zipfile.ZipFile(path) as z:
+              assert z.testzip() is None
+          ZIP_UTF8
+          unzip -tq "$secure/aligned.apk"
+          "$tools/apksigner" sign --ks "$secure/creatures-release.p12" --ks-key-alias creatures-release --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" "$secure/aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/signature.log
+          grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539' /tmp/signature.log
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > /tmp/badging.txt
+          grep "package: name='org.godotengine.creatures' versionCode='41' versionName='2.0.9'" /tmp/badging.txt
+          "$tools/aapt" dump permissions "$apk" > /tmp/permissions.txt
+          grep 'android.permission.REQUEST_INSTALL_PACKAGES' /tmp/permissions.txt
+          grep 'android.permission.INTERNET' /tmp/permissions.txt
+          if grep -q 'com.android.vending.BILLING' /tmp/permissions.txt; then echo 'Unexpected billing permission'; exit 1; fi
+          # apksigner may clear the language-encoding bit in some central
+          # records while retaining exact UTF-8 filename bytes. Info-ZIP
+          # then misinterprets those names as CP437; its pre-sign check passed.
+          # Validate the actual SIGNED archive (never patch it after signing)
+          # with explicit UTF-8 decoding, raw local/central filename equality,
+          # CRC checks on every entry, and the Android aapt resource listing.
+          "$tools/aapt" list "$apk" > /tmp/apk-entry-list.txt
+          python3 - "$secure/aligned.apk" "$apk" /tmp/apk-entry-list.txt <<'ZIP_VERIFY'
+          import sys,struct,zipfile,hashlib,re
+          def read_records(path):
+              records={}
+              with zipfile.ZipFile(path,metadata_encoding='utf-8') as z, open(path,'rb') as f:
+                  cursor=z.start_dir
+                  for info in z.infolist():
+                      f.seek(cursor)
+                      c=f.read(46)
+                      assert c[:4]==b'PK\x01\x02'
+                      n,e,m=struct.unpack_from('<HHH',c,28)
+                      name=f.read(n)
+                      assert name.decode('utf-8')==info.filename
+                      f.seek(info.header_offset)
+                      local=f.read(30)
+                      assert local[:4]==b'PK\x03\x04'
+                      local_name=f.read(struct.unpack_from('<H',local,26)[0])
+                      assert local_name==name, ('raw local/central mismatch',name,local_name)
+                      assert name not in records, ('duplicate ZIP entry',name)
+                      digest=hashlib.sha256()
+                      with z.open(info) as entry:
+                          for chunk in iter(lambda:entry.read(1024*1024),b''):
+                              digest.update(chunk)
+                      records[name]=(info.CRC,info.file_size,digest.hexdigest())
+                      cursor+=46+n+e+m
+                  # Reading every member to EOF validates its CRC in zipfile.
+              return records
+          pre=read_records(sys.argv[1])
+          signed=read_records(sys.argv[2])
+          def signing_metadata(name):
+              n=name.upper()
+              return n==b'STAMP-CERT-SHA256' or n==b'META-INF/MANIFEST.MF' or bool(re.fullmatch(rb'META-INF/[^/]+\.(SF|RSA|DSA|EC)',n)) or n.startswith(b'META-INF/SIG-')
+          game_pre={n:v for n,v in pre.items() if not signing_metadata(n)}
+          game_signed={n:v for n,v in signed.items() if not signing_metadata(n)}
+          missing=set(game_pre)-set(game_signed)
+          added=set(game_signed)-set(game_pre)
+          changed={n for n in game_pre.keys() & game_signed.keys() if game_pre[n]!=game_signed[n]}
+          print('SIGNING METADATA removed:',sorted(set(pre)-set(signed))[:20], 'added:',sorted(set(signed)-set(pre))[:20])
+          assert not (missing or added or changed), ('APK PAYLOAD DIFFERENCE',sorted(missing)[:20],sorted(added)[:20],sorted(changed)[:20])
+          with open(sys.argv[3],'rb') as f:
+              aapt_names=set(f.read().splitlines())
+          accented={n for n in signed if any(b>=128 for b in n)}
+          assert accented <= aapt_names, ('AAPT cannot read UTF-8 asset path',accented-aapt_names)
+          print('SIGNED ZIP / UTF8 RAW PATHS / ALL ENTRY CRC / AAPT PASS:',len(signed),'entries,',len(accented),'non-ASCII paths')
+          ZIP_VERIFY
+          python3 - "$apk" <<'PY'
+          import sys,zipfile,struct
+          with zipfile.ZipFile(sys.argv[1],metadata_encoding='utf-8') as z:
+              libs=[n for n in z.namelist() if n.startswith('lib/arm64-v8a/') and n.endswith('.so')]
+              assert libs, 'ARM64 missing'
+              assert not any(n.startswith(('lib/armeabi-v7a/','lib/x86/','lib/x86_64/')) for n in z.namelist())
+              for n in libs:
+                  data=z.read(n)
+                  assert data[:6]==b'\x7fELF\x02\x01', n
+                  phoff=struct.unpack_from('<Q',data,32)[0]
+                  phentsize,phnum=struct.unpack_from('<HH',data,54)
+                  load=[struct.unpack_from('<Q',data,phoff+i*phentsize+48)[0] for i in range(phnum) if struct.unpack_from('<I',data,phoff+i*phentsize)[0]==1]
+                  assert load and min(load)>=16384, (n,load)
+              assert any(n.startswith('classes') and n.endswith('.dex') for n in z.namelist())
+          print('SIGNATURE / VERSION 41 / ARM64 / 16K / NO BILLING / UPDATE BRIDGE PASS')
+          PY
+          sha256sum "$apk" > "$apk.sha256"
+          stat -c 'APK_SIZE=%s' "$apk"
+      - name: Keep raw signed personal APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/Le-Monde-des-Creatures-Fantastiques-2.0.9-Personnel-arm64.apk
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+      - name: Keep APK checksum
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/Le-Monde-des-Creatures-Fantastiques-2.0.9-Personnel-arm64.apk.sha256
+          archive: false
+          retention-days: 1
+          if-no-files-found: error
+
+
+      - name: Publish verified personal APK in a real GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v2.0.9
+          apk=build/Le-Monde-des-Creatures-Fantastiques-2.0.9-Personnel-arm64.apk
+          test -s "$apk" && test -s "$apk.sha256"
+          # Never publish an unverified archive or overwrite a previous signed version.
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; increment version before building another release."
+            exit 1
+          fi
+          gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --draft --title "Le Monde des Créatures Fantastiques v2.0.9" --notes "APK Android complet personnel, signé avec la clé d'origine. Sauvegarder et quitter avec reprise précise, 48 bruitages de pas, animaux, combat et collecte, répliques contextuelles des PNJ en neuf langues. Onze chapitres et audio existants conservés. Google Play utilise un AAB séparé."
+          gh release edit "$tag" --draft=false --latest
+          for i in $(seq 1 12); do
+            if gh api "repos/$GITHUB_REPOSITORY/releases/latest" > /tmp/latest.json && python3 - "$apk" <<'PY'
+          import json,os,sys,hashlib
+          p=sys.argv[1];r=json.load(open('/tmp/latest.json'))
+          assert r['tag_name']=='v2.0.9' and not r['draft'] and not r['prerelease']
+          a=next(x for x in r['assets'] if x['name']==os.path.basename(p));assert a['size']==os.path.getsize(p)
+          h=hashlib.sha256()
+          with open(p,'rb') as f:
+              for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
+          if a.get('digest'): assert a['digest']=='sha256:'+h.hexdigest()
+          print('LATEST RELEASE / APK ASSET / SIZE / SHA256 PASS',a['browser_download_url'])
+          PY
+            then exit 0; fi
+            sleep 10
+          done
+          exit 1
+

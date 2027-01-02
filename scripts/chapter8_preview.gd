@@ -1,4 +1,5 @@
 extends Node3D
+const Checkpoint=preload("res://scripts/session_checkpoint.gd")
 ## Campaign episode. Save names stay compatible with version 1.6.8.
 const CHAPTER=8
 const Archive=preload("res://scripts/cinema_archive.gd")
@@ -109,6 +110,7 @@ func _ready() -> void:
         var off:=player.position-portal.position
         if absf(off.x)<3.6 and absf(off.z)<3.2:
             player.position=portal.position+Vector3(0,.15,3.8)
+    if replay.is_empty() and origin==0:_restore_manual_checkpoint()
     Quality.attach_life(world,player,CHAPTER)
     AudioDirector.enter_chapter(self,CHAPTER,player)
     prev_z=player.position.z
@@ -480,14 +482,14 @@ func _make_ui() -> void:
     message_label.add_theme_font_size_override("font_size",17)
     column.add_child(message_label)
     var back:=Button.new()
-    back.text=L10n.display("Accueil")
+    back.text=preload("res://scripts/immersion_words.gd").label(L10n.language,2)
     back.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
     back.offset_left=-130
     back.offset_right=-16
     back.offset_top=14
     back.offset_bottom=64
     hud.add_child(back)
-    back.pressed.connect(_leave)
+    back.pressed.connect(func():Updater.show_settings(self))
     primary_compass=Waypoint.new()
     primary_compass.heading="QUÊTE PRINCIPALE"
     hud.add_child(primary_compass)
@@ -590,6 +592,7 @@ func interact() -> void:
         var id:String=n.get_meta("candy")
         if quest.collect(id):
             player.play_interaction("pickup",n.global_position)
+            AudioDirector.effect(n,"pickup")
             n.hide()
             _say(str(n.get_meta("title"))+" récupéré !")
         elif quest.state=="available":_say("Parle d’abord au pâtissier.")
@@ -604,7 +607,7 @@ func attack() -> void:
     attack_timer=.65
     if boss.in_range(player.global_position):
         player.play_attack(boss.global_position)
-        boss.receive_hit(hero_damage())
+        if boss.receive_hit(hero_damage()):AudioDirector.effect(boss,"hit")
         _refresh_quest()
         return
     var g:=_near_guard()
@@ -612,6 +615,7 @@ func attack() -> void:
         player.play_attack(player.global_position+player.camera_basis()*Vector3.FORWARD*2.0)
         return
     player.play_attack(g.body.global_position)
+    AudioDirector.effect(g.body,"hit")
     g.hp=int(g.hp)-hero_damage()
     if int(g.hp)<=0:
         defeated.append(str(g.id))
@@ -661,7 +665,7 @@ func _process(delta:float) -> void:
     save_timer+=delta
     if save_timer>12.0:save_timer=0;_save_quest()
 
-func _save_quest() -> bool:
+func _save_quest(exact:bool=false) -> bool:
     if not replay.is_empty():return true
     var cfg:=ConfigFile.new()
     cfg.set_value("quest","data",quest.save_data())
@@ -673,7 +677,8 @@ func _save_quest() -> bool:
     cfg.set_value("chapter","outro_seen",outro_seen)
     cfg.set_value("campaign","active",campaign_active)
     if is_instance_valid(player):cfg.set_value("john","position",player.position)
-    if cfg.save(SAVE)!=OK:
+    if exact:Checkpoint.capture(cfg,player,CHAPTER,{"life":life,"boss_hp":boss.hp})
+    if (Checkpoint.atomic_save(cfg,SAVE) if exact else cfg.save(SAVE))!=OK:
         _say("Sauvegarde impossible. Vérifie l’espace libre et réessaie.")
         return false
     _sync_progress()
@@ -694,8 +699,7 @@ func _load_quest() -> void:
 
 func _leave() -> void:
     if leaving or film.active or departure_active:return
-    _save_quest()
-    get_tree().change_scene_to_file("res://scenes/menu.tscn")
+    if save_and_quit():get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func _make_boss():
     boss=Boss.new()
@@ -768,6 +772,7 @@ func _travel(destination:int):
 func _damage_player():
     if hurt_cooldown>0 or chapter_complete:return
     hurt_cooldown=.85
+    AudioDirector.effect(player,"hit")
     life=maxi(0,life-1)
     if life==0:
         life=max_health()
@@ -877,6 +882,8 @@ func _make_residents():
     for i in range(points.size()):
         var body:=CharacterBody3D.new()
         body.name="Habitant_%d"%i
+        body.add_to_group("ambient_people")
+        body.set_meta("ambient_kind","human")
         world.add_child(body)
         body.position=points[i]
         var col:=CollisionShape3D.new()
@@ -907,3 +914,18 @@ func _tick_residents(delta:float):
         if dir.length_squared()>.01:body.rotation.y=lerp_angle(body.rotation.y,atan2(dir.x,dir.z),minf(1,delta*4))
         Models.play_preferred(Models.animation_player(r.model),["walk","idle"] if dir.length_squared()>.01 else ["idle","look_around"])
 
+
+
+func can_save_and_quit()->bool:
+    return replay.is_empty() and not leaving and not film.active and not departure_active and completion_layer==null and is_instance_valid(player)
+
+func save_and_quit()->bool:
+    if not can_save_and_quit():return false
+    campaign_active=true
+    return _save_quest(true)
+
+func _restore_manual_checkpoint()->void:
+    var data:=Checkpoint.restore(SAVE,CHAPTER,player)
+    if data.is_empty():return
+    life=clampi(int(data.get("life",max_health())),1,max_health())
+    if not boss_defeated and is_instance_valid(boss):boss.hp=clampi(int(data.get("boss_hp",boss.hp)),1,Boss.MAX_HP)

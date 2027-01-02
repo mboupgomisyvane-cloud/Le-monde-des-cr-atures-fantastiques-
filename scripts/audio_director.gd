@@ -1,4 +1,6 @@
 extends Node
+const Immersion=preload("res://scripts/immersion_209.gd")
+var foley:=Immersion.new()
 ## Centralised music, ambience, cinematics and spatial wildlife.
 ## No audio is downloaded at runtime; settings are independent of game saves.
 const ROOT := "res://assets/audio207/"
@@ -47,6 +49,7 @@ var playback_enabled := true
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     rng.randomize()
+    add_child(foley)
     playback_enabled = DisplayServer.get_name() != "headless" or OS.get_environment("CHK_AUDIO_TEST")=="1"
     var cfg := ConfigFile.new()
     if cfg.load(PREFS) == OK:
@@ -112,6 +115,7 @@ func _music_track(name: String) -> void:
 
 func enter_chapter(owner: Node3D, number: int, player: Node3D) -> void:
     if number < 1 or number > 11: return
+    foley.reset()
     world = owner
     hero = player
     chapter = number
@@ -129,6 +133,7 @@ func enter_chapter(owner: Node3D, number: int, player: Node3D) -> void:
     fauna_clock = 5.0
 
 func enter_menu() -> void:
+    foley.reset()
     chapter = 0
     world = null
     hero = null
@@ -140,6 +145,7 @@ func enter_menu() -> void:
     _music_track("chapter_01")
 
 func begin_cinema(owner: Node, speech: AudioStreamPlayer) -> void:
+    foley.silence()
     cinema_owner = owner
     cinema = true
     voice = speech
@@ -175,26 +181,29 @@ func _process(dt: float) -> void:
         cinema = false
         voice = null
         _music_track("chapter_%02d"%maxi(1,chapter))
-    var speaking := _voice_playing()
+    var speaking := _voice_playing() or foley.speaking()
     var fx := AudioServer.get_bus_index(&"SoundFX")
     if fx >= 0:
         var fx_target := linear_to_db(maxf(levels[3],0.001)) - (15.0 if cinema else 0.0)
         AudioServer.set_bus_volume_db(fx,move_toward(AudioServer.get_bus_volume_db(fx),fx_target,dt*80.0))
     var music_db := -15.0 if chapter == 0 else -11.0
     if cinema: music_db = -23.0 if not speaking else -29.0
+    elif foley.speaking():music_db=-19.0
     for i in range(music.size()):
         _level(music[i],music_db if i==music_index else -80.,dt,80. if speaking else 30.)
-    var valid_world := chapter > 0 and is_instance_valid(world) and is_instance_valid(hero)
+    var valid_world := chapter > 0 and is_instance_valid(world) and world.is_inside_tree() and is_instance_valid(hero) and hero.is_inside_tree()
     if is_instance_valid(environment):
         _level(environment,-19. if valid_world and not cinema else (-40. if valid_world else -80.),dt,50.)
     if is_instance_valid(weather):
         _level(weather,-15. if valid_world and not cinema and weather_name!="" else (-43. if cinema and weather_name!="" else -80.),dt,55.)
     if not valid_world or cinema or get_tree().paused:
+        foley.silence()
         if is_instance_valid(weather_particles): weather_particles.emitting = false
         return
     if is_instance_valid(weather_particles):
         weather_particles.global_position = hero.global_position + Vector3(0,7.5,0)
         weather_particles.emitting = weather_name in ["rain","storm","snow"]
+    foley.tick(dt,world,hero,chapter)
     _weather_tick(dt)
     fauna_clock -= dt
     if fauna_clock <= 0.:
@@ -352,7 +361,11 @@ func show_settings(parent: Node) -> void:
         if is_instance_valid(settings_overlay): settings_overlay.queue_free()
         settings_overlay = null)
 
+func effect(anchor:Node3D,kind:String)->void:
+    if playback_enabled and not cinema and chapter>0 and is_instance_valid(hero):foley.play_fx(anchor,kind,hero)
+
 func stop_all() -> void:
+    if is_instance_valid(foley):foley.reset()
     _clear_animals()
     for p in music:
         if is_instance_valid(p):
@@ -367,3 +380,4 @@ func stop_all() -> void:
 
 func _exit_tree() -> void:
     stop_all()
+
