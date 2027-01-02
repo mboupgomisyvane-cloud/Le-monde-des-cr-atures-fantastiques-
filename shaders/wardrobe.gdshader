@@ -103,6 +103,24 @@ void fragment(){
         float laces=front*band(mod(y,.025)-.0125,.002)*band(x-.15,.035);
         base=mix(base,accent_color.rgb*.56,laces*.44);
     }
+    if(style==10){
+        vec3 denim=pants_color.rgb;
+        vec3 red=outer_color.rgb;
+        float vertical=step(.49,fract(p.x*18.0));
+        float horizontal=step(.49,fract(p.y*18.0));
+        vec3 plaid=mix(red,inner_color.rgb,(vertical+horizontal)*.34);
+        plaid*=.9+.10*band(mod(p.y,.056)-.028,.002);
+        if(region==0){
+            float bib=front*rect(vec2(p.x,p.y),vec2(0.,1.16),vec2(.132,.157));
+            float straps=front*band(x-.095,.029)*step(1.22,y);
+            base=mix(plaid,denim,clamp(bib+straps,0.,1.));
+            base=mix(base,accent_color.rgb,front*rect(vec2(x,y),vec2(.095,1.30),vec2(.010,.012)));
+            base=mix(base,denim*.64,front*rect(vec2(p.x,y),vec2(0.,1.15),vec2(.067,.041))*.55);
+        }else if(region==1||region==5){base=plaid;}
+        else if(region==2||region==3){base=denim;}
+        else{base=boot_color.rgb;}
+        rough=.9; metal=0.;
+    }
     // The provided front reference is projected onto the rest-pose garment only.
     // Back and sides use the original fabric and physically based procedural finish.
     if(style<8){

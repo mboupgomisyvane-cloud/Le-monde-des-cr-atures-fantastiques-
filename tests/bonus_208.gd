@@ -1,0 +1,62 @@
+extends SceneTree
+const Campaign=preload("res://scripts/late_campaign.gd")
+const Archive=preload("res://scripts/cinema_archive.gd")
+const Maze=preload("res://scripts/bonus_maze.gd")
+func _initialize()->void:call_deferred("_test")
+func _test()->void:
+    assert(not Campaign.bonus_unlocked())
+    var main:=ConfigFile.new()
+    main.set_value("chapter","index",7)
+    main.set_value("chapter","finished",true)
+    main.set_value("chapter","defeated",true)
+    main.set_value("chapter","xp",5000)
+    assert(main.save("user://chapter1.cfg")==OK)
+    var final:=ConfigFile.new()
+    final.set_value("chapter","completed",true)
+    final.set_value("boss","defeated",false)
+    assert(final.save("user://chapter10.cfg")==OK)
+    assert(not Campaign.bonus_unlocked())
+    final.set_value("boss","defeated",true)
+    assert(final.save("user://chapter10.cfg")==OK)
+    assert(Campaign.bonus_unlocked())
+    assert(Archive.read_catalogue().size()==10)
+    assert(change_scene_to_file("res://scenes/chapter_bonus.tscn")==OK)
+    await scene_changed
+    var c=current_scene
+    c.set_process(false)
+    c.player.set_physics_process(false)
+    assert(c.world.maze.route.size()>=70)
+    for y in range(Maze.H):
+        for x in range(Maze.W):
+            assert(not c.world.maze.path(Vector2i(x,y),Maze.EXIT).is_empty())
+    assert(c.world.wildlife.size()==10)
+    for a in c.world.wildlife:
+        assert(a.anim!=null and a.anim.has_animation("walk") and a.anim.has_animation("idle") and a.anim.has_animation("eat"))
+        assert(not a.node.find_children("*","Skeleton3D",true,false).is_empty())
+        assert(a.node.has_meta("ambient_sound"))
+    assert(c.stage==0 and not c.complete)
+    assert(Campaign.resume_path()=="res://scenes/chapter_bonus.tscn")
+    c.player.position=Vector3(10,.15,-36)
+    c._process(.01)
+    assert(c.stage==0)
+    c.player.position=Vector3(0,.15,-36)
+    c._process(.01)
+    assert(c.stage==1 and not c.complete)
+    c.player.position=c.FARM
+    c._process(.01)
+    assert(c.complete)
+    var snapshot:=ConfigFile.new()
+    assert(snapshot.load("user://chapter_bonus.cfg")==OK)
+    assert(snapshot.get_value("chapter","completed"))
+    assert(Archive.read_catalogue().size()==11)
+    assert(Archive.read_catalogue()[10].films.size()==2)
+    assert(main.load("user://chapter1.cfg")==OK and main.get_value("chapter","xp")==5000)
+    var audio:=root.get_node("AudioDirector")
+    for clip in ["chapter_11","farm","cow","duck","pig","hen","sheep","turkey","rabbit","donkey","rooster","goose"]:
+        assert(audio._stream(clip,false)!=null)
+    audio.enter_menu()
+    c.queue_free()
+    await process_frame
+    await process_frame
+    print("BONUS 208 PASS: 195 connected cells / 10 animated animals / gated unlock / saved completion / two archive films / audio")
+    quit()

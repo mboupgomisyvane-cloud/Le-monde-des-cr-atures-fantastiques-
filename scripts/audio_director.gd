@@ -4,7 +4,7 @@ extends Node
 const ROOT := "res://assets/audio207/"
 const PREFS := "user://audio_mix.cfg"
 const BUSES := [&"Music", &"Ambience", &"Voice", &"SoundFX"]
-const AMBIENCES := ["forest","river","night","city","desert","mountain","station","candy","workshop","crystal"]
+const AMBIENCES := ["forest","river","night","city","desert","mountain","station","candy","workshop","crystal","farm"]
 const ANIMALS := {
     "oiseau":"bird","bird":"bird","colibri":"bird","canard":"duck","duck":"duck",
     "crapaud":"frog","grenouille":"frog","frog":"frog","cheval":"horse","horse":"horse",
@@ -111,7 +111,7 @@ func _music_track(name: String) -> void:
     p.play()
 
 func enter_chapter(owner: Node3D, number: int, player: Node3D) -> void:
-    if number < 1 or number > 10: return
+    if number < 1 or number > 11: return
     world = owner
     hero = player
     chapter = number
@@ -204,7 +204,7 @@ func _process(dt: float) -> void:
 func _weather_tick(dt: float) -> void:
     if not playback_enabled: return
     # No rain in interior levels. Ambient desert and mountain winds remain local.
-    if chapter not in [1,2,3,4,6]: return
+    if chapter not in [1,2,3,4,6,11]: return
     weather_timer -= dt
     if weather_timer > 0.0: return
     if weather_name == "":
@@ -253,6 +253,7 @@ func _set_weather(kind: String) -> void:
     weather_particles.emitting = true
 
 func _animal_name(node: Node3D) -> String:
+    if node.has_meta("ambient_sound"):return str(node.get_meta("ambient_sound"))
     var n := (str(node.name)+" "+str(node.get_meta("species",""))+" "+str(node.get_meta("source_glb",""))).to_lower()
     for key in ANIMALS:
         if n.contains(key): return ANIMALS[key]

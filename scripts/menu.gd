@@ -3,6 +3,7 @@ extends Control
 const GAME := "res://scenes/main.tscn"
 const Campaign=preload("res://scripts/late_campaign.gd")
 const Archive=preload("res://scripts/cinema_archive.gd")
+const BonusWords=preload("res://scripts/bonus_text.gd")
 const SAVE := "user://chapter1.cfg"
 var options: CanvasLayer
 
@@ -53,6 +54,18 @@ func _ready() -> void:
     cinema.add_theme_color_override("font_color",Color("#ffdd85"))
     cinema.pressed.connect(_cinema_gallery)
     add_child(cinema)
+    if Campaign.bonus_unlocked() and PlayAccess.can_access_chapter(11):
+        var bonus:=Button.new()
+        bonus.name="ChapterBonus"
+        bonus.text=BonusWords.get_text(L10n.language,10)
+        bonus.add_theme_font_override("font",L10n.font())
+        bonus.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+        bonus.offset_left=-290
+        bonus.offset_right=-24
+        bonus.offset_top=180
+        bonus.offset_bottom=238
+        bonus.pressed.connect(func():Campaign.open_bonus(self))
+        add_child(bonus)
     if get_tree().root.has_meta("reopen_cinema_gallery"):
         get_tree().root.remove_meta("reopen_cinema_gallery")
         _cinema_gallery.call_deferred()
@@ -363,7 +376,7 @@ func _cinema_gallery()->void:
         var row:=VBoxContainer.new()
         list.add_child(row)
         var label:=Label.new()
-        label.text=L10n.display("Chapitre %02d — %s%s"%[entry.chapter,entry.name,"" if entry.completed else "  •  Verrouillé"])
+        label.text=BonusWords.get_text(L10n.language,0) if entry.chapter==11 else L10n.display("Chapitre %02d — %s%s"%[entry.chapter,entry.name,"" if entry.completed else "  •  Verrouillé"])
         label.add_theme_font_size_override("font_size",22)
         label.add_theme_color_override("font_color",Color("#ffdf9a") if entry.completed else Color("#8fa2ba"))
         row.add_child(label)

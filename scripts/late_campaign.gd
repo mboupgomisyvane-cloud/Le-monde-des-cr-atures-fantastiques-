@@ -2,8 +2,8 @@ extends RefCounted
 ## Keep the chapter 1–7 save as the single XP ledger. Later levels keep their
 ## own world snapshot. Only the destination is marked active, including on return.
 const Legacy=preload("res://scripts/chapter8_access.gd")
-const SAVES={8:Legacy.CH8_SAVE,9:"user://chapter9.cfg",10:"user://chapter10.cfg"}
-const SCENES={7:"res://scenes/main.tscn",8:Legacy.CH8_SCENE,9:"res://scenes/chapter9.tscn",10:"res://scenes/chapter10.tscn"}
+const SAVES={8:Legacy.CH8_SAVE,9:"user://chapter9.cfg",10:"user://chapter10.cfg",11:"user://chapter_bonus.cfg"}
+const SCENES={7:"res://scenes/main.tscn",8:Legacy.CH8_SCENE,9:"res://scenes/chapter9.tscn",10:"res://scenes/chapter10.tscn",11:"res://scenes/chapter_bonus.tscn"}
 
 static func from_chapter(owner:Node)->int:
     var root:=owner.get_tree().root
@@ -15,7 +15,8 @@ static func from_chapter(owner:Node)->int:
 static func resume_path()->String:
     var cfg:=ConfigFile.new()
     if cfg.load(Legacy.CAMPAIGN_SAVE)!=OK or not Legacy.completed_chapter7(cfg):return ""
-    for index in [10,9,8]:
+    for index in [11,10,9,8]:
+        if index==11 and not bonus_unlocked():continue
         var save:=ConfigFile.new()
         if save.load(SAVES[index])==OK and bool(save.get_value("campaign","active",false)):
             return SCENES[index]
@@ -36,6 +37,7 @@ static func travel(owner:Node,to:int)->bool:
     if access!=null and not access.can_access_chapter(to):
         access.show_unlock(owner)
         return false
+    if to==11 and not bonus_unlocked():return false
     if not SCENES.has(to) or not ResourceLoader.exists(SCENES[to]):return false
     var tree:=owner.get_tree()
     var origin:int=SCENES.find_key(owner.scene_file_path) if SCENES.values().has(owner.scene_file_path) else 7
@@ -95,4 +97,23 @@ static func archive_late_saves()->bool:
             for saved in moved:DirAccess.rename_absolute(ProjectSettings.globalize_path(moved[saved]),ProjectSettings.globalize_path(saved))
             return false
         moved[path]=backup
+    return true
+
+# Bonus is gated by completion, never by merely entering the last chapter.
+static func bonus_unlocked()->bool:
+    var s:=ConfigFile.new()
+    if s.load(SAVES[10])!=OK:return false
+    return bool(s.get_value("chapter","completed",false)) and bool(s.get_value("boss","defeated",false))
+
+static func open_bonus(owner:Node)->bool:
+    if not bonus_unlocked():return false
+    var access:=owner.get_tree().root.get_node_or_null("PlayAccess")
+    if access!=null and not access.can_access_chapter(11):
+        access.show_unlock(owner)
+        return false
+    if not ResourceLoader.exists(SCENES[11]) or set_active(11,true)!=OK:return false
+    if owner.get_tree().change_scene_to_file(SCENES[11])!=OK:
+        set_active(11,false)
+        return false
+    for i in [8,9,10]:set_active(i,false)
     return true

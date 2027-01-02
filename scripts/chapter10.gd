@@ -3,6 +3,7 @@ extends Node3D
 const Archive=preload("res://scripts/cinema_archive.gd")
 var replay:Dictionary={}
 const Campaign=preload("res://scripts/late_campaign.gd")
+const BonusWords=preload("res://scripts/bonus_text.gd")
 const PortalScript=preload("res://scripts/portal.gd")
 const Waypoint=preload("res://scripts/waypoint.gd")
 const Models=preload("res://scripts/model_assets.gd")
@@ -111,7 +112,7 @@ func _ready():
     elif boss_defeated and not chapter_complete:
         _ending()
     elif chapter_complete:
-        _say("Monde libéré. Tu peux revoir la fin au portail d’aurore.")
+        _say(BonusWords.get_text(L10n.language,10))
 
 func _replay_film()->void:
     var event:String=replay.event
@@ -645,6 +646,9 @@ func _boss_won():
 
 func _ending():
     if not boss_defeated or film.active:return
+    if chapter_complete:
+        _go_bonus()
+        return
     film.play("outro",null,_epilogue)
 
 func _epilogue():
@@ -656,10 +660,18 @@ func _complete_chapter():
     player.velocity=Vector3.ZERO
     _save_quest()
     _refresh_quest()
-    _say("Fin de l’aventure • Le sanctuaire reste ouvert.")
+    _say(BonusWords.get_text(L10n.language,10))
+    _go_bonus.call_deferred()
+
+func _go_bonus()->void:
+    if leaving or not replay.is_empty() or not chapter_complete:return
+    leaving=true
+    if _save_quest()!=OK or not Campaign.travel(self,11):
+        leaving=false
+        _say(BonusWords.get_text(L10n.language,10))
 
 func _main_objective()->Node3D:
-    if chapter_complete:return null
+    if chapter_complete:return portal
     if boss_defeated:return portal
     if freed.size()==5:return boss
     var best:Node3D

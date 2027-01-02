@@ -40,9 +40,9 @@ func _test():
     assert(not u.authorize_review("wrong") and not u.can_access_chapter(10))
     assert(not u.authorize_review("1" + test_code.substr(1)) and not u.can_access_chapter(2))
     assert(u.authorize_review(test_code) and u.review_access_active())
-    for chapter in range(1,11):
+    for chapter in range(1,12):
         assert(u.can_access_chapter(chapter))
-    assert(not u.can_access_chapter(0) and not u.can_access_chapter(11))
+    assert(not u.can_access_chapter(0) and not u.can_access_chapter(12))
     assert(u._receipt.is_empty())
     var fresh = TestPlayAccess.new()
     root.add_child(fresh)
@@ -61,3 +61,4 @@ func _test():
     print("REVIEW CODE / INVALID / SESSION ONLY / BILLING ISOLATION / PASS")
     print("LOCK / SIGNED RECEIPT / TAMPER / RESTORE / REVOKE / DIALOG / DIRECT PASS")
     quit()
+

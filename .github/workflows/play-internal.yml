@@ -1,4 +1,4 @@
-name: Google Play AAB 2.0.7 (signed candidate)
+name: Google Play AAB 2.0.8 (signed candidate)
 on:
   push:
     branches: [play-publication]
@@ -10,6 +10,9 @@ on:
       - 'tests/**'
       - 'assets/ambiance/modular/**'
       - 'assets/audio207/**'
+      - 'assets/bonus/**'
+      - 'tools/bonus_text.json'
+      - 'tools/build_bonus_voices.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -89,9 +92,9 @@ jobs:
           import base64, pathlib, re, subprocess
           p=pathlib.Path('project.godot')
           s=p.read_text()
-          assert 'config/version="2.0.7"' in s
+          assert 'config/version="2.0.8"' in s
           preset=pathlib.Path('export_presets.cfg').read_text().split('[preset.1]',1)[1]
-          assert 'custom_features="google_play"' in preset and 'version/code=39' in preset and 'version/name="2.0.7"' in preset
+          assert 'custom_features="google_play"' in preset and 'version/code=40' in preset and 'version/name="2.0.8"' in preset
           assert 'gradle_build/use_gradle_build=true' in preset and 'gradle_build/export_format=1' in preset
           key=re.search(r'^play_billing/public_key="([A-Za-z0-9+/=]+)"$',s,re.M)
           assert key, 'Missing app-specific RSA licensing public key'
@@ -100,7 +103,7 @@ jobs:
           s+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n'
           p.write_text(s)
           PY
-      - name: Build identical 2.0.7 catalogue, fonts and offline voices
+      - name: Build identical 2.0.8 catalogue, fonts and offline voices
         shell: bash
         run: |
           set -euo pipefail
@@ -117,6 +120,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk python3-fonttools espeak-ng ffmpeg
           /usr/bin/python3 tools/build_i18n_fonts.py
           /usr/bin/python3 tools/build_i18n_dialogue.py
+          /usr/bin/python3 tools/build_bonus_voices.py
       - name: Prepare and test game
         shell: bash
         run: |
@@ -158,14 +162,17 @@ jobs:
           CHK_AUDIO_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --audio-driver Dummy --path . --script res://tests/audio_207.gd 2>&1 | tee /tmp/audio207.log
           grep -q 'TEN CHAPTER MUSIC / TEN AMBIENCES / CINEMA DUCK / WEATHER / SPATIAL FAUNA / MIX SETTINGS PASS' /tmp/audio207.log
           if grep -q 'SCRIPT ERROR' /tmp/audio207.log; then exit 1; fi
+          CHK_SKIP_FILMS=1 CHK_AUDIO_TEST=1 XDG_DATA_HOME="$(mktemp -d)" timeout 120 godot --headless --audio-driver Dummy --path . --script res://tests/bonus_208.gd 2>&1 | tee /tmp/bonus.log
+          grep -q 'BONUS 208 PASS' /tmp/bonus.log
+          if grep -q 'SCRIPT ERROR' /tmp/bonus.log; then exit 1; fi
       - name: Export internal AAB
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-2.0.7-unsigned.aab
-          test -s build/Creatures-Play-2.0.7-unsigned.aab
-          unzip -tq build/Creatures-Play-2.0.7-unsigned.aab
+          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-2.0.8-unsigned.aab
+          test -s build/Creatures-Play-2.0.8-unsigned.aab
+          unzip -tq build/Creatures-Play-2.0.8-unsigned.aab
       - name: Sign internal AAB and verify permanent key
         shell: bash
         env:
@@ -180,8 +187,8 @@ jobs:
           unzip -q "$secure/signature.zip" -d "$secure"
           export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
           echo "::add-mask::$SIGNING_PASSWORD"
-          aab="build/Creatures-Play-2.0.7-vc39.aab"
-          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-2.0.7-unsigned.aab creatures-release
+          aab="build/Creatures-Play-2.0.8-vc40.aab"
+          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-2.0.8-unsigned.aab creatures-release
           jarsigner -verify "$aab"
           keytool -printcert -jarfile "$aab" | tr -d ':' | grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539'
           sha256sum "$aab" > "$aab.sha256"
@@ -199,7 +206,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aab="build/Creatures-Play-2.0.7-vc39.aab"
+          aab="build/Creatures-Play-2.0.8-vc40.aab"
           curl -fL --retry 3 "https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar" -o /tmp/bundletool.jar
           java -jar /tmp/bundletool.jar validate --bundle="$aab"
           java -jar /tmp/bundletool.jar dump manifest --bundle="$aab" --module=base > /tmp/manifest.xml
@@ -208,8 +215,8 @@ jobs:
           manifest=ET.parse('/tmp/manifest.xml').getroot()
           android='{http://schemas.android.com/apk/res/android}'
           assert manifest.attrib['package']=='org.godotengine.creatures'
-          assert manifest.attrib[android+'versionCode']=='39'
-          assert manifest.attrib[android+'versionName']=='2.0.7'
+          assert manifest.attrib[android+'versionCode']=='40'
+          assert manifest.attrib[android+'versionName']=='2.0.8'
           assert manifest.find('uses-sdk').attrib[android+'targetSdkVersion']=='36'
           permissions={x.get(android+'name') for x in manifest.findall('uses-permission')}
           assert 'com.android.vending.BILLING' in permissions
@@ -244,12 +251,12 @@ jobs:
       - name: Keep raw signed AAB in CI only (no ZIP extraction)
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-2.0.7-vc39.aab
+          path: build/Creatures-Play-2.0.8-vc40.aab
           archive: false
           if-no-files-found: error
       - name: Keep separate SHA-256 receipt
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-2.0.7-vc39.aab.sha256
+          path: build/Creatures-Play-2.0.8-vc40.aab.sha256
           archive: false
           if-no-files-found: error

@@ -13,7 +13,8 @@ const PROFILES = [
     ["Veste de la gare","#2d4359","#a4a9aa","#25384a","#252d36","#8498aa",6],
     ["Blouson du royaume","#782d42","#e2d4c7","#302e36","#332c35","#d8b7a5",7],
     ["Tenue des aurores","#416977","#a9d6d5","#263e4d","#26333e","#9bdce0",8],
-    ["Tenue de l’ultime aventure","#272f49","#777e9b","#25293a","#26293a","#dbc385",9]
+    ["Tenue de l’ultime aventure","#272f49","#777e9b","#25293a","#26293a","#dbc385",9],
+    ["Tenue de fermier","#a73932","#342325","#345c81","#795039","#d3ae5e",10]
 ]
 
 static func apply(visual: Node3D, chapter: int) -> void:
@@ -60,6 +61,8 @@ static func apply(visual: Node3D, chapter: int) -> void:
         _scarf(rig,details,Color(p[5]))
     elif index==5:
         _armor(rig,details,Color(p[4]),Color(p[5]))
+    elif index==10:
+        _farm_hat(rig,details)
     visual.set_meta("wardrobe_chapter",index+1)
     visual.set_meta("wardrobe_name",p[0])
 
@@ -176,3 +179,28 @@ static func _armor(rig:Skeleton3D,details:Node3D,color:Color,trim:Color) -> void
         var sign_v:=1.0 if side=="L" else -1.0
         _shape(a,plate,Vector3(sign_v*.020,.016,0),_mat(trim,.45),Vector3(1.05,.65,.82))
         _shape(a,plate,Vector3(sign_v*.023,.025,.002),_mat(color.lightened(.34),.6),Vector3(.90,.59,.78))
+
+static func _farm_hat(rig:Skeleton3D,details:Node3D)->void:
+    var bone:="Head" if rig.find_bone("Head")>=0 else "head"
+    if rig.find_bone(bone)<0:return
+    var head:=_attachment(rig,details,bone)
+    var straw:=_mat(Color("#c8a05a"))
+    var band:=_mat(Color("#634b30"))
+    var brim:=CylinderMesh.new()
+    brim.top_radius=.205
+    brim.bottom_radius=.205
+    brim.height=.025
+    brim.radial_segments=40
+    _shape(head,brim,Vector3(0,.177,0),straw)
+    var crown:=CylinderMesh.new()
+    crown.top_radius=.099
+    crown.bottom_radius=.133
+    crown.height=.136
+    crown.radial_segments=36
+    _shape(head,crown,Vector3(0,.254,0),straw)
+    var trim:=CylinderMesh.new()
+    trim.top_radius=.133
+    trim.bottom_radius=.134
+    trim.height=.026
+    trim.radial_segments=36
+    _shape(head,trim,Vector3(0,.203,0),band)

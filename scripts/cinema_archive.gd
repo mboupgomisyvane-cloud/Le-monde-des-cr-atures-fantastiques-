@@ -4,7 +4,7 @@ extends RefCounted
 const REQUEST := &"cinema_replay"
 const MAIN := "user://chapter1.cfg"
 const PATHS := {8:"user://chapter8_preview.cfg",9:"user://chapter9.cfg",10:"user://chapter10.cfg"}
-const SCENES := {8:"res://scenes/chapter8_preview.tscn",9:"res://scenes/chapter9.tscn",10:"res://scenes/chapter10.tscn"}
+const SCENES := {8:"res://scenes/chapter8_preview.tscn",9:"res://scenes/chapter9.tscn",10:"res://scenes/chapter10.tscn",11:"res://scenes/chapter_bonus.tscn"}
 const NAMES := ["La forêt des murmures","La rivière éternelle","Les quatre lieux hantés","La cité magique","Le désert mystique","Le domaine des dieux","La gare gigantesque","Le royaume des bonbons","L’usine du Père Noël","Le sanctuaire de cristal"]
 const TITLES := [
     {"chat":"Chat doré","biche":"Biche électrique","renard":"Renard de feu","ours":"Ours de pierre","loup":"Loup de glace"},
@@ -71,15 +71,20 @@ static func read_catalogue()->Array[Dictionary]:
             if ch==2 and side:films.append({"event":"bonus_rescue","subject":"crabe","label":"Libération • Crabe"})
             if ch==10:films.append({"event":"finale","label":"Épilogue • Le chemin du retour"})
         result.append({"chapter":ch,"name":NAMES[ch-1],"completed":completed,"side_done":side,"rescued":ids,"films":films})
+    var bonus:=ConfigFile.new()
+    if result[9].completed and bonus.load("user://chapter_bonus.cfg")==OK and bool(bonus.get_value("chapter","completed",false)):
+        result.append({"chapter":11,"name":"Le retour à la ferme","completed":true,"side_done":false,"rescued":[],"films":[{"event":"intro","label":"Introduction"},{"event":"outro","label":"Fin du chapitre"}]})
     return result
 
 static func start(owner:Node,ch:int,event:String,subject:String="")->bool:
-    if ch<1 or ch>10 or active(owner):return false
+    if ch<1 or ch>11 or active(owner):return false
     var access:=owner.get_tree().root.get_node_or_null("PlayAccess")
     if access!=null and not access.can_access_chapter(ch):
         access.show_unlock(owner)
         return false
-    var entry:=read_catalogue()[ch-1]
+    var catalogue:=read_catalogue()
+    if ch>catalogue.size():return false
+    var entry:=catalogue[ch-1]
     if not entry.completed:return false
     for f in entry.films:
         if f.event!=event or String(f.get("subject",""))!=subject:continue

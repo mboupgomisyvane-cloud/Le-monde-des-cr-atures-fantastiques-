@@ -38,7 +38,7 @@ func _ready() -> void:
     call_deferred("_connect_billing")
 
 func can_access_chapter(chapter: int) -> bool:
-    return chapter >= 1 and chapter <= 10 and (chapter == 1 or not is_play_distribution() or _review_access or _is_valid(_receipt))
+    return chapter >= 1 and chapter <= 11 and (chapter == 1 or not is_play_distribution() or _review_access or _is_valid(_receipt))
 
 func review_access_active() -> bool:
     return is_play_distribution() and _review_access

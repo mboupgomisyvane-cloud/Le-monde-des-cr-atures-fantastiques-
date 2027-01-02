@@ -20,6 +20,7 @@ var camera_delta := Vector2.ZERO
 var attack_ready := false
 var interaction_caption := "ATTRAPER"
 var interaction_ready := false
+var peaceful := false
 var driving := false
 var riding := false
 
@@ -136,6 +137,7 @@ func on_touch(index: int, point: Vector2, pressed: bool, canceled: bool = false)
         _move_stick(point)
         return true
     for action in button_centers:
+        if peaceful and action in ["attack","interact"]:continue
         if driving and (action=="attack" or (action=="crouch" and not riding)): continue
         if point.distance_to(button_centers[action]) <= BUTTON_RADIUS + 10.0:
             fingers[index] = action
@@ -182,6 +184,7 @@ func _draw() -> void:
     draw_circle(knob, STICK_RADIUS, Color(0.58, 0.80, 0.96, 0.90) if joystick_finger >= 0 else Color(0.36, 0.56, 0.73, 0.88))
     draw_arc(knob, STICK_RADIUS, 0.0, TAU, 48, Color(0.93, 0.97, 1.0, 0.85), 2.5, true)
     for action in button_centers:
+        if peaceful and action in ["attack","interact"]:continue
         if driving and (action=="attack" or (action=="crouch" and not riding)): continue
         var center: Vector2 = button_centers[action]
         var tint: Color = PALETTE[action]
