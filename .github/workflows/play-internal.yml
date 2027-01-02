@@ -1,4 +1,4 @@
-name: Google Play AAB 2.0.5 (signed candidate)
+name: Google Play AAB 2.0.6 (signed candidate)
 on:
   push:
     branches: [play-publication]
@@ -8,6 +8,7 @@ on:
       - 'project.godot'
       - 'export_presets.cfg'
       - 'tests/**'
+      - 'assets/ambiance/modular/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -87,9 +88,9 @@ jobs:
           import base64, pathlib, re, subprocess
           p=pathlib.Path('project.godot')
           s=p.read_text()
-          assert 'config/version="2.0.5"' in s
+          assert 'config/version="2.0.6"' in s
           preset=pathlib.Path('export_presets.cfg').read_text().split('[preset.1]',1)[1]
-          assert 'custom_features="google_play"' in preset and 'version/code=37' in preset and 'version/name="2.0.5"' in preset
+          assert 'custom_features="google_play"' in preset and 'version/code=38' in preset and 'version/name="2.0.6"' in preset
           assert 'gradle_build/use_gradle_build=true' in preset and 'gradle_build/export_format=1' in preset
           key=re.search(r'^play_billing/public_key="([A-Za-z0-9+/=]+)"$',s,re.M)
           assert key, 'Missing app-specific RSA licensing public key'
@@ -98,7 +99,7 @@ jobs:
           s+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/GodotGooglePlayBilling/plugin.cfg")\n'
           p.write_text(s)
           PY
-      - name: Build identical 2.0.5 catalogue, fonts and offline voices
+      - name: Build identical 2.0.6 catalogue, fonts and offline voices
         shell: bash
         run: |
           set -euo pipefail
@@ -147,14 +148,20 @@ jobs:
           CHK_SKIP_FILMS=0 XDG_DATA_HOME="$(mktemp -d)" timeout 180 godot --headless --audio-driver Dummy --path . --script res://tests/cinematic_205.gd 2>&1 | tee /tmp/cinema.log
           grep -q 'CHAPTER 8 PORTAL / LOCALIZED OUTRO / SINGLE TRANSITION / CHAPTER 9 LOCALIZED INTRO PASS' /tmp/cinema.log
           if grep -q 'SCRIPT ERROR' /tmp/cinema.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 90 godot --headless --path . --script res://tests/modular_npcs_206.gd 2>&1 | tee /tmp/modular.log
+          grep -q '20 MODULAR PNJ / SKELETON / FIVE ANIMATIONS / ISOLATED CLOTHING MATERIALS PASS' /tmp/modular.log
+          if grep -q 'SCRIPT ERROR' /tmp/modular.log; then exit 1; fi
+          XDG_DATA_HOME="$(mktemp -d)" timeout 60 godot --headless --path . --script res://tests/updater_206.gd 2>&1 | tee /tmp/update.log
+          grep -q 'UPDATE 2.0.5 TO 2.0.6 / SIGNED PERSONAL ASSET SELECTION / VERSION ORDER / UNTRUSTED URL REJECTION PASS' /tmp/update.log
+          if grep -q 'SCRIPT ERROR' /tmp/update.log; then exit 1; fi
       - name: Export internal AAB
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-2.0.5-unsigned.aab
-          test -s build/Creatures-Play-2.0.5-unsigned.aab
-          unzip -tq build/Creatures-Play-2.0.5-unsigned.aab
+          godot --headless --path . --install-android-build-template --export-release "Google Play - internal candidate" build/Creatures-Play-2.0.6-unsigned.aab
+          test -s build/Creatures-Play-2.0.6-unsigned.aab
+          unzip -tq build/Creatures-Play-2.0.6-unsigned.aab
       - name: Sign internal AAB and verify permanent key
         shell: bash
         env:
@@ -169,8 +176,8 @@ jobs:
           unzip -q "$secure/signature.zip" -d "$secure"
           export SIGNING_PASSWORD="$(cat "$secure/password.txt")"
           echo "::add-mask::$SIGNING_PASSWORD"
-          aab="build/Creatures-Play-2.0.5-vc37.aab"
-          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-2.0.5-unsigned.aab creatures-release
+          aab="build/Creatures-Play-2.0.6-vc38.aab"
+          jarsigner -keystore "$secure/creatures-release.p12" -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD -signedjar "$aab" build/Creatures-Play-2.0.6-unsigned.aab creatures-release
           jarsigner -verify "$aab"
           keytool -printcert -jarfile "$aab" | tr -d ':' | grep -qi 'f06555a4d4b67832e03a6291e335e68e6c6c8e15c4ae22ce1bb5beb81b44f539'
           sha256sum "$aab" > "$aab.sha256"
@@ -188,7 +195,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aab="build/Creatures-Play-2.0.5-vc37.aab"
+          aab="build/Creatures-Play-2.0.6-vc38.aab"
           curl -fL --retry 3 "https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar" -o /tmp/bundletool.jar
           java -jar /tmp/bundletool.jar validate --bundle="$aab"
           java -jar /tmp/bundletool.jar dump manifest --bundle="$aab" --module=base > /tmp/manifest.xml
@@ -197,8 +204,8 @@ jobs:
           manifest=ET.parse('/tmp/manifest.xml').getroot()
           android='{http://schemas.android.com/apk/res/android}'
           assert manifest.attrib['package']=='org.godotengine.creatures'
-          assert manifest.attrib[android+'versionCode']=='37'
-          assert manifest.attrib[android+'versionName']=='2.0.5'
+          assert manifest.attrib[android+'versionCode']=='38'
+          assert manifest.attrib[android+'versionName']=='2.0.6'
           assert manifest.find('uses-sdk').attrib[android+'targetSdkVersion']=='36'
           permissions={x.get(android+'name') for x in manifest.findall('uses-permission')}
           assert 'com.android.vending.BILLING' in permissions
@@ -233,12 +240,12 @@ jobs:
       - name: Keep raw signed AAB in CI only (no ZIP extraction)
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-2.0.5-vc37.aab
+          path: build/Creatures-Play-2.0.6-vc38.aab
           archive: false
           if-no-files-found: error
       - name: Keep separate SHA-256 receipt
         uses: actions/upload-artifact@v7
         with:
-          path: build/Creatures-Play-2.0.5-vc37.aab.sha256
+          path: build/Creatures-Play-2.0.6-vc38.aab.sha256
           archive: false
           if-no-files-found: error

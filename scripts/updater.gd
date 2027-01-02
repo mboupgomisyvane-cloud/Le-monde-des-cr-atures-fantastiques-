@@ -12,7 +12,7 @@ var available_url := ""
 var available_version := ""
 var available_bytes := 0
 var available_digest := ""
-var current_version := "1.1.2"
+var current_version := "0.0.0"
 var resume_game := false
 var request: HTTPRequest
 var checking := false
@@ -31,7 +31,7 @@ func is_play_distribution() -> bool:
 
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
-    current_version = str(ProjectSettings.get_setting("application/config/version", "1.1.2"))
+    current_version = str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
     config.load(CONFIG)
     if is_play_distribution():
         automatic = false
@@ -54,6 +54,11 @@ func _ready() -> void:
     if automatic and DisplayServer.get_name() != "headless":
         call_deferred("check")
 
+# Android can return from the background long after the previous check.
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_APPLICATION_RESUMED and automatic and is_node_ready() and not is_play_distribution() and DisplayServer.get_name() != "headless":
+        call_deferred("check")
+
 func set_automatic(value: bool) -> void:
     if is_play_distribution():
         return
@@ -66,7 +71,7 @@ func set_automatic(value: bool) -> void:
 func check() -> void:
     if is_play_distribution():
         return
-    if checking or download_id >= 0:
+    if checking or download_id >= 0 or request == null:
         return
     checking = true
     _status("Vérification en cours…")
@@ -78,7 +83,12 @@ func check() -> void:
 func _checked(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
     checking = false
     if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-        _status("Vérification impossible (HTTP %d). Réessaie." % code)
+        if code == 404:
+            _status("Aucune version publiée. Réessaie plus tard.")
+        elif code == 403 or code == 429:
+            _status("Vérification impossible. Réessaie plus tard.")
+        else:
+            _status("Vérification impossible (HTTP %d). Réessaie." % code)
         return
     last_check = Time.get_datetime_string_from_system(false, true).replace("T", " ")
     config.set_value("updates", "last_check", last_check)
@@ -89,8 +99,15 @@ func _checked(result: int, code: int, _headers: PackedStringArray, body: PackedB
         return
     var found := select_release(data, current_version)
     if found.is_empty():
-        if not is_newer(str(data.get("tag_name", "")).trim_prefix("v"), current_version):
+        var published := str(data.get("tag_name", "")).trim_prefix("v")
+        if not _numeric_version(published):
+            _status("Réponse de mise à jour illisible.")
+        elif not is_newer(published, current_version):
             available_url = ""
+            available_version = ""
+            available_bytes = 0
+            available_digest = ""
+            ready_download_id = -1
             progress = -1
             _status("Application à jour")
         else:
@@ -118,7 +135,10 @@ func select_release(data: Dictionary, installed: String) -> Dictionary:
         var url := str(asset.get("browser_download_url", ""))
         var size := int(asset.get("size", 0))
         var digest := str(asset.get("digest", "")).trim_prefix("sha256:")
-        if filename.ends_with(".apk") and url.begins_with(RELEASE_PREFIX + "v" + version + "/") and url.ends_with("/" + filename) and size > 10000:
+        # The direct channel only accepts the signed personal package names.
+        var expected := "Le-Monde-des-Creatures-Fantastiques-" + version
+        var direct_apk := filename == expected + "-Personnel-arm64.apk" or filename == expected + ".apk"
+        if direct_apk and url == RELEASE_PREFIX + "v" + version + "/" + filename and size > 10000:
             return {"version": version, "url": url, "bytes": size, "digest": digest if digest.length() == 64 else ""}
     return {}
 

@@ -291,11 +291,13 @@ func _settings() -> void:
     Updater.show_settings(self)
 
 func _show_update() -> void:
-    if has_node("UpdateNotice"):
+    var hint := get_node_or_null("UpdateNotice") as Button
+    if hint != null:
+        hint.text = L10n.display("Nouvelle version disponible : " + Updater.available_version)
         return
-    var hint := Button.new()
+    hint = Button.new()
     hint.name = "UpdateNotice"
-    hint.text = L10n.display("Nouvelle version disponible")
+    hint.text = L10n.display("Nouvelle version disponible : " + Updater.available_version)
     hint.position = Vector2(16, 16)
     hint.pressed.connect(_settings)
     add_child(hint)

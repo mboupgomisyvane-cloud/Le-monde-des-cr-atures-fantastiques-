@@ -30,7 +30,7 @@ func _run() -> void:
             if r.kind=="human": humans+=1
             else: fauna+=1
         require(humans>=12 and fauna>=60,"resident density CH"+str(ch))
-        require(all_species.size()==Catalog.PEOPLE[ch-1].size()+Catalog.FAUNA[ch-1].size(),"every original asset represented")
+        require(all_species.size()==Catalog.PEOPLE[ch-1].size()+Catalog.FAUNA[ch-1].size()+Catalog.MODULAR[ch-1].size(),"every original and modular asset represented")
         require(life.plants.count>=160 and life.plants.species_counts.size()==2,"plant coverage")
         var hero: Vector3=b.spawn
         # Run against real physics space, but accelerate the autonomous time.

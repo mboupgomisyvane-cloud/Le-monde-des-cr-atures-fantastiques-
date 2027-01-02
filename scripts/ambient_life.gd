@@ -3,7 +3,7 @@ extends RefCounted
 const Catalog=preload("res://scripts/ambient_catalog.gd")
 const Models=preload("res://scripts/model_assets.gd")
 const Plants=preload("res://scripts/ambient_plants.gd")
-const PEOPLE_LIMIT:=5
+const PEOPLE_LIMIT:=6
 const ANIMAL_LIMIT:=24
 const ACTIVE_RANGE:=66.0
 const RETAIN_RANGE:=77.0
@@ -30,6 +30,11 @@ func build(b) -> void:
             var row:Array=Catalog.PEOPLE[[3,3,3,4,4,4,1,1][i]][i%3]
             var point:Vector2=points[i]
             _record(row[0],roles[i],row[2],"human","ground",.96,2.4,Vector3(point.x,.025,point.y),row[3],i)
+        # Two modular travellers stay on the same safe island.
+        for i in range(Catalog.MODULAR[6].size()):
+            var x: float = -7.0 if i==0 else 7.0
+            var z: float = 86.0 if i==0 else -22.0
+            _record(Catalog.MODULAR_ROOT+Catalog.MODULAR[6][i],roles[i+4],1.70,"human","ground",.96,2.4,Vector3(x,.025,z),"interact",i+8)
         return
     var index: int=b.chapter-1
     plants=Plants.new()
@@ -46,6 +51,13 @@ func build(b) -> void:
                 var side: float=-1.0 if zi%2==0 else 1.0
                 var pos:=_home(z,side,i,true,"ground")
                 _record(row[0],row[1],row[2],"human","bridge" if b.chapter==2 else "ground",.93,3.8,pos,row[3],zi+i)
+            # Extra modular villagers, keeping every original resident present.
+            var modular: Array=Catalog.MODULAR[index]
+            var modular_index: int=(floori(float(zi)/2.0) if b.chapter==3 else zi)%modular.size()
+            var extra_side: float=-1.0 if zi%2==0 else 1.0
+            var extra_pos:=_home(z,extra_side,people.size(),true,"ground")
+            var extra_role: String=people[modular_index%people.size()][1]
+            _record(Catalog.MODULAR_ROOT+modular[modular_index],extra_role,1.66+.06*float(zi%3),"human","bridge" if b.chapter==2 else "ground",.93,3.8,extra_pos,"interact",zi+b.chapter*5)
         var animals: Array=Catalog.FAUNA[index]
         for i in range(animals.size()*2):
             var row: Array=animals[i%animals.size()]
@@ -87,7 +99,7 @@ func _height(p: Vector3, habitat: String) -> Vector3:
     return p
 
 func _record(file: String, role: String, h: float, kind: String, habitat: String, speed: float, radius: float, pos: Vector3, action: String, variant: int) -> void:
-    records.append({"file":Catalog.ROOT+file,"role":role,"height":h,"kind":kind,"habitat":habitat,"speed":speed,"radius":radius,"home":pos,"pos":pos,"target":pos,"action":action,"variant":variant,"node":null,"anim":null,"state":"rest","wait":rng.randf_range(.8,2.7),"greet":0.0,"blocked":0.0,"phase":rng.randf_range(0,TAU),"retry":0.0})
+    records.append({"file":file if file.begins_with("res://") else Catalog.ROOT+file,"role":role,"height":h,"kind":kind,"habitat":habitat,"speed":speed,"radius":radius,"home":pos,"pos":pos,"target":pos,"action":action,"variant":variant,"node":null,"anim":null,"state":"rest","wait":rng.randf_range(.8,2.7),"greet":0.0,"blocked":0.0,"phase":rng.randf_range(0,TAU),"retry":0.0})
 
 func _distance(a: Vector3,b: Vector3) -> float:
     return Vector2(a.x-b.x,a.z-b.z).length()
@@ -163,19 +175,20 @@ func _instantiate(r: Dictionary, hero: Vector3) -> bool:
     return true
 
 func _variation(model: Node3D, variant: int) -> void:
-    var palette: Array[Color]=[Color.WHITE,Color("#d5e0bb"),Color("#e7c7b1"),Color("#b2ccdf")]
+    var palette: Array[Color]=[Color.WHITE,Color("#d5e0bb"),Color("#e7c7b1"),Color("#b2ccdf"),Color("#98c9bc"),Color("#d9c39c"),Color("#b9a2c9"),Color("#b5c3a2")]
     for item in model.find_children("*","MeshInstance3D",true,false):
         var mesh:=item as MeshInstance3D
         var n:=String(mesh.name).to_lower()
         if n.contains("alternative") or n.contains("alternat"):
             mesh.visible=false
-        if not (n.contains("tunique") or n.contains("shirt") or n.contains("robe") or n.contains("gilet") or n.contains("pantalon") or n.contains("jupe") or n.contains("coat") or n.contains("veste")): continue
+        if not (n.begins_with("clothing_") or n.contains("tunique") or n.contains("shirt") or n.contains("robe") or n.contains("gilet") or n.contains("pantalon") or n.contains("jupe") or n.contains("coat") or n.contains("veste")): continue
         if mesh.mesh==null: continue
         for i in range(mesh.mesh.get_surface_count()):
             var source:=mesh.get_active_material(i) as StandardMaterial3D
             if source==null: continue
             var mat:=source.duplicate() as StandardMaterial3D
-            mat.albedo_color*=palette[variant%palette.size()]
+            var color_index:=posmod(variant+(3 if n.contains("pants") or n.contains("pantalon") else 0),palette.size())
+            mat.albedo_color*=palette[color_index]
             mesh.set_surface_override_material(i,mat)
 
 func _unload(r: Dictionary) -> void:
@@ -246,7 +259,7 @@ func _step(r: Dictionary, delta: float, hero: Vector3) -> void:
         r.greet=14.0
         r.state="greet"
         r.wait=1.8
-        _animate(r,["greet","talk","idle"])
+        _animate(r,["greet","wave","talk","interact","idle"])
     elif not human and hero_distance<1.6 and r.state!="flee" and float(r.greet)<=0:
         r.greet=5.0
         r.state="flee"

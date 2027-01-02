@@ -29,3 +29,15 @@ const ZONES := [
 ]
 const PLANTS := [["fern","flowers"],["reeds","lily"],["thorn","mushroom"],["garden","hedge"],["cactus","dry"],["garden","flowers"]]
 
+
+# 20 original, rigged, modular human models from Sync 30's asset library.
+const MODULAR_ROOT := "res://assets/ambiance/modular/"
+const MODULAR := [
+    ["01-AMARA.glb","05-NORA.glb","08-KOFFI.glb"],
+    ["04-IDRIS.glb","07-YUNA.glb","12-FADI.glb"],
+    ["02-LIO.glb","09-ELENA.glb","14-INES.glb"],
+    ["03-SORA.glb","06-MATEO.glb","11-TESSA.glb"],
+    ["10-RAFIQ.glb","13-BAKARY.glb","18-AISHA.glb"],
+    ["15-LEON.glb","17-NATHAN.glb","20-LUCIA.glb"],
+    ["16-MAYA.glb","19-KENJI.glb"]
+]
